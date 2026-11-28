@@ -1,0 +1,11 @@
+--- a/src/ai.js
++++ b/src/ai.js
+@@ -2554,7 +2554,7 @@
+     const sk = me.skill;
+     if (!this.tapLine) {
+       const t = this.tech;
+-      if (!t || t.kind !== 'thrust' || this.feint || this.secretRun || this.drillAtk || this.why === 'finish' || this.inqArtOn(t) || this.artKey()) return false;
++      if (!t || t.kind !== 'thrust' || this.feint || this.secretRun || this.drillAtk || this.inqArtOn(t) || this.artKey()) return false; // r45 실험 칸 E1: 마무리 까닭 빠짐을 지움 (finGo 는 startStrike 안에서 먼저 — 여기서 기다려도 마무리 탭 길은 그대로)
+       if (!(me.weaponCfg.thrustStyle || this.vital?.kind === 'thrust')) return false; // startStrike 가 skill.thrust 를 부르는 칼만
+       if (!(sk.corr === 'v2' && sk.level > 0) || sk.tap || sk.pom || me.stamina.exhausted) return false; // 쉼 무게가 없는 몸 · 탭이 못 나가는 몸
+       this.tapLine = { t: 0, ang: null };

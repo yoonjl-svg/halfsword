@@ -1,0 +1,11 @@
+--- a/src/ai.js
++++ b/src/ai.js
+@@ -2577,7 +2577,7 @@
+       const an = a.length() || 1;
+       ang = Math.acos(Math.max(-1, Math.min(1, (a.x * lx + a.y * ly + a.z * lz) / (an * ln))));
+     }
+-    const on = me.bodyPose.idle >= 0.5 && ang != null && L.ang != null && ang >= L.ang;
++    const on = false; // r45 실험 칸 E3: 선에 옴으로 일찍 놓지 않음 — 늘 상한까지 기다림 (요인 가르기 전용)
+     L.ang = ang;
+     if (!on && L.t < realS(AI_TAP_LINE.wait)) return true; // 상한은 실제 초 (config.js 표준 시간 · 다른 다가감 시계와 같게)
+     this.tapLine = null;

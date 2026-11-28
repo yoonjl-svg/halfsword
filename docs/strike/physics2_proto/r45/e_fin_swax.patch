@@ -1,0 +1,20 @@
+--- a/src/ai.js
++++ b/src/ai.js
+@@ -2554,7 +2554,7 @@
+     const sk = me.skill;
+     if (!this.tapLine) {
+       const t = this.tech;
+-      if (!t || t.kind !== 'thrust' || this.feint || this.secretRun || this.drillAtk || this.why === 'finish' || this.inqArtOn(t) || this.artKey()) return false;
++      if (!t || t.kind !== 'thrust' || this.feint || this.secretRun || this.drillAtk || this.inqArtOn(t) || this.artKey()) return false; // r45 실험 칸 E6 = E1 + E4
+       if (!(me.weaponCfg.thrustStyle || this.vital?.kind === 'thrust')) return false; // startStrike 가 skill.thrust 를 부르는 칼만
+       if (!(sk.corr === 'v2' && sk.level > 0) || sk.tap || sk.pom || me.stamina.exhausted) return false; // 쉼 무게가 없는 몸 · 탭이 못 나가는 몸
+       this.tapLine = { t: 0, ang: null };
+@@ -2573,7 +2573,7 @@
+       const ly = P.y - sp.y;
+       const lz = P.z - sp.z;
+       const ln = Math.hypot(lx, ly, lz) || 1;
+-      const a = me.aimDirW;
++      const sq = me.sword.rotation(); const a = new THREE.Vector3(0, 1, 0).applyQuaternion(new THREE.Quaternion(sq.x, sq.y, sq.z, sq.w)); // r45 실험 칸 E4: 명령 칼 방향 대신 실제 칼 축으로 각을 잼
+       const an = a.length() || 1;
+       ang = Math.acos(Math.max(-1, Math.min(1, (a.x * lx + a.y * ly + a.z * lz) / (an * ln))));
+     }

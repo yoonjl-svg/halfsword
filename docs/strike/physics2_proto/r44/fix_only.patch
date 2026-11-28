@@ -1,0 +1,89 @@
+diff -ruN a/src/combat.js b/src/combat.js
+--- a/src/combat.js	2026-11-28 17:28:53.881856659 +0000
++++ b/src/combat.js	2026-11-28 18:10:17.027237289 +0000
+@@ -199,6 +199,7 @@
+     this.steelArmedOf = new Map(); // 싸움꾼 → 지금 칼 재질에 반발이 켜져 있나 (없으면 this.steelArmed)
+     this.touching = new Map(); // "칼콜라이더:몸콜라이더" → 마지막으로 닿은 스텝 (투구·뼈 되튐을 한 번만)
+     this.pierce = new Map(); // 칼끝 장부 (config PIERCE · 아래 pierceStep): "공격자 index:몸콜라이더" → 칼끝이 든 한 번 (그 칼의 칼날 콜라이더 모두 ↔ 그 토막 엔진 닿음 끔)
++    this.pierceWound = new Map(); // "공격자 index:부위"(strike 의 같은 부위 쉼 열쇠) → 장부가 낸 찔린 상처 { wound, woundObj, deep } — 같은 부위 쉼에 걸려 strike 가 상처를 안 낸 다음 장부가 그 상처를 이어 받아 깊어지게 (r44 고침)
+     this.pierceKin = new Set(); // 칼이 운동학 몸인 싸움꾼 index (비기 발도 — 충격량이 칼에 안 먹으니 칼끝 문 밖 · afterStep 에서 떠 둠)
+     this.pierceShape = new Map(); // 몸 콜라이더 → 모양 (걸이 안에서는 엔진을 못 부르니 afterStep 에서 한 번 떠 둠 — 칼끝 문이 씀)
+     this.fighters = [...new Set([...colliderInfo.values()].map((i) => i.fighter))];
+@@ -392,7 +393,7 @@
+     if (!p.entered) {
+       if (g.inLen <= 0) {
+         if (overlap) return this.pierceEnd(p, 'side'); // 칼날 옆이 먼저 닿음 — 칼끝 닿음이 아님 (다음 스텝부터 지금 길)
+-        if (this.stepNo - p.opened >= 2 || this.stepNo - p.seen > 1) this.pierceEnd(p, 'miss'); // 들어오지 않고 멀어짐
++        if (this.stepNo - p.opened >= PIERCE.gate.missSteps || this.stepNo - p.seen > 1) this.pierceEnd(p, 'miss'); // 들어오지 않고 멀어짐
+         return;
+       }
+       // 들어옴: 들어온 점 E = 손잡이 쪽에서 쏜 광선이 겉에 닿은 자리 (실제 겉 · 토막 좌표로 적어 둠)
+@@ -445,7 +446,18 @@
+           const point = p.Eb.clone().applyQuaternion(rotQ(vb)).add(tv(vb.translation()));
+           const n0 = vic.wounds.length;
+           p.wound = this.strike(pr, point, false, this.pierceResult(pr, p, point));
+-          if (p.wound && vic.wounds.length > n0) p.woundObj = vic.wounds[n0];
++          const wk = `${att.index}:${pr.v.part}`; // strike 의 같은 부위 쉼 열쇠
++          if (p.wound && vic.wounds.length > n0) {
++            p.woundObj = vic.wounds[n0];
++            p.wrec = { wound: p.wound, woundObj: p.woundObj, deep: false };
++            this.pierceWound.set(wk, p.wrec);
++          } else if (!p.wound && vic.hitCooldowns.has(wk)) {
++            // 같은 부위 쉼에 걸려 새 상처가 없음: 쉼을 건 상처가 이 공격자의 앞 장부가 낸 찔린 상처이고 그 부위의 마지막 상처이면 그 상처를 이어 받음 (한 상처 · 깊어짐 한 번)
++            const q = this.pierceWound.get(wk);
++            let last = null;
++            for (const w of vic.wounds) if (w.part === pr.v.part) last = w;
++            if (q && last === q.woundObj) (p.wound = q.wound), (p.woundObj = q.woundObj), (p.wrec = q), (p.deep = q.deep);
++          }
+         }
+       } else if (s > 0) {
+         let F = Q.cut;
+@@ -487,8 +499,9 @@
+       }
+     }
+     // ⑥ 깊어짐 (한 번)
+-    if (p.woundObj && !p.deep && g.inLen > PIERCE.deepLen) {
++    if (p.woundObj && !p.deep && !p.wrec?.deep && g.inLen > PIERCE.deepLen) {
+       p.deep = true;
++      if (p.wrec) p.wrec.deep = true;
+       vic.deepenWound?.({ ...p.wound, part: pr.v.part }, p.woundObj, PIERCE.sev.deep - PIERCE.sev.shallow, Math.max(0, p.W - p.Wp));
+     }
+   }
+@@ -534,7 +547,7 @@
+       const fromShallow = dep >= B.depth && (prev == null || prev < B.depth);
+       const fromDeep = prev != null && prev > B.depth + B.thick && dep <= B.depth + B.thick;
+       if (!fromShallow && !fromDeep) return 0;
+-      for (const b of p.broken) if (b.dot(n) > 0.8) return 0; // 이미 깨진 자리
++      for (const b of p.broken) if (b.dot(n) > PIERCE.boneSameCos) return 0; // 이미 깨진 자리
+       p.band = { h0: dep, sg: fromShallow ? 1 : -1, n: n.clone() };
+       p.boneHit++;
+     }
+@@ -545,7 +558,7 @@
+       p.band = null;
+       return 0;
+     }
+-    if (adv < -0.005) {
++    if (adv < -PIERCE.boneBack) {
+       p.band = null; // 뼈에서 물러남 (안 깨짐)
+       return 0;
+     }
+diff -ruN a/src/config.js b/src/config.js
+--- a/src/config.js	2026-11-28 17:11:14.062865338 +0000
++++ b/src/config.js	2026-11-28 18:10:17.029527654 +0000
+@@ -547,6 +547,7 @@
+     vMin: 0.5, // m/s — 상대 빠르기의 방향을 읽는 바닥 = analyze 의 판정 바닥(0.5)과 같은 수 [읽은]. 0.1 로 두면 겨눈 칼끝이 상대 몸에 기대어 미는 것만으로 뚫려 박힘이 늘었다 [잰 r44 smoke 4001] — 느리게 밀어 뚫는 일은 이 셈 밖 [모름]
+     reach: 0.005, // m — 겉까지 남은 거리 여유 [확인 전] (r41 과 같음)
+     cosAxis: 0.7, // 칼 축 ↔ 겉 안쪽 법선 (r38 설계 A c_ax [확인 전])
++    missSteps: 2, // 열린 뒤 이 스텝 수 안에 칼날이 그 토막에 안 들면 'miss' 로 닫음 [확인 전 · 어림 — 문이 '이번 스텝 안에 겉에 닿음'으로 열리므로 그 1 스텝 + 엔진이 옮기는 1 스텝]
+   },
+   // 뚫린 뒤 살의 버팀 — 자료는 '살갗을 뚫은 뒤 버팀이 크게 떨어짐'(Ankersen 1999 [원문 확인 · 말로만])뿐이라 모두 [확인 전]. 셋을 낮음 · 가운데 · 높음으로 재어 고름(가운데를 둠):
+   //   낮음 { cut 5, fric 25, out 25, side 100 } · 가운데 (아래) · 높음 { cut 20, fric 100, out 100, side 1000 }
+@@ -556,6 +557,8 @@
+   post: { cut: 10, fric: 50, out: 50, side: 300 },
+   sideMin: 0.01,
+   // 뼈 겹: 부위마다 { 겉에서의 깊이 m · 두께 m · 넘는 힘 N } — 칼끝이 겉에서 그 깊이 띠에 있는 동안 나아가는 칼끝을 F 까지 막음(넘으면 그 자리 뼈가 깨짐). 비어 있으면 뼈 없음
++  boneBack: 0.005, // m — 뼈를 만난 깊이에서 이만큼 얕아지면 뼈에서 물러났다고 봄(안 깨진 채 띠를 풂) [확인 전]
++  boneSameCos: 0.8, // 뼈 띠에 닿은 겉 법선과 이미 깨진 자리의 겉 법선 cos 가 이보다 크면 같은 자리로 봄(다시 안 막음) [확인 전]
+   bone: {
+     chest: { depth: 0.025, thick: 0.01, F: 137 }, // 가슴 연골 · 뼈: 평균 69 ~ 137 N · 최대 261 N (Gitto 2021 [요약 그림만] — 가만히 누름) · 깊이 2.5 cm 부터 (r38 설계 A [확인 전]) · 두께 1 cm [확인 전 · 설계 A 1 ~ 2 cm 의 아래 끝]
+     head: { depth: 0.006, thick: 0.007, F: 1000 }, // 머리뼈: 1000 N [확인 전 · 임시 — 갈비 정면 906 ~ 1198 N (Bolliger 2016 [초록만]) 의 크기를 빌림 · 자료 조사로 갈음될 값] · 깊이 · 두께 [확인 전 · 어림]

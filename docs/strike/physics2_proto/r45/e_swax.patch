@@ -1,0 +1,11 @@
+--- a/src/ai.js
++++ b/src/ai.js
+@@ -2573,7 +2573,7 @@
+       const ly = P.y - sp.y;
+       const lz = P.z - sp.z;
+       const ln = Math.hypot(lx, ly, lz) || 1;
+-      const a = me.aimDirW;
++      const sq = me.sword.rotation(); const a = new THREE.Vector3(0, 1, 0).applyQuaternion(new THREE.Quaternion(sq.x, sq.y, sq.z, sq.w)); // r45 실험 칸 E4: 명령 칼 방향 대신 실제 칼 축으로 각을 잼
+       const an = a.length() || 1;
+       ang = Math.acos(Math.max(-1, Math.min(1, (a.x * lx + a.y * ly + a.z * lz) / (an * ln))));
+     }
