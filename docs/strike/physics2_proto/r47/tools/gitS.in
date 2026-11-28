@@ -1,0 +1,58 @@
+energyScale 2.0|energyScale: 2.0|src/config.js
+thrustAssist|thrustAssist|src/config.js
+thrustAssist 3.5|thrustAssist: 3.5|src/config.js
+armAssist 0.3|armAssist: 0.3|src/config.js
+minEnergy 6|minEnergy: 6|src/config.js
+stabAlign 0.75|stabAlign: 0.75|src/config.js
+edgeAlign 0.6|edgeAlign: 0.6|src/config.js
+hitCooldown 0.25|hitCooldown: 0.25|src/config.js
+dragC 44|dragC: 44|src/config.js
+stuckTime|stuckTime: 0.25|src/config.js
+ANATOMY chest stab 25|chest: { cut: 45, stab: 25|src/config.js
+ANATOMY neck stab16|neck: { cut: 24, stab: 16|src/config.js
+head stab 20|head: { cut: 30, stab: 20|src/config.js
+abdomen stab 18|abdomen: { cut: 40, stab: 18|src/config.js
+sev/60|(type === 'cut' ? 90 : 60)|src/combat.js
+pass 1.25|1.25 - emoPass|src/combat.js
+bleed 1.6|'stab' ? 1.6 : 1|src/fighter.js
+pain 0.8 sev|sev * 0.8 + h.energy / 150|src/fighter.js
+staggerPerJoule|staggerPerJoule: 0.5|src/config.js
+concussionPerJoule|concussionPerJoule|src/config.js
+neck sev>0.5|Z === 'neck' && sev > 0.5|src/fighter.js
+head stab sev>0.5|h.type === 'stab' && sev > 0.5|src/fighter.js
+LIMB_LOSS 0.7|LIMB_LOSS = 0.7|src/fighter.js
+dropSwordArm|dropSwordArm: 0.15|src/config.js
+collapseBlood|collapseBlood: 0.45|src/config.js
+tear 0.25+0.5sev|0.25 + sev * 0.5|src/fighter.js
+knockDown 45|h.energy * k > 45|src/fighter.js
+blunt >10 apply|r.energy > 10|src/combat.js
+FINISH.power 2.5|power: 2.5|src/finish.js
+SECRET.hitMul 1.3|hitMul: 1.3|src/config.js
+risolutoHitMul|risolutoHitMul: 0.5|src/config.js
+thrustMul 0.8|thrustMul: 0.8|src/config.js
+stop 0.3|stop: 0.3,|src/config.js
+inqMul 0.5|inqMul: 0.5|src/config.js
+flowDmgCut 0.7|flowDmgCut: 0.7|src/config.js
+rockEach 0.05|rockEach: 0.05|src/config.js
+cnParryDmgCut|cnParryDmgCut: 0.5|src/config.js
+CN_STEP cut|cut: 0.5, // 줄임 몫|src/config.js
+itOpposition dealt .6|dealt: .6|src/config.js
+fingerCut hit 2|hit: 2 }|src/config.js
+IB_FLOW power 1.2|power: 1.2, endSteps|src/config.js
+imbroccataGap 0.9|imbroccataGap: 0.9|src/config.js
+yaojiBleed 2.0|k: 2.0, zones|src/config.js
+duelOneHand 1.15|duelOneHand = 1.15|src/config.js
+rapier gap 0.6|rapier: { recover: 0.6, reach: 0.1, gap: 0.6|src/weapons.js
+rapier mThrust 1.3|mThrust: 1.3, mBlunt: 0.7|src/weapons.js
+tier power|legend: { power: 1.2|src/weapons.js
+emotion obsession|obsession: { dealt: 0.3|src/emotions.js
+emotion anger|anger: { dealt: 0.2, taken: 0.2|src/emotions.js
+schoolPassive german gain|german: { gain: 0.3|src/config.js
+japanese gain|japanese: { full: realS(6.0), gain: 0.3|src/config.js
+bladeW0|bladeW0: 0.5|src/config.js
+stepMass|stepMass: 1.0|src/config.js
+ARMOR plate stab 47|plate: { cut: 70, stab: 47|src/config.js
+guard 0.55+0.45|0.55 + 0.45 *|src/combat.js
+limbSeverSeverity|limbSeverSeverity: 1.0|src/config.js
+head cut sev 0.8|h.type === 'cut' && sev > 0.8|src/fighter.js
+head cut conc 0.5|sev * 0.5) / this.vitality|src/fighter.js

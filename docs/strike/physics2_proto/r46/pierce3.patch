@@ -1,0 +1,690 @@
+diff -ruN a/src/combat.js b/src/combat.js
+--- a/src/combat.js	2026-11-25 21:53:04.748539630 +0000
++++ b/src/combat.js	2026-11-28 20:28:22.243137164 +0000
+@@ -26,7 +26,7 @@
+ import { guarded, rethrowRapier } from './rapier_guard.js'; // 11/17 Rapier 콜백 예외 드러내기
+ import { beginFlowRecovery } from './nagashi_recovery.js';
+ import { FLOW_REDESIGN, flowCandidate, spendFlowPenalty, flowShieldKeep } from './nagashi_redesign.js';
+-import { STRIKE, ANATOMY, STEEL, ARMOR, BIND, VITALS, NAGASHI, SKILL, IB_PARRY_BEAT, WHIP_KNEEL, GAIT } from './config.js';
++import { STRIKE, ANATOMY, STEEL, ARMOR, BIND, VITALS, NAGASHI, SKILL, IB_PARRY_BEAT, WHIP_KNEEL, GAIT, PIERCE } from './config.js';
+ import { cnStepKeep } from './cn_step.js'; // 동방 보법 회피 편섬 (11/15 · 11/16 사장님 결정 켬)
+ import { WEAPON_ABILITY } from './config.js'; // 달타냥 '총사의 결투' 배율 (10/25 — duelOneHandMult)
+ import { BREAK, isOneHandSword } from './weapons.js';
+@@ -44,7 +44,7 @@
+ import { ibBlockHit } from './ib_block_regen.js'; // 이베리아 막아 내면 기력 되찾음 (11/15 — 기다리는 공격의 칼날 상처면 못 막아 냄) // AI 막는 동안 피해 감소 (11/15 — 늘 켬)
+ import { huntHit } from './cn_hunt.js'; // 동방 맹호은림 사냥 겹 (11/14 — 출혈 이점이 붙는 맞음에서 · 쌓는 몸만)
+ import { pairKey } from './team.js'; // 셋 이상 판: 같은 편도 적과 똑같이 상처 · 칼 겨루기 (사장님 10/29 22:3x — 제 몸끼리만 버린다) · 싸움꾼 짝 열쇠 (11/20 — 자리 수 제한 없음)
+-import { pairAllowed } from './self_contact.js'; // 제 몸 쌍 버리기 (11/20 — 충돌 그룹에 싸움꾼마다 비트가 없음)
++import { pairAllowed, BIT, groups } from './self_contact.js'; // 제 몸 쌍 버리기 (11/20 — 충돌 그룹에 싸움꾼마다 비트가 없음)
+ 
+ /** 발도 충돌 끔 쌍: 서로 다른 싸움꾼이고, 충돌을 끄는 중인 쪽의 칼·칼 쪽 팔·빈팔이 낀 쌍 (팔 ↔ 몸, 칼 ↔ 칼) */
+ const IAI_GHOST_PARTS = new Set(['uarmS', 'farmS', 'uarmO', 'farmO']);
+@@ -198,6 +198,11 @@
+     this.bladeLastOf = new Map(); // 싸움꾼 → 그 칼이 마지막으로 칼에 닿은 스텝 (armSteel — 반발을 싸움꾼마다 끄고 켬)
+     this.steelArmedOf = new Map(); // 싸움꾼 → 지금 칼 재질에 반발이 켜져 있나 (없으면 this.steelArmed)
+     this.touching = new Map(); // "칼콜라이더:몸콜라이더" → 마지막으로 닿은 스텝 (투구·뼈 되튐을 한 번만)
++    this.pierce = new Map(); // 칼끝 장부 (config PIERCE · 아래 pierceStep): "공격자 index:몸콜라이더" → 칼끝이 든 한 번 (그 칼의 칼날 콜라이더 모두 ↔ 그 토막 엔진 닿음 끔)
++    this.pierceWound = new Map(); // "공격자 index:부위"(strike 의 같은 부위 쉼 열쇠) → 장부가 낸 찔린 상처 { wound, woundObj, deep } — 같은 부위 쉼에 걸려 strike 가 상처를 안 낸 다음 장부가 그 상처를 이어 받아 깊어지게 (r44 고침)
++    this.pierceKin = new Set(); // 칼이 운동학 몸인 싸움꾼 index (비기 발도 — 충격량이 칼에 안 먹으니 칼끝 문 밖 · afterStep 에서 떠 둠)
++    this.pierceShape = new Map(); // 몸 콜라이더 → 모양 (걸이 안에서는 엔진을 못 부르니 afterStep 에서 한 번 떠 둠 — 칼끝 문이 씀)
++    this.pierceEng = new Map(); // 칼끝 장부가 세운 엔진 모양 콜라이더 handle → 장부 (뼈 모양 · 옆 닿음 받침 — pierceEngSet · 장부가 열려 있는 동안만 있음 · 질량 0)
+     this.fighters = [...new Set([...colliderInfo.values()].map((i) => i.fighter))];
+     // Rapier 물리 훅: 싸움꾼 콜라이더가 낀 쌍이 부딪히려 할 때마다(매 스텝) 불린다 — 제 몸 쌍 버리기(11/20) · 칼과 상대 몸(칼날 cutHook).
+     // 여기서는 엔진 함수를 부르면 안 되므로, 스텝 직전에 저장해 둔 값(cacheState)만 쓴다.
+@@ -221,6 +226,14 @@
+   }
+ 
+   filterContactPair(c1, c2) {
++    if (this.pierceEng.size) {
++      // 칼끝 장부의 엔진 모양 (뼈 · 옆 받침): 그 장부의 칼의 칼날 콜라이더하고만 굳은 닿음 · 그 밖은 쌍 없음 (장부가 없으면 이 줄을 안 지남 — 열리기 전의 세계는 그대로)
++      const pe = this.pierceEng.get(c1) ?? this.pierceEng.get(c2);
++      if (pe) {
++        const o = this.info.get(this.pierceEng.has(c1) ? c2 : c1);
++        return o && o.part === 'blade' && o.fighter === pe.pr.w.fighter && this.pierce.get(pe.pk) === pe ? 1 : null;
++      }
++    }
+     const a = this.info.get(c1), b = this.info.get(c2);
+     if (!pairAllowed(a, b)) return null; // 제 몸 쌍 (11/20 — 예전엔 싸움꾼마다 충돌 비트가 버림 · 같은 결정 · self_contact.js)
+     if (!a?.cutHook && !b?.cutHook) return 1; // 칼날이 없는 쌍: 예전엔 걸이가 불리지 않던 쌍 — 엔진 기본(부딪힘) 그대로
+@@ -228,8 +241,22 @@
+     if (pr && (pr.w.fighter.instantGhost > 0 || pr.w.fighter.holdGhost > 0)) return 0; // 순간 베기 직후(SECRET.instantNoCollide): 몸 안에 놓인 칼이 튀지 않게 내 칼 ↔ 상대 몸 충돌 끔 · holdGhost = 팔을 뻗은 겨눈 찌름이 맞힌 뒤 굳음 동안 (secret_instant.js endCombo — 10/24 SECRET.thrustArm · 사람 비기만)
+     if (!pr && this.anyInstantGhost() && iaiGhostPair(this.info.get(c1), this.info.get(c2))) return 0; // 발도(운동학 팔·칼) 동안: 내 칼 ↔ 상대 칼, 내 칼 팔 ↔ 상대 몸·칼 충돌도 끔
+     if (!pr || pr.w.part !== 'blade') return 1; // 1 = 평소처럼 부딪힘
++    // 칼끝 장부 (config PIERCE): 열려 있으면 그 칼날 ↔ 그 토막 닿음 끔 — 버팀은 afterStep 의 pierceStep 이 칼과 토막에 짝으로 건다
++    const pk = `${pr.w.fighter.index}:${pr.vc}`;
++    const pe = this.pierce.get(pk);
++    if (pe) {
++      pe.seen = this.stepNo;
++      return 0;
++    }
+     const key = `${pr.wc}:${pr.vc}`;
+     let cut = this.cutting.get(key);
++    // 칼끝 문 (기하만): 아직 실제로 닿지 않은 '가를 수 있다' 예측(applied 아님)보다 먼저 본다 — 문에 들면 장부를 열고 닿음 끔
++    const pg = !cut || !cut.applied ? this.pierceGate(pr) : null;
++    if (pg?.ok) {
++      if (cut) this.cutting.delete(key);
++      this.pierce.set(pk, { pr, pk, zone0: pg.zone, eng: null, engF: 0, engFmax: 0, boneF: 0, boneOff: false, boneStop: 0, boneSkip: 0, seen: this.stepNo, opened: this.stepNo, entered: false, pierced: false, Lin: 0, LinMax: 0, W: 0, Wp: 0, Es: 0, wound: null, woundObj: null, deep: false, through: false, boneHit: 0, boneBroke: 0 });
++      return 0;
++    }
+     if (cut) {
+       // 다 쓴 박힘 풀기 (11/15 사장님 '찌르기가 … 상대 몸에 박혀서 안 뽑히기도 하고 그러다 칼을 떨어뜨리기도 함. 공격이 종종 무시될 때도' —
+       //  기록 docs/strike/thrust_stuck_2026-11-15.md): 박힌 칼(stuck)이 끌림(Eleft)과 붙잡는 시간(stuckTime)을 다 쓰면 장부를 지우고 이 짝을 다시 맞부딪히게 한다 — 칼이 몸에서 밀려 나옴.
+@@ -244,6 +271,9 @@
+     // 아직 안 닿았으면: 지금 속도로 닿는다면 가를 수 있는지 예측
+     const res = this.predict(pr);
+     if (res && res.pass) {
++      // 찌르기 꼴인데 칼끝 문 밖(칼끝이 아직 겉에 안 왔거나 겉에 비스듬함): 에너지 예측으로 닿음을 끄지 않는다 — 굳은 닿음(지금 C 길 · 힘 사건 판정 · 되튐).
++      //  예측은 가름인데 판정이 안 나 칼이 버팀 없이 몸을 지나가던 구멍(r38 §4-2)을 찌르기 꼴에서 닫음. 베기 꼴 예측은 그대로
++      if (res.type === 'stab') return 1;
+       this.cutting.set(key, { seen: this.stepNo, applied: false, pr, wc: pr.wc, vc: pr.vc });
+       if (pr.w.fighter.skill?.corr === 'v2') pr.w.fighter.bladeTouch = true; // 보정 v2 사건: 닿음 (corr.js)
+       return 0;
+@@ -257,6 +287,409 @@
+     return false;
+   }
+ 
++  /**
++   * 칼끝 문 (config PIERCE.gate · 기하만 · 에너지 예측 없음). 정의는 이것 하나 — 걸이(스텝 전 저장값) · 재는 도구가 같은 함수를 부른다.
++   *  S · P = 칼 · 토막 상태 { p, q, com, v, w } (없으면 스텝 전 저장값 cacheState). 엔진을 부르지 않는다(걸이 안에서도 불림).
++   *  ① 날 있는 성한 칼(휘는 마디 무기 아님) ② 칼끝 T(칼자루 원점 + 손잡이 + 날 길이)의 상대 빠르기 > vMin · 그 방향과 칼 축 cos > stabAlign − window (analyze 의 찌르기 갈래)
++   *  ③ T 가 그 토막 겉에서 이번 스텝 축 이동 + reach 안 · 겉 안쪽 XP 보다 얕음 ④ 칼 축 ↔ 그 겉의 안쪽 법선 cos ≥ cosAxis
++   *  ⑤ 투구 · 판금이 그 점을 덮지 않음 (analyze 의 helmet · platedAt 그대로 · 갑옷 무시 무기는 무기 자료 ignoreArmor) — 덮였으면 문 밖(굳은 닿음 · 되튐)
++   * @returns {{ok:boolean, why:string, dist?:number, cosN?:number, sAx?:number, zone?:string}}
++   */
++  pierceGate(pr, S = null, P = null) {
++    const att = pr.w.fighter;
++    const vic = pr.v.fighter;
++    const cfg = att.weaponCfg;
++    if (pr.w.part !== 'blade' || pr.w.flexible || pr.w.state || !cfg?.edged || att.weaponBroken) return { ok: false, why: 'weapon' };
++    if (this.pierceKin.has(att.index)) return { ok: false, why: 'kinematic' }; // 운동학 칼(비기 발도): 짝 충격량을 못 거니 지금 길
++    S = S || att.cache?.sword;
++    P = P || vic.cache?.parts?.[pr.v.part];
++    const sh = this.pierceShape.get(pr.vc);
++    if (!S || !P || !sh) return { ok: false, why: 'nostate' };
++    const G = PIERCE.gate;
++    const axis = _pg1.copy(Y).applyQuaternion(S.q);
++    const tip = _pg2.copy(S.p).addScaledVector(axis, cfg.hiltLength + cfg.bladeLength);
++    const rel = velAt(S, tip, _pg3).sub(velAt(P, tip, _pg4));
++    const s = rel.length();
++    const sAx = rel.dot(axis);
++    const win = cfg.thrustStyle ? cfg.thrustStyle.window : 0;
++    const lp = shapeLocal(sh, P, tip, _pg5);
++    const dist = shapeDist(sh, lp);
++    if (dist > Math.max(0, sAx) * (this.dt || 1 / 120) + G.reach) return { ok: false, why: 'far', dist, sAx, s };
++    if (dist < -PIERCE.XP) return { ok: false, why: 'deep', dist, sAx, s };
++    if (!(s > G.vMin) || sAx / s <= STRIKE.stabAlign - win) return { ok: false, why: 'dir', dist, sAx, s };
++    const n = shapeNormal(sh, lp, _pg6).applyQuaternion(sh.lq).applyQuaternion(P.q); // 바깥 법선 (세계)
++    const cosN = -axis.dot(n);
++    if (cosN < G.cosAxis) return { ok: false, why: 'normal', dist, sAx, cosN };
++    const vicLocal = _pg5.copy(tip).sub(P.p).applyQuaternion(_pgq.copy(P.q).invert());
++    const zone = zoneOf(pr.v, vicLocal);
++    if (!cfg.ignoreArmor) {
++      if (zone === 'head' && vic.hasHelmet && vicLocal.y > -0.01) return { ok: false, why: 'helmet', dist, sAx, cosN, zone };
++      if (zone !== 'head' && zone !== 'neck' && vic.platedAt?.(pr.v.part, vicLocal)) return { ok: false, why: 'plate', dist, sAx, cosN, zone };
++    }
++    return { ok: true, why: 'in', dist, sAx, cosN, zone };
++  }
++
++  /** 몸 콜라이더 모양을 떠 둠 (afterStep — 엔진을 불러도 되는 자리 · 칼끝 문이 걸이 안에서 씀) */
++  pierceShapes(world) {
++    if (this._pierceShapeN === this.info.size) return;
++    for (const [h, inf] of this.info) {
++      if (inf.kind === 'weapon' || this.pierceShape.has(h)) continue;
++      const col = world.getCollider(h);
++      if (!col) continue;
++      const ty = col.shapeType();
++      const lr = col.rotationWrtParent?.(), lt = col.translationWrtParent?.();
++      const sh = { ty, lq: lr ? new THREE.Quaternion(lr.x, lr.y, lr.z, lr.w) : new THREE.Quaternion(), lt: lt ? tv(lt) : new THREE.Vector3() };
++      if (ty === 1) sh.he = tv(col.halfExtents());
++      else if (ty === 0) sh.r = col.radius();
++      else if (ty === 2) (sh.r = col.radius()), (sh.hh = col.halfHeight());
++      else continue;
++      this.pierceShape.set(h, sh);
++    }
++    this._pierceShapeN = this.info.size;
++  }
++
++  /**
++   * 칼날이 그 토막 안에 든 구간 (엔진 광선 — 볼록 모양): 칼날 시작(손잡이 끝) b0 에서 칼 축으로 0 ~ L.
++   *  칼끝 너머 바깥에서 칼 축 거꾸로 쏜 광선 · 손잡이 쪽 바깥에서 칼 축으로 쏜 광선이 각각 겉에 닿는 자리로 [lo, hi] 를 얻고 칼날 [0, L] 로 자름.
++   * @returns {{inLen:number, a:number, b:number, lo:number, hi:number, tipIn:boolean}|null}
++   */
++  pierceInside(vcol, b0, axis, L, R) {
++    const far = 0.8;
++    const o1 = _pi1.copy(b0).addScaledVector(axis, L + far);
++    const t1 = vcol.castRay(new R.Ray(vp(o1), { x: -axis.x, y: -axis.y, z: -axis.z }), L + 2 * far, true);
++    if (!(t1 >= 0)) return { inLen: 0, a: 0, b: 0, lo: null, hi: null, tipIn: false };
++    const hi = L + far - t1; // 칼끝 쪽 겉 (칼날 시작에서 칼 축으로)
++    const o2 = _pi1.copy(b0).addScaledVector(axis, -far);
++    const t2 = vcol.castRay(new R.Ray(vp(o2), vp(axis)), L + 2 * far, true);
++    const lo = t2 >= 0 ? t2 - far : hi; // 손잡이 쪽 겉
++    const a = Math.max(0, lo), b = Math.min(L, hi);
++    return { inLen: Math.max(0, b - a), a, b, lo, hi, tipIn: hi > L && lo < L };
++  }
++
++  /**
++   * 칼끝 장부 하나의 한 스텝 (afterStep · config PIERCE). 차례:
++   *  ① 칼날 ↔ 그 토막 겹침(엔진 contactCollider) · 칼날이 든 구간(엔진 광선) ② 처음 들면 들어온 점 E(실제 겉) · 옷 ③ 칼끝에: 살갗 스프링(뚫리기 전) / 칼끝 가름 + 뼈 겹(뚫린 뒤 · 나아갈 때)
++   *  ④ 몸 안 칼날 가운데에: 축 마찰(뚫린 뒤 · 나아감 fric / 빼냄 out × 몸 안 길이) ⑤ 같은 점에 옆 버팀(side × 몸 안 길이)
++   *  ⑥ 뚫리는 스텝에 strike 한 번 (얕은 찔림) · 몸 안 칼날이 deepLen 을 넘는 스텝에 깊어짐 한 번 (fighter.deepenWound) ⑦ 끝 = 칼날과 그 토막의 겹침 없음
++   *  힘: 늘 칼 −J · 토막 +J 를 같은 점에 (운동량 · 각운동량 보존) · 한 충격량은 그 점 · 그 방향 상대 빠르기를 뒤집지 않음(두 강체의 유효 질량으로 · 매번 지금 빠르기를 다시 읽음).
++   *  살갗 스프링은 받은 에너지(Es)만큼만 되민다 — 처음 본 스텝에 칼끝이 이미 들어와 있으면 그 몫은 받은 적이 없으니 돌려주지 않는다.
++   */
++  pierceStep(world, p, dt) {
++    const pr = p.pr;
++    const att = pr.w.fighter;
++    const vic = pr.v.fighter;
++    if (!att.armed || att.weaponBroken || !this.pairOf(pr.wc, pr.vc)) return this.pierceEnd(p, 'gone');
++    const vcol = world.getCollider(pr.vc);
++    const sw = pr.w.body;
++    const vb = pr.v.body;
++    if (!vcol || !sw || !vb) return this.pierceEnd(p, 'gone');
++    if (this.pierceKin.has(att.index) || !vb.isDynamic()) return this.pierceEnd(p, 'kinematic'); // 짝 충격량을 못 거는 몸 — 지금 길로
++    const cfg = att.weaponCfg;
++    const L = cfg.bladeLength;
++    const axis = new THREE.Vector3(0, 1, 0).applyQuaternion(rotQ(sw));
++    const b0 = tv(sw.translation()).addScaledVector(axis, cfg.hiltLength); // 칼날 시작
++    const tip = b0.clone().addScaledVector(axis, L);
++    const g = this.pierceInside(vcol, b0, axis, L, att.R);
++    let overlap = false;
++    for (const bc of att.swordColliders) {
++      if (this.info.get(bc.handle)?.part !== 'blade') continue;
++      const c = bc.contactCollider(vcol, 0);
++      if (c && c.distance < 0) overlap = true;
++    }
++    p.overlap = overlap;
++    p.Lin = g.inLen;
++    p.tipIn = g.tipIn;
++    p.Jstep = 0;
++    if (!p.entered) {
++      if (g.inLen <= 0) {
++        if (overlap) {
++          // 칼날 옆이 먼저 닿음 — 칼끝 닿음이 아님. 겹친 채 닫으면 다음 스텝에 엔진이 겹침을 밀어내므로(r44 T5 ③), 그 토막 모양을 지금 겹친 깊이만큼 줄인
++          //  받침 모양(엔진 굳은 닿음 · 그 칼하고만)을 세워 더 겹치지 않게 하고, 겹침이 풀린 스텝에 닫는다 (다음 스텝부터 지금 길 · 겹침 없이 돌아옴)
++          if (!this.pierceEngSet(world, p, vcol, 'side')) return this.pierceEnd(p, 'side'); // 받침을 못 세움(겹침이 그 토막만큼 깊음) — 예전처럼 닫음
++          return;
++        }
++        if (p.eng?.kind === 'side') return this.pierceEnd(p, 'side'); // 겹침이 풀림 — 겹침 없이 닫음
++        if (this.pierceBoneWant(p)) this.pierceEngSet(world, p, vcol, 'bone'); // 뼈 모양은 장부가 열린 스텝부터 (칼끝이 뼈 깊이에 닿기 전에)
++        if (this.stepNo - p.opened >= PIERCE.gate.missSteps || this.stepNo - p.seen > 1) this.pierceEnd(p, 'miss'); // 들어오지 않고 멀어짐
++        return;
++      }
++      // 들어옴: 들어온 점 E = 손잡이 쪽에서 쏜 광선이 겉에 닿은 자리 (실제 겉 · 토막 좌표로 적어 둠)
++      const qb = rotQ(vb).invert();
++      const ob = tv(vb.translation());
++      const E = b0.clone().addScaledVector(axis, g.lo != null ? Math.max(g.lo, 0) : L - g.inLen);
++      p.Eb = E.clone().sub(ob).applyQuaternion(qb);
++      p.ub = axis.clone().applyQuaternion(qb);
++      p.entered = true;
++      p.k0 = this.stepNo;
++      p.zone = zoneOf(pr.v, p.Eb);
++      if (p.eng?.kind === 'side') this.pierceEngSet(world, p, vcol, null); // 칼끝이 듦 — 옆 받침을 거둠 (장부가 열려 있어 그 칼날 ↔ 토막 닿음은 꺼진 채)
++      p.cloth = p.zone === 'head' || p.zone === 'neck' ? 0 : vic.cloth[pr.v.part] ?? 1;
++      p.FP = PIERCE.FP * (1 + PIERCE.clothK * p.cloth);
++      p.Lprev = g.inLen; // 처음 본 깊이: 살갗이 받은 적 없는 몫 (Es 는 0 부터)
++      p.d0 = g.inLen;
++    }
++    if (!overlap && g.inLen <= 0) return this.pierceEnd(p, 'clear'); // 칼날과 그 토막이 겹치지 않음 → 다음 스텝부터 엔진 닿음 (겹침 없이 돌아옴)
++    if (this.pierceBoneWant(p)) this.pierceEngSet(world, p, vcol, 'bone'); // 뼈 모양 (없으면 세움 · 들어온 점의 zone 으로 다시 봄)
++    else if (p.eng?.kind === 'bone') this.pierceEngSet(world, p, vcol, null); // 들어온 점이 뼈 없는 zone
++    if (att.skill?.corr === 'v2') (att.bladeTouch = true), (att.touchStep = this.stepNo); // 보정 v2: 실제로 닿아 있음
++    const K = p.FP / PIERCE.XP;
++    const Q = PIERCE.post;
++    if (g.inLen > p.LinMax) p.LinMax = g.inLen;
++    if (p.pierced && !g.tipIn && g.inLen > 0) p.through = true; // 칼끝이 반대쪽 겉으로 나감 — 두 겉 사이 칼날만 버팀
++    // ③ 칼끝
++    if (g.tipIn) {
++      const s = this.pierceRel(sw, vb, tip, axis);
++      if (!p.pierced) {
++        const d = g.inLen;
++        const Fs = Math.min(p.FP, K * d);
++        let J = 0;
++        if (s > 0) {
++          const mu = this.pierceMu(sw, vb, tip, axis);
++          J = Math.min(Fs * dt, mu * s);
++          const dKE = -J * s + (J * J) / (2 * mu); // ≤ 0 (받은 에너지)
++          p.Es = Math.min(p.Es - dKE, 0.5 * K * d * d); // 스프링에 남는 몫은 받은 것 · ½Kd² 중 작은 쪽 (나머지는 살갗이 흩음)
++        } else if (p.Es > 0 && Fs > 0) {
++          const mu = this.pierceMu(sw, vb, tip, axis);
++          const a = -s; // 멀어지는 빠르기 (≥ 0)
++          const Jmax = mu * (-a + Math.sqrt(a * a + (2 * p.Es) / mu)); // 이 충격량이 주는 에너지 J·a + J²/2μ = Es
++          J = Math.min(Fs * dt, Jmax);
++          p.Es = Math.max(0, p.Es - (J * a + (J * J) / (2 * mu)));
++        }
++        p.Es = Math.min(p.Es, 0.5 * K * d * d);
++        if (J > 0) this.piercePush(p, sw, vb, tip, axis, J, s);
++        if (d >= PIERCE.XP) {
++          // 뚫림: 살갗에 남은 몫은 흩어짐 · 상처 한 번 (얕은 찔림)
++          p.pierced = true;
++          p.Es = 0;
++          p.kPierce = this.stepNo;
++          p.Wp = p.W;
++          const point = p.Eb.clone().applyQuaternion(rotQ(vb)).add(tv(vb.translation()));
++          const n0 = vic.wounds.length;
++          p.wound = this.strike(pr, point, false, this.pierceResult(pr, p, point));
++          const wk = `${att.index}:${pr.v.part}`; // strike 의 같은 부위 쉼 열쇠
++          if (p.wound && vic.wounds.length > n0) {
++            p.woundObj = vic.wounds[n0];
++            p.wrec = { wound: p.wound, woundObj: p.woundObj, deep: false };
++            this.pierceWound.set(wk, p.wrec);
++          } else if (!p.wound && vic.hitCooldowns.has(wk)) {
++            // 같은 부위 쉼에 걸려 새 상처가 없음: 쉼을 건 상처가 이 공격자의 앞 장부가 낸 찔린 상처이고 그 부위의 마지막 상처이면 그 상처를 이어 받음 (한 상처 · 깊어짐 한 번)
++            const q = this.pierceWound.get(wk);
++            let last = null;
++            for (const w of vic.wounds) if (w.part === pr.v.part) last = w;
++            if (q && last === q.woundObj) (p.wound = q.wound), (p.woundObj = q.woundObj), (p.wrec = q), (p.deep = q.deep);
++          }
++        }
++      } else if (s > 0) {
++        // 칼끝 가름 (뚫린 뒤 · 나아갈 때). 뼈는 여기서 걸지 않는다 — 뼈 모양(엔진 굳은 닿음 · pierceEngSet)을 엔진이 팔 · 몸 관절과 함께 푼다
++        const F = Q.cut;
++        if (F > 0) {
++          const mu = this.pierceMu(sw, vb, tip, axis);
++          const J = Math.min(F * dt, mu * s);
++          if (J > 0) this.piercePush(p, sw, vb, tip, axis, J, s);
++        }
++      }
++    }
++    // ④ 몸 안 칼날 가운데: 축 마찰 (뚫린 뒤)
++    const M = b0.clone().addScaledVector(axis, g.inLen > 0 ? 0.5 * (g.a + g.b) : Math.min(L, Math.max(0, g.hi ?? L)));
++    if (p.pierced && g.inLen > 0) {
++      const s = this.pierceRel(sw, vb, M, axis);
++      const F = (s > 0 ? Q.fric : Q.out) * g.inLen;
++      if (F > 0 && Math.abs(s) > 1e-9) {
++        const mu = this.pierceMu(sw, vb, M, axis);
++        const J = Math.min(F * dt, mu * Math.abs(s));
++        if (J > 0) this.piercePush(p, sw, vb, M, s > 0 ? axis : axis.clone().negate(), J, Math.abs(s));
++      }
++    }
++    // ⑤ 옆 버팀 (뚫리기 전 살갗 위에서도 — 칼날이 몸 안에 든 동안)
++    const Ls = g.inLen > 0 ? g.inLen : overlap ? PIERCE.sideMin : 0;
++    if (Ls > 0 && Q.side > 0) {
++      const va = sw.velocityAtPoint(vp(M));
++      const vv = vb.velocityAtPoint(vp(M));
++      const rel = new THREE.Vector3(va.x - vv.x, va.y - vv.y, va.z - vv.z);
++      rel.addScaledVector(axis, -rel.dot(axis));
++      const vl = rel.length();
++      if (vl > 1e-9) {
++        const dir = rel.divideScalar(vl);
++        const mu = this.pierceMu(sw, vb, M, dir);
++        const J = Math.min(Q.side * Ls * dt, mu * vl);
++        if (J > 0) this.piercePush(p, sw, vb, M, dir, J, vl);
++      }
++    }
++    // ⑥ 깊어짐 (한 번)
++    if (p.woundObj && !p.deep && !p.wrec?.deep && g.inLen > PIERCE.deepLen) {
++      p.deep = true;
++      if (p.wrec) p.wrec.deep = true;
++      vic.deepenWound?.({ ...p.wound, part: pr.v.part }, p.woundObj, PIERCE.sev.deep - PIERCE.sev.shallow, Math.max(0, p.W - p.Wp));
++    }
++  }
++
++  /** 점 X 에서 칼 − 토막 상대 빠르기의 n 방향 몫 (지금 빠르기 · + = 칼이 n 쪽으로) */
++  pierceRel(sw, vb, X, n) {
++    const va = sw.velocityAtPoint(vp(X));
++    const vv = vb.velocityAtPoint(vp(X));
++    return (va.x - vv.x) * n.x + (va.y - vv.y) * n.y + (va.z - vv.z) * n.z;
++  }
++
++  /** 점 X · 방향 n 의 두 강체 유효 질량 μ = 1 / (1/m칼 + 1/m토막) — 이 순간 충격량이 실제로 닿는 두 강체 그대로 (칼 몸 · 토막 몸의 질량 · 관성) */
++  pierceMu(sw, vb, X, n) {
++    return 1 / (1 / bodyMass(sw, X, n) + 1 / bodyMass(vb, X, n));
++  }
++
++  /** 칼에 −n·J · 토막에 +n·J (같은 점 X) · 한 일을 장부에 (ΔKE = −J·s + J²/2μ — s = 그 방향 다가오던 빠르기) */
++  piercePush(p, sw, vb, X, n, J, s) {
++    const mu = this.pierceMu(sw, vb, X, n);
++    sw.applyImpulseAtPoint({ x: -n.x * J, y: -n.y * J, z: -n.z * J }, vp(X), true);
++    vb.applyImpulseAtPoint({ x: n.x * J, y: n.y * J, z: n.z * J }, vp(X), true);
++    p.W += J * s - (J * J) / (2 * mu); // 흩은 에너지 (+ = 몸과 칼이 잃은 운동 에너지)
++    p.Jstep += J;
++  }
++
++  /** 이 장부에 뼈 모양이 서야 하나: 뼈 겹이 있는 zone (들어오기 전에는 문이 본 zone) · 아직 안 깨짐 */
++  pierceBoneWant(p) {
++    return !!PIERCE.bone[p.zone ?? p.zone0] && !p.boneOff;
++  }
++
++  /**
++   * 칼끝 장부의 엔진 모양 (config PIERCE.bone · 옆 받침): 그 토막 모양을 inset 만큼 줄인 콜라이더를 그 토막 몸에 단다 — 질량 0 (몸의 질량 · 관성 · 무게중심 그대로) ·
++   *  그 장부의 칼의 칼날 콜라이더하고만 굳은 닿음(filterContactPair) · 마찰 · 반발은 그 토막 콜라이더 값 그대로. 엔진이 팔 · 몸 관절과 함께 풀고, 푼 닿음 힘은 힘 사건으로 읽는다(pierceEngAfter).
++   *  kind 'bone' = 뼈 겉 (inset = 뼈 깊이 · 칼날이 이미 그보다 깊으면 칼날이 닿는 깊이까지 — 세우는 스텝에 겹쳐 엔진이 밀어내지 않게 · 그 깊이가 뼈 깊이 + 두께를 넘으면 뼈는 이미 지나감)
++   *  kind 'side' = 옆 받침 (inset = 지금 겹친 깊이 — 겹침을 더 늘리지 않음) · kind null = 거둠. 엔진을 부르므로 afterStep 에서만.
++   * @returns {boolean} 바라는 모양이 서 있음 (null 은 늘 참)
++   */
++  pierceEngSet(world, p, vcol, kind) {
++    if ((p.eng?.kind ?? null) === kind) return true;
++    if (p.eng) this.pierceEngDrop(p, world);
++    if (!kind) return true;
++    const sh = this.pierceShape.get(p.pr.vc);
++    const att = p.pr.w.fighter;
++    const R = att.R;
++    if (!sh || !vcol || !R) return false;
++    const B = kind === 'bone' ? PIERCE.bone[p.zone ?? p.zone0] : null;
++    const lim = sh.ty === 1 ? Math.min(sh.he.x, sh.he.y, sh.he.z) : sh.r;
++    const bl = att.swordColliders.filter((c) => this.info.get(c.handle)?.part === 'blade');
++    let inset = B ? B.depth : 0;
++    for (let tries = 0; tries < 4; tries++) {
++      if (!(inset < lim)) break;
++      const d = sh.ty === 1 ? R.ColliderDesc.cuboid(sh.he.x - inset, sh.he.y - inset, sh.he.z - inset) : sh.ty === 0 ? R.ColliderDesc.ball(sh.r - inset) : R.ColliderDesc.capsule(sh.hh, sh.r - inset);
++      d.setTranslation(sh.lt.x, sh.lt.y, sh.lt.z)
++        .setRotation({ x: sh.lq.x, y: sh.lq.y, z: sh.lq.z, w: sh.lq.w })
++        .setDensity(0)
++        .setFriction(vcol.friction())
++        .setRestitution(vcol.restitution())
++        .setCollisionGroups(groups(BIT.body, BIT.weapon))
++        .setActiveHooks(R.ActiveHooks.FILTER_CONTACT_PAIRS)
++        .setActiveEvents(R.ActiveEvents.CONTACT_FORCE_EVENTS)
++        .setContactForceEventThreshold(0);
++      const col = world.createCollider(d, p.pr.v.body);
++      let pen = 0;
++      for (const bc of bl) {
++        const c = bc.contactCollider(col, 0);
++        if (c && c.distance < 0) pen = Math.max(pen, -c.distance);
++      }
++      if (pen > 0) {
++        world.removeCollider(col, false); // 세우는 스텝에 겹침 — 엔진이 한 번도 안 푼 채 거둠 (질량 0 · 몸 그대로)
++        inset += pen;
++        continue;
++      }
++      if (B && inset > B.depth + B.thick) {
++        world.removeCollider(col, false); // 문이 열린 스텝에 칼끝이 이미 뼈 깊이 + 두께를 지남 (힘으로 안 갈림 — 재는 쪽이 따로 셈)
++        p.boneOff = true;
++        p.boneSkip++;
++        return false;
++      }
++      p.eng = { kind, col, h: col.handle, inset, k: this.stepNo };
++      this.pierceEng.set(col.handle, p);
++      return true;
++    }
++    if (B) (p.boneOff = true), p.boneSkip++;
++    return false;
++  }
++
++  /**
++   * 엔진 모양을 거둠 (장부 끝 · 뼈 깨짐 · 옆 받침이 풀림): 곧바로 닿음을 끄고(다음 스텝부터 닿음 없음), 지우는 것은 그 스텝 뒤 afterStep 첫머리에서 (pierceEngSweep).
++   *  곧바로 지우면 엔진의 쌍 그림에 다음 스텝까지 남은 쌍이 없는 콜라이더를 가리켜, 스텝 사이에 contactPairsWith 를 부르는 곳(gait.js 발 받침)이 빈 콜라이더를 받는다 [잰 r46 wb_gate 4030].
++   */
++  pierceEngDrop(p, world = this._pw) {
++    const e = p.eng;
++    if (!e) return;
++    p.eng = null;
++    this.pierceEng.delete(e.h);
++    const col = world?.getCollider(e.h);
++    if (col && col.isValid?.() !== false) {
++      // 끔: 닿음 무리 0 (다음 스텝 닿음 없음) + 몸에서 멀리 옮김 (질량 0 이라 몸 그대로) — 다음 스텝의 넓은 단계가 쌍을 빼면 지움. 끈(setEnabled false) 콜라이더는 쌍이 안 빠짐 [잰]
++      col.setCollisionGroups(0);
++      col.setTranslationWrtParent({ x: 0, y: -1000, z: 0 });
++      (this.pierceEngTrash ||= []).push(e.h);
++    }
++  }
++
++  /** 끈 엔진 모양을 지움 (afterStep 첫머리): 엔진의 쌍 그림에 그 콜라이더의 쌍이 하나도 없을 때만 — 남아 있으면 멀리 둔 채 (닿음 무리 0 · 질량 0) 다음에 다시 봄 */
++  pierceEngSweep(world) {
++    const T = this.pierceEngTrash;
++    if (!T?.length) return;
++    this.pierceEngTrash = [];
++    for (const h of T) {
++      const col = world.getCollider(h);
++      if (!col || col.isValid?.() === false) continue;
++      let n = 0;
++      world.narrowPhase.contactPairsWith(h, () => n++);
++      if (n) this.pierceEngTrash.push(h);
++      else world.removeCollider(col, false);
++    }
++  }
++
++  /**
++   * 뼈 깨짐 (afterStep · 힘 사건을 비운 뒤): 이번 스텝에 엔진이 그 뼈 모양 ↔ 칼날에 푼 닿음 힘(힘 사건의 크기 합 · N)이 뼈 값 F 를 넘으면 그 장부에서 그 쌍을 끔 (모양을 거둠 ·
++   *  다시 세우지 않음 — 나가는 쪽 벽도 세우지 않음). 거두는 것은 닿음을 빼는 일이라 운동 에너지를 늘리지 않는다 (재는 쪽이 따로 잼).
++   */
++  pierceEngAfter() {
++    // 엔진(0.19.3)은 닿음 충격량을 (n+1)/n 배로 내준다 (n = numSolverIterations) — tools/sim/honesty.mjs · chain_ledger.mjs 와 같은 고쳐 읽기.
++    //  고치지 않으면 뼈가 제 값의 n/(n+1) (n 6 → 6/7) 에서 깨진다 [잰 r46 — 칼 운동량으로 잰 힘 109.6 N 일 때 사건 127.9 N]
++    const nIt = this._pw?.integrationParameters?.numSolverIterations ?? 4, KC = nIt / (nIt + 1);
++    for (const p of [...this.pierce.values()]) {
++      const F = p.engF * KC;
++      p.engF = 0;
++      if (p.eng?.kind !== 'bone') continue;
++      const B = PIERCE.bone[p.zone ?? p.zone0];
++      if (F > 0) {
++        if (!p.boneMet) (p.boneMet = true), p.boneHit++;
++        if (F > p.engFmax) p.engFmax = F;
++      }
++      p.boneF = F;
++      if (B && F > B.F) {
++        p.boneBroke++;
++        p.boneOff = true;
++        p.kBreak = this.stepNo;
++        this.pierceEngDrop(p);
++      }
++    }
++  }
++
++  /** 뚫린 상처의 판정 결과 (strike 에 넘김): 맞은 자리 · 갑옷 · 유파 이름표는 analyze 그대로 읽고(예측 꼴 — 부작용 없음), 갈래 · 세기 · 에너지만 새 셈으로 */
++  pierceResult(pr, p, point) {
++    const att = pr.w.fighter;
++    const vic = pr.v.fighter;
++    const S = att.cache?.sword || liveState(pr.w.body);
++    const P = vic.cache?.parts[pr.v.part] || liveState(pr.v.body);
++    let base = this.analyze(pr, point, S, P, true);
++    if (!base) {
++      const local = point.clone().sub(P.p).applyQuaternion(_q.copy(P.q).invert());
++      const zone = zoneOf(pr.v, local);
++      base = { zone, local, point: point.clone(), dir: p.ub.clone().applyQuaternion(rotQ(pr.v.body)), speed: 0, mFree: 0, mEff: 0, t: 1, helmet: false, helmetBlunt: 1, plate: false, plateBlunt: 1, absorb: (ANATOMY[zone] || ANATOMY.chest).absorb ?? 100, bleedPerSev: (ANATOMY[zone] || ANATOMY.chest).bleed, bladeAxis: _pg1.copy(Y).applyQuaternion(S.q).clone() };
++    }
++    const r = { ...base, type: 'stab', severity: PIERCE.sev.shallow, energy: p.W, ephys: p.W, pass: true, thr: null, eff: null, pierce: { depth: p.Lin, FP: p.FP } };
++    delete r.physE;
++    return r;
++  }
++
++  /** 칼끝 장부 끝 (지움 → 다음 스텝부터 그 쌍은 지금 길) */
++  pierceEnd(p, why) {
++    this.pierceEngDrop(p);
++    this.pierce.delete(p.pk);
++    p.end = why;
++    p.kEnd = this.stepNo;
++  }
++
+   /** 스텝 전 저장값으로, 칼날 위에서 몸 부위 중심에 가장 가까운 점을 접촉점으로 가정해 분석 */
+   predict(pr) {
+     const att = pr.w.fighter;
+@@ -526,7 +959,18 @@
+     // 1) 가르고 지나가는 칼: 몸 속을 지나는 동안 매 순간 저항을 받는다
+     const dt = world.timestep;
+     this.dt = dt;
++    // 0) 칼끝 장부 (config PIERCE): 살갗 · 살 · 뼈 버팀과 끝 — 칼끝 문이 먼저 잡은 쌍이라 아래 가르는 칼보다 먼저
++    this.pierceShapes(world);
++    this._pw = world; // 칼끝 장부의 엔진 모양을 거둘 때 (pierceEnd · pierceEngAfter)
++    this.pierceEngSweep(world); // 앞 스텝에 끈 엔진 모양을 지움
++    this.pierceKin.clear();
++    for (const f of this.fighters) if (f.sword && !f.sword.isDynamic()) this.pierceKin.add(f.index);
++    for (const p of [...this.pierce.values()]) this.pierceStep(world, p, dt);
+     for (const [key, c] of this.cutting) {
++      if (!c.applied && this.pierce.has(`${c.pr.w.fighter.index}:${c.vc}`)) {
++        this.cutting.delete(key); // 같은 칼 · 같은 토막을 칼끝 문이 잡음 — 아직 안 닿은 '가를 수 있다' 예측은 버림
++        continue;
++      }
+       if (this.stepNo - c.seen > 2 && !(c.stuckT > 0)) {
+         this.cutting.delete(key); // 더 이상 겹치지 않음
+         continue;
+@@ -620,6 +1064,10 @@
+     eventQueue.drainContactForceEvents(guarded(this, (e) => {
+       const h1 = e.collider1();
+       const h2 = e.collider2();
++      if (this.pierceEng.size) {
++        const pe = this.pierceEng.get(h1) ?? this.pierceEng.get(h2); // 칼끝 장부의 엔진 모양 ↔ 그 칼날: 엔진이 푼 닿음 힘을 장부에 (뼈 깨짐 — 아래 pierceEngAfter)
++        if (pe) return void (pe.engF += e.totalForceMagnitude());
++      }
+       const a = this.info.get(h1);
+       const b = this.info.get(h2);
+       if (!a || !b || a.fighter === b.fighter) return; // 제 몸 (같은 편은 적과 똑같이)
+@@ -633,6 +1081,7 @@
+       const pr = this.pairOf(h1, h2);
+       if (!pr) return;
+       if (this.cutting.has(`${pr.wc}:${pr.vc}`)) return;
++      if (pr.w.part === 'blade' && this.pierce.has(`${pr.w.fighter.index}:${pr.vc}`)) return; // 칼끝 장부 쌍 (닿음 끔 — 힘 사건이 남았으면 건너뜀)
+       const c = contactOf(world, pr.wc, pr.vc, this);
+       if (!c) return;
+       this.strike(pr, c.p, false);
+@@ -640,6 +1089,7 @@
+       if (pr.w.fighter.skill?.corr === 'v2') (pr.w.fighter.bladeTouch = true), (pr.w.fighter.touchStep = this.stepNo); // 보정 v2: 접촉힘 타격 = 닿음
+     }));
+     rethrowRapier(this); // 11/17 콜백 예외 드러내기 (rapier_guard.js)
++    if (this.pierce.size) this.pierceEngAfter(); // 뼈 깨짐 (엔진이 푼 닿음 힘으로)
+     this.bladeClash(world, bladePairs);
+     this.armSteel();
+     // 보정 v2 사건: 떨어짐 = 이번 스텝에 가르는 쌍·접촉힘 타격·칼끼리 닿음이 하나도 없음 (v2 공격자만 적는다)
+@@ -967,7 +1417,7 @@
+   }
+ 
+   /** 실제 접촉점에서 다시 정확히 분석하고 상처/에너지 전달을 적용 */
+-  strike(pr, point, passing) {
++  strike(pr, point, passing, pre = null) { // pre: 칼끝 장부가 뚫린 스텝에 넘긴 판정 결과 (pierceResult — 문턱 · 에너지 판정 없이 그 결과로)
+     const att = pr.w.fighter;
+     const vic = pr.v.fighter;
+     bwTouch(att, vic); // 뒤 박차기 헛침 경직 (11/19): 이 공격의 칼이 겨눈 몸에 닿음 (판정 문턱 밑 · 같은 부위 쉼도 — 읽기만)
+@@ -982,8 +1432,8 @@
+       if (r) r.stuck = (r.physE ?? r.energy) <= r.absorb;
+       return r;
+     }
+-    const r = this.analyze(pr, point, S, P);
+-    if (!r || (r.physE ?? r.energy) < STRIKE.minEnergy) { // physE: 약화 배율 전 에너지 (없으면 energy)
++    const r = pre ?? this.analyze(pr, point, S, P);
++    if (!pre && (!r || (r.physE ?? r.energy) < STRIKE.minEnergy)) { // physE: 약화 배율 전 에너지 (없으면 energy)
+       if (r && r.energy >= UA.koteDrop.easeE) this.koteCheck(att, vic, pr.v.part, r); // 손목 치기 떨굼 완화(11/05 — koteDrop.ease): 판정 문턱(minEnergy) 밑이라도 easeE 넘게 아래팔을 친 손목 치기는 굴림 (상처 · 판정은 그대로 없음)
+       return null;
+     }
+@@ -1150,6 +1600,41 @@
+   const rn = _fr.copy(point).sub(S.com).cross(n).applyQuaternion(_fq);
+   return 1 / (1 / m + (rn.x * rn.x) / I.x + (rn.y * rn.y) / Math.max(I.y, 1e-6) + (rn.z * rn.z) / I.z);
+ }
++// 칼끝 문 · 칼끝 장부의 모양 셈 (몸 콜라이더 상자 · 공 · 캡슐(y 축) · 콜라이더 좌표 — 걸이 안에서 엔진 대신)
++const _pg1 = new THREE.Vector3();
++const _pg2 = new THREE.Vector3();
++const _pg3 = new THREE.Vector3();
++const _pg4 = new THREE.Vector3();
++const _pg5 = new THREE.Vector3();
++const _pg6 = new THREE.Vector3();
++const _pi1 = new THREE.Vector3();
++const _pgq = new THREE.Quaternion();
++/** 토막 좌표의 점 → 콜라이더 좌표 */
++function shapeLocalB(sh, lb) {
++  return lb.sub(sh.lt).applyQuaternion(_pgq.copy(sh.lq).invert());
++}
++/** 세계의 점 → 콜라이더 좌표 (P = 토막 상태 { p, q }) */
++function shapeLocal(sh, P, pt, out) {
++  return shapeLocalB(sh, out.copy(pt).sub(P.p).applyQuaternion(_pgq.copy(P.q).invert()));
++}
++/** 겉까지의 부호 거리 (밖 +, 안 −) */
++function shapeDist(sh, l) {
++  if (sh.ty === 0) return Math.hypot(l.x, l.y, l.z) - sh.r;
++  if (sh.ty === 2) {
++    const y = l.y - Math.max(-sh.hh, Math.min(sh.hh, l.y));
++    return Math.hypot(l.x, y, l.z) - sh.r;
++  }
++  const qx = Math.abs(l.x) - sh.he.x, qy = Math.abs(l.y) - sh.he.y, qz = Math.abs(l.z) - sh.he.z;
++  return Math.hypot(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qy, qz), 0);
++}
++/** 바깥 법선 (콜라이더 좌표 · 거리의 기울기) */
++function shapeNormal(sh, l, out) {
++  const h = 1e-4;
++  const f = (x, y, z) => shapeDist(sh, { x, y, z });
++  out.set(f(l.x + h, l.y, l.z) - f(l.x - h, l.y, l.z), f(l.x, l.y + h, l.z) - f(l.x, l.y - h, l.z), f(l.x, l.y, l.z + h) - f(l.x, l.y, l.z - h));
++  const n = out.length();
++  return n > 1e-9 ? out.divideScalar(n) : out.set(0, 1, 0);
++}
+ const _Ic = new THREE.Matrix3();
+ const _Im = new THREE.Matrix3();
+ const _R = new THREE.Matrix3();
+diff -ruN a/src/config.js b/src/config.js
+--- a/src/config.js	2026-11-28 16:47:57.332254727 +0000
++++ b/src/config.js	2026-11-28 19:07:14.504794552 +0000
+@@ -533,6 +533,42 @@
+ //  칼이 닿는 순간 "그 지점의 칼 속도"로 운동 에너지(줄, J)를 계산한다.
+ //  참고: 실제 롱소드 베기는 대략 60~130 J.
+ // ─────────────────────────────────────────────────────────────
++// ── 칼끝이 살갗을 뚫는 셈 (확인표 26 이어 지음 · 물리 2.0 r44 · 몸 쪽 셈만 — 세기에 배율을 거는 자리는 다음 묶음) ──
++//  찌르기 꼴 칼끝 닿음(combat.js pierceGate — 기하만)에서 그 칼날 ↔ 그 토막의 엔진 닿음을 끄고, 살갗 → 살 → 뼈 겹의 버팀을 칼과 그 토막에
++//  같은 점 · 반대 방향의 충격량 쌍으로 건다(한 스텝 충격량은 그 점 · 그 방향의 상대 빠르기를 뒤집지 않음). 얼마나 들어가는지는 엔진이 몸의 움직임으로 푼다.
++//  판금 · 투구가 덮은 자리 · 베기 · 둔타는 이 셈 밖(지금 길 그대로).
++export const PIERCE = {
++  FP: 26, // 살갗을 뚫는 힘 (N) — 날카로운 칼끝 10 ~ 26 N 의 위 끝 (Ní Annaidh 2013 · Gilchrist 2008 · Gitto 2021 [원문 확인]) · 뾰족한 칼 모두 하나 (r38 §7 ① · 게임 칼의 값 [확인 전])
++  clothK: 0.5, // 옷: 뚫는 힘 × (1 + clothK × 옷이 남은 몫) — 옷 한 겹 × 1.1 ~ 1.5 의 위 끝 (Ní Annaidh 2013 [원문 확인]) · 성한 옷 39 N · 맨살 26 N [확인 전]
++  XP: 0.02, // 살갗이 늘어나는 깊이 (m) — 버팀이 0 → FP 로 곧게 오름 · ½ × 26 N × 2 cm = 0.26 J ↔ 자료 0.17 ~ 0.56 J (Gilchrist 2008 [원문 확인 · 대용 재료])
++  // 칼끝 문 (기하만 · 에너지 예측 없음): 칼끝의 상대 빠르기가 vMin 넘고 그 방향이 칼 축과 찌르기 꼴(STRIKE.stabAlign − 무기 window — analyze 의 찌르기 갈래 그대로)이며,
++  //  칼끝이 이번 스텝 안에 그 토막 겉에 닿고(겉까지 거리 ≤ 축 빠르기 × dt + reach · 겉 안쪽 XP 보다 얕음) 칼 축과 겉의 안쪽 법선 cos ≥ cosAxis
++  gate: {
++    vMin: 0.5, // m/s — 상대 빠르기의 방향을 읽는 바닥 = analyze 의 판정 바닥(0.5)과 같은 수 [읽은]. 0.1 로 두면 겨눈 칼끝이 상대 몸에 기대어 미는 것만으로 뚫려 박힘이 늘었다 [잰 r44 smoke 4001] — 느리게 밀어 뚫는 일은 이 셈 밖 [모름]
++    reach: 0.005, // m — 겉까지 남은 거리 여유 [확인 전] (r41 과 같음)
++    cosAxis: 0.7, // 칼 축 ↔ 겉 안쪽 법선 (r38 설계 A c_ax [확인 전])
++    missSteps: 2, // 열린 뒤 이 스텝 수 안에 칼날이 그 토막에 안 들면 'miss' 로 닫음 [확인 전 · 어림 — 문이 '이번 스텝 안에 겉에 닿음'으로 열리므로 그 1 스텝 + 엔진이 옮기는 1 스텝]
++  },
++  // 뚫린 뒤 살의 버팀 — 자료는 '살갗을 뚫은 뒤 버팀이 크게 떨어짐'(Ankersen 1999 [원문 확인 · 말로만])뿐이라 모두 [확인 전]. 셋을 낮음 · 가운데 · 높음으로 재어 고름(가운데를 둠):
++  //   낮음 { cut 5, fric 25, out 25, side 100 } · 가운데 (아래) · 높음 { cut 20, fric 100, out 100, side 1000 }
++  //  cut  = 칼끝이 새 살을 가르며 나아가는 힘 (N · 몸 안 길이와 무관 — 칼끝 한 점의 일) · 나아갈 때만
++  //  fric = 몸 안 칼날 길이 1 m 당 칼 축 방향 마찰 (N/m · 닿는 겉넓이 ∝ 몸 안 길이) · 나아갈 때 · out = 빼낼 때(같은 셈 · 따로 재려고 나눔)
++  //  side = 몸 안 칼날 길이 1 m 당 옆 버팀 (N/m · 칼날이 살을 옆으로 밀거나 가름 — 길이에 비례) · sideMin = 칼날 모서리만 겹쳐 중심선이 밖일 때의 길이 [확인 전]
++  post: { cut: 10, fric: 50, out: 50, side: 300 },
++  sideMin: 0.01,
++  // 뼈 겹: zone 마다 { 겉에서의 깊이 m · 두께 m · 넘는 힘 N }. 장부가 열리면 그 토막 모양을 depth 만큼 줄인 뼈 모양(질량 0)이 그 칼에만 굳은 닿음으로 선다(combat.js pierceEngSet) —
++  //  엔진이 팔 · 몸 관절과 함께 풀고, 엔진이 푼 닿음 힘(힘 사건)이 F 를 넘는 스텝에 깨짐(그 장부에서 그 쌍을 끔 · 나가는 쪽 벽은 다시 안 섬). 안 깨지면 칼끝은 뼈 겉에서 멎거나 미끄러짐.
++  //  thick: 문이 열린 스텝에 칼끝이 이미 depth + thick 보다 깊으면 뼈는 그 스텝에 지나간 것으로 봄(세우지 않음). 비어 있으면 뼈 없음
++  bone: {
++    chest: { depth: 0.025, thick: 0.01, F: 137 }, // 가슴 연골 · 뼈: 평균 69 ~ 137 N · 최대 261 N (Gitto 2021 [요약 그림만] — 가만히 누름 · 재는 낮음 69 · 가운데 137 · 높음 261) · 깊이 2.5 cm 부터 (r38 설계 A [확인 전]) · 두께 1 cm [확인 전 · 설계 A 1 ~ 2 cm 의 아래 끝]
++    head: { depth: 0.006, thick: 0.007, F: 550 }, // 머리뼈: 얇은 뼈(3 ~ 4 mm)에 칼끝만 10 ~ 20 mm 든 최고 힘 435 ~ 550 N · 두꺼운 뼈(6 ~ 8 mm)에 칼끝 5 mm 든 1368 N (Zwirner 2025 [원문 확인 · r44 data2.md] — 재는 낮음 435 · 가운데 550 · 높음 1368) · 깊이 · 두께 [확인 전 · 어림]
++    neck: null, abdomen: null, pelvis: null, arm: null, leg: null, // 빈칸 (팔다리 뼈 · 목 · 배 · 골반 — 자료 조사 뒤)
++  },
++  // 상처 (몸 쪽 셈만 — 세기 곡선 · 배율 자리는 다음 묶음): 뚫리는 스텝에 얕은 찔림 sev.shallow · 몸 안 칼날이 deepLen 넘는 스텝에 sev.deep 으로 한 번 올림 (r38 §7 ③ · 선임의 어림 [확인 전])
++  deepLen: 0.05,
++  sev: { shallow: 0.25, deep: 0.75 },
++};
++
+ export const STRIKE = {
+   armAssist: 0.3, // 휘두를 때 칼 뒤에서 함께 밀어주는 팔·몸의 유효 질량(kg). 칼 자체의 유효 질량은 강체 역학으로 계산
+   // 칼끝 찌르기 동작(skill.js thrust — 탭 찌르기, 찌르기 무기 AI 의 찌르기 기술) 중 칼 축 방향으로 닿을 때 칼 뒤에 실리는
+diff -ruN a/src/fighter.js b/src/fighter.js
+--- a/src/fighter.js	2026-11-28 10:54:05.291287800 +0000
++++ b/src/fighter.js	2026-11-28 18:58:52.507984019 +0000
+@@ -2099,6 +2099,41 @@
+   }
+ 
+   /**
++   * 찔린 상처가 깊어짐 (combat.js pierceStep — 칼끝 장부 · config PIERCE.deepLen): 뚫린 스텝에 applyWound 가 적은 그 상처(w)의 심각도를 dSev 만큼 올리고,
++   *  심각도에서 나오는 것(아픔 · 옷 찢김 · 출혈 · 팔다리 기능 · 목 / 머리 찌르기 죽음 줄)을 applyWound 와 같은 식으로 그 차이만큼 더한다.
++   *  dE = 뚫린 뒤 새 셈이 실제로 흩은 에너지 (아픔 · 균형) · 맞음 알림(onWound)은 다시 부르지 않는다 (맞음 수 · 소리 · 멈칫 한 번)
++   */
++  deepenWound(h, w, dSev, dE = 0) {
++    if (this.state === 'dead' || this.revival || !w || !(dSev > 0)) return;
++    const Z = h.zone;
++    this.pain = Math.min(2, this.pain + dSev * 0.8 + dE / 150);
++    let stagger = dE * VITALS.staggerPerJoule;
++    const sway = this.swayScale;
++    if (sway !== 1) stagger *= sway;
++    this.balance -= stagger;
++    if (Z !== 'head' && Z !== 'neck') this.cloth[h.part] = Math.max(0, (this.cloth[h.part] ?? 1) - dSev * 0.5); // applyWound 의 0.25 + sev × 0.5 의 차이
++    const bleed = this.physiology.bleeds ? dSev * h.bleedPerSev * (h.type === 'stab' ? 1.6 : 1) : 0;
++    this.bleed += bleed;
++    w.severity += dSev;
++    w.bleed += bleed;
++    const sev = w.severity;
++    if (Z === 'neck' && sev > 0.5) {
++      const decap = this.physiology.deathRequiresHeadDetachment;
++      if (decap) this.decapitate(sev, bleed);
++      this.die('목', !!h.finishPower);
++      if (decap) COMBAT_HOOKS.onDecapitate?.(this, this.bodies.head);
++    } else if (Z === 'head' && h.type === 'stab' && sev > 0.5) {
++      if (this.physiology.deathRequiresHeadDetachment) this.detachHeadFromWound({ ...h, severity: sev });
++      else this.die('머리', !!h.finishPower);
++    }
++    const limb = WOUND_LIMB[h.part];
++    if (limb) {
++      this.limbs[limb] = Math.max(0, this.limbs[limb] - dSev * LIMB_LOSS);
++      if (limb === 'armS' && this.limbs.armS < VITALS.dropSwordArm) this.dropSword();
++    }
++  }
++
++  /**
+    * 참수: 목 관절(가슴 → 머리)을 뗀다. 물리 스텝 밖(combat.afterStep → strike → applyWound)에서만 불린다.
+    *  머리 몸·콜라이더·겉모습(얼굴·눈·머리카락·투구)은 그대로 — 머리는 칼·끌림이 준 속도 그대로 날아간다(더하는 힘 없음).
+    *  몸통엔 목 단면 상처(stump, 가슴 기준 목 관절 자리): 목 상처와 같은 출혈. 되살아나지 않는다(revive.js tryRevive)

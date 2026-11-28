@@ -1,0 +1,16 @@
+diff -ruN a/src/combat.js b/src/combat.js
+--- a/src/combat.js	2026-11-28 19:50:58.187726766 +0000
++++ b/src/combat.js	2026-11-28 20:28:22.243137164 +0000
+@@ -643,8 +643,11 @@
+    *  다시 세우지 않음 — 나가는 쪽 벽도 세우지 않음). 거두는 것은 닿음을 빼는 일이라 운동 에너지를 늘리지 않는다 (재는 쪽이 따로 잼).
+    */
+   pierceEngAfter() {
++    // 엔진(0.19.3)은 닿음 충격량을 (n+1)/n 배로 내준다 (n = numSolverIterations) — tools/sim/honesty.mjs · chain_ledger.mjs 와 같은 고쳐 읽기.
++    //  고치지 않으면 뼈가 제 값의 n/(n+1) (n 6 → 6/7) 에서 깨진다 [잰 r46 — 칼 운동량으로 잰 힘 109.6 N 일 때 사건 127.9 N]
++    const nIt = this._pw?.integrationParameters?.numSolverIterations ?? 4, KC = nIt / (nIt + 1);
+     for (const p of [...this.pierce.values()]) {
+-      const F = p.engF;
++      const F = p.engF * KC;
+       p.engF = 0;
+       if (p.eng?.kind !== 'bone') continue;
+       const B = PIERCE.bone[p.zone ?? p.zone0];
