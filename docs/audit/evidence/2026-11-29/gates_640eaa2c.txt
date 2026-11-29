@@ -1,0 +1,11 @@
+# 감사 재현 — 본판 640eaa2c 관문 값 (2026-11-29 · 도구 docs/audit/evidence/2026-11-22-w/tools/gates.sh · stdout sha256 앞 8자)
+관문               값(640eaa2c)   디렉터 기록(11/28 41fc5e4d 줄)
+fights12             41fc5e4d   41fc5e4d (같음)
+live_battery         83f082b4   83f082b4 (같음)
+finish_thrust_stand  d9c41207   d9c41207 (같음)
+finish_thrust_down   c05791e8   c05791e8 (같음)
+corr_s0              ffc88edc   'corr 12' (해시 기록 없음 · IDENTICAL 줄 12)
+weapon_smoke         82583ac6   'smoke 34' 그대로 (해시 기록 없음 · d6ea393c 때와 같은 82583ac6)
+match_twin           41fc5e4d   (감사 관문 — fights12 와 같아야 함 · 같음)
+team_fights          51dd245d   (감사 관문 · 기록 없음)
+fights12 요약 줄: energyScale 2: dead 3/12, downs/fight 0.8, opened/fight 4.9

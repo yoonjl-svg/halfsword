@@ -378,7 +378,7 @@ not ok 61 - ② 셋 이상 판 AI 는 사람과 같은 규칙으로 뜀 (2:1 판
   ---
   duration_ms: 2870.111768
   type: 'test'
-  location: '/tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/ai_run.test.mjs:43:1'
+  location: '<본판 나무>/tools/sim/ai_run.test.mjs:43:1'
   failureType: 'testCodeFailure'
   error: '걷는 끝보다 빠름 (가장 빠름 2.11)'
   code: 'ERR_ASSERTION'
@@ -387,7 +387,7 @@ not ok 61 - ② 셋 이상 판 AI 는 사람과 같은 규칙으로 뜀 (2:1 판
   actual: false
   operator: '=='
   stack: |-
-    TestContext.<anonymous> (file:///tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/ai_run.test.mjs:72:35)
+    TestContext.<anonymous> (<본판 나무>/tools/sim/ai_run.test.mjs:72:35)
     Test.runInAsyncScope (node:async_hooks:214:14)
     Test.run (node:internal/test_runner/test:1047:25)
     Test.processPendingSubtests (node:internal/test_runner/test:744:18)
@@ -724,7 +724,7 @@ not ok 114 - ① 칼이 나가는 동안 뒤 박차기 + 몸에 안 닿고 끝�
   ---
   duration_ms: 996.990982
   type: 'test'
-  location: '/tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/burst_whiff.test.mjs:31:1'
+  location: '<본판 나무>/tools/sim/burst_whiff.test.mjs:31:1'
   failureType: 'testCodeFailure'
   error: '아직 굳음'
   code: 'ERR_ASSERTION'
@@ -733,7 +733,7 @@ not ok 114 - ① 칼이 나가는 동안 뒤 박차기 + 몸에 안 닿고 끝�
   actual: false
   operator: '=='
   stack: |-
-    TestContext.<anonymous> (file:///tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/burst_whiff.test.mjs:46:12)
+    TestContext.<anonymous> (<본판 나무>/tools/sim/burst_whiff.test.mjs:46:12)
     Test.runInAsyncScope (node:async_hooks:214:14)
     Test.run (node:internal/test_runner/test:1047:25)
     Test.start (node:internal/test_runner/test:944:17)
@@ -744,7 +744,7 @@ not ok 115 - ② 몸에 닿음(판정 문턱 밑 · 운동학 칼) · 그 몸이
   ---
   duration_ms: 423.162741
   type: 'test'
-  location: '/tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/burst_whiff.test.mjs:55:1'
+  location: '<본판 나무>/tools/sim/burst_whiff.test.mjs:55:1'
   failureType: 'testCodeFailure'
   error: '두 스텝 뒤 닿음은 그 공격 밖'
   code: 'ERR_ASSERTION'
@@ -753,7 +753,7 @@ not ok 115 - ② 몸에 닿음(판정 문턱 밑 · 운동학 칼) · 그 몸이
   actual: false
   operator: '=='
   stack: |-
-    TestContext.<anonymous> (file:///tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/burst_whiff.test.mjs:93:12)
+    TestContext.<anonymous> (<본판 나무>/tools/sim/burst_whiff.test.mjs:93:12)
     Test.runInAsyncScope (node:async_hooks:214:14)
     Test.run (node:internal/test_runner/test:1047:25)
     Test.processPendingSubtests (node:internal/test_runner/test:744:18)
@@ -790,7 +790,7 @@ not ok 120 - ⑧ 걸음 장치: 사람 독일 몸이 서 있다가(두 발 땅) 
   ---
   duration_ms: 380.792093
   type: 'test'
-  location: '/tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/burst_whiff.test.mjs:232:1'
+  location: '<본판 나무>/tools/sim/burst_whiff.test.mjs:232:1'
   failureType: 'testCodeFailure'
   error: |-
     뒤 박찬 걸음을 뗄 때 표시
@@ -803,7 +803,7 @@ not ok 120 - ⑧ 걸음 장치: 사람 독일 몸이 서 있다가(두 발 땅) 
   actual: false
   operator: 'strictEqual'
   stack: |-
-    TestContext.<anonymous> (file:///tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/burst_whiff.test.mjs:247:12)
+    TestContext.<anonymous> (<본판 나무>/tools/sim/burst_whiff.test.mjs:247:12)
     Test.runInAsyncScope (node:async_hooks:214:14)
     Test.run (node:internal/test_runner/test:1047:25)
     Test.processPendingSubtests (node:internal/test_runner/test:744:18)
@@ -963,7 +963,7 @@ not ok 145 - ① 내려 찌르기 닿게 (씨앗 1 · 서 있는 상대): 찌른
   ---
   duration_ms: 2675.506847
   type: 'test'
-  location: '/tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/cavazione_tap.test.mjs:255:1'
+  location: '<본판 나무>/tools/sim/cavazione_tap.test.mjs:255:1'
   failureType: 'testCodeFailure'
   error: '찌른 상처 0'
   code: 'ERR_ASSERTION'
@@ -972,7 +972,7 @@ not ok 145 - ① 내려 찌르기 닿게 (씨앗 1 · 서 있는 상대): 찌른
   actual: false
   operator: '=='
   stack: |-
-    TestContext.<anonymous> (file:///tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/cavazione_tap.test.mjs:258:10)
+    TestContext.<anonymous> (<본판 나무>/tools/sim/cavazione_tap.test.mjs:258:10)
     Test.runInAsyncScope (node:async_hooks:214:14)
     Test.run (node:internal/test_runner/test:1047:25)
     Test.processPendingSubtests (node:internal/test_runner/test:744:18)
@@ -1060,7 +1060,7 @@ not ok 158 - ② 탈진으로 풀린 누르기는 스틱을 한 번 놓아야 �
   ---
   duration_ms: 442.664502
   type: 'test'
-  location: '/tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/close_latch.test.mjs:45:1'
+  location: '<본판 나무>/tools/sim/close_latch.test.mjs:45:1'
   failureType: 'testCodeFailure'
   error: '닿는 거리 안 · 쥔 채 밀치기'
   code: 'ERR_ASSERTION'
@@ -1069,7 +1069,7 @@ not ok 158 - ② 탈진으로 풀린 누르기는 스틱을 한 번 놓아야 �
   actual: ~
   operator: '=='
   stack: |-
-    TestContext.<anonymous> (file:///tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/close_latch.test.mjs:55:12)
+    TestContext.<anonymous> (<본판 나무>/tools/sim/close_latch.test.mjs:55:12)
     Test.runInAsyncScope (node:async_hooks:214:14)
     Test.run (node:internal/test_runner/test:1047:25)
     Test.processPendingSubtests (node:internal/test_runner/test:744:18)
@@ -1270,7 +1270,7 @@ not ok 189 - 파고들기 몸: 서서 앞으로 세게 밀면 박찬 앞 걸음 
   ---
   duration_ms: 1770.277584
   type: 'test'
-  location: '/tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/de_dirty.test.mjs:37:1'
+  location: '<본판 나무>/tools/sim/de_dirty.test.mjs:37:1'
   failureType: 'testCodeFailure'
   error: '1 m 에 닿는 시간 파고들기 null s · 보통 null s'
   code: 'ERR_ASSERTION'
@@ -1279,7 +1279,7 @@ not ok 189 - 파고들기 몸: 서서 앞으로 세게 밀면 박찬 앞 걸음 
   actual: false
   operator: '=='
   stack: |-
-    TestContext.<anonymous> (file:///tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/de_dirty.test.mjs:48:10)
+    TestContext.<anonymous> (<본판 나무>/tools/sim/de_dirty.test.mjs:48:10)
     Test.runInAsyncScope (node:async_hooks:214:14)
     Test.run (node:internal/test_runner/test:1047:25)
     Test.processPendingSubtests (node:internal/test_runner/test:744:18)
@@ -1292,7 +1292,7 @@ not ok 190 - 거리 제한 없음: 칼 거리(measure.contact) 근처에서 시�
   ---
   duration_ms: 1247.230387
   type: 'test'
-  location: '/tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/de_dirty.test.mjs:51:1'
+  location: '<본판 나무>/tools/sim/de_dirty.test.mjs:51:1'
   failureType: 'testCodeFailure'
   error: |-
     옛 간격 잡기는 칼 거리에서 잡음
@@ -1305,7 +1305,7 @@ not ok 190 - 거리 제한 없음: 칼 거리(measure.contact) 근처에서 시�
   actual: false
   operator: 'strictEqual'
   stack: |-
-    TestContext.<anonymous> (file:///tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/de_dirty.test.mjs:56:10)
+    TestContext.<anonymous> (<본판 나무>/tools/sim/de_dirty.test.mjs:56:10)
     Test.runInAsyncScope (node:async_hooks:214:14)
     Test.run (node:internal/test_runner/test:1047:25)
     Test.processPendingSubtests (node:internal/test_runner/test:744:18)
@@ -1342,7 +1342,7 @@ not ok 195 - 실제 몸 — 1.0 m 안에서 밀면 밀치기가 남(옛 판 reac
   ---
   duration_ms: 408.214722
   type: 'test'
-  location: '/tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/de_dirty.test.mjs:137:1'
+  location: '<본판 나무>/tools/sim/de_dirty.test.mjs:137:1'
   failureType: 'testCodeFailure'
   error: '시작 가슴 사이 1.201097829083908'
   code: 'ERR_ASSERTION'
@@ -1351,9 +1351,9 @@ not ok 195 - 실제 몸 — 1.0 m 안에서 밀면 밀치기가 남(옛 판 reac
   actual: false
   operator: '=='
   stack: |-
-    file:///tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/de_dirty.test.mjs:140:12
-    shoveScene (file:///tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/de_dirty.test.mjs:133:12)
-    TestContext.<anonymous> (file:///tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/de_dirty.test.mjs:138:3)
+    <본판 나무>/tools/sim/de_dirty.test.mjs:140:12
+    shoveScene (<본판 나무>/tools/sim/de_dirty.test.mjs:133:12)
+    TestContext.<anonymous> (<본판 나무>/tools/sim/de_dirty.test.mjs:138:3)
     Test.runInAsyncScope (node:async_hooks:214:14)
     Test.run (node:internal/test_runner/test:1047:25)
     Test.processPendingSubtests (node:internal/test_runner/test:744:18)
@@ -1402,7 +1402,7 @@ not ok 202 - 칼 씨름 1] (기본 켬): 묶인 동안 상대가 지침(기력 0
   ---
   duration_ms: 784.585139
   type: 'test'
-  location: '/tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/de_dirty.test.mjs:286:1'
+  location: '<본판 나무>/tools/sim/de_dirty.test.mjs:286:1'
   failureType: 'testCodeFailure'
   error: '물러남 0.578 m'
   code: 'ERR_ASSERTION'
@@ -1411,7 +1411,7 @@ not ok 202 - 칼 씨름 1] (기본 켬): 묶인 동안 상대가 지침(기력 0
   actual: false
   operator: '=='
   stack: |-
-    TestContext.<anonymous> (file:///tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/de_dirty.test.mjs:292:10)
+    TestContext.<anonymous> (<본판 나무>/tools/sim/de_dirty.test.mjs:292:10)
     Test.runInAsyncScope (node:async_hooks:214:14)
     Test.run (node:internal/test_runner/test:1047:25)
     Test.processPendingSubtests (node:internal/test_runner/test:744:18)
@@ -1486,7 +1486,7 @@ not ok 213 - 무릎 꿇리기 (사장님 10/23 · config WHIP_KNEEL): 채찍만 
   ---
   duration_ms: 4169.790879
   type: 'test'
-  location: '/tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/druid_whip.test.mjs:120:1'
+  location: '<본판 나무>/tools/sim/druid_whip.test.mjs:120:1'
   failureType: 'testCodeFailure'
   error: 'AI 채찍 판정 1 · 굴림 0'
   code: 'ERR_ASSERTION'
@@ -1495,7 +1495,7 @@ not ok 213 - 무릎 꿇리기 (사장님 10/23 · config WHIP_KNEEL): 채찍만 
   actual: false
   operator: '=='
   stack: |-
-    TestContext.<anonymous> (file:///tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/druid_whip.test.mjs:154:10)
+    TestContext.<anonymous> (<본판 나무>/tools/sim/druid_whip.test.mjs:154:10)
     async Test.run (node:internal/test_runner/test:1054:7)
     async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
   ...
@@ -1628,7 +1628,7 @@ not ok 234 - 켬 = 의도대로: 허공 긋기 — arm · gain 은 칼끝 · 손
   ---
   duration_ms: 2011.657457
   type: 'test'
-  location: '/tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/finger_cut.test.mjs:78:1'
+  location: '<본판 나무>/tools/sim/finger_cut.test.mjs:78:1'
   failureType: 'testCodeFailure'
   error: 'longsword gain 1.5: [{"tip":13.531,"hand":5.408},{"tip":14.139,"hand":5.256}]'
   code: 'ERR_ASSERTION'
@@ -1637,7 +1637,7 @@ not ok 234 - 켬 = 의도대로: 허공 긋기 — arm · gain 은 칼끝 · 손
   actual: false
   operator: '=='
   stack: |-
-    TestContext.<anonymous> (file:///tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/finger_cut.test.mjs:84:12)
+    TestContext.<anonymous> (<본판 나무>/tools/sim/finger_cut.test.mjs:84:12)
     Test.runInAsyncScope (node:async_hooks:214:14)
     Test.run (node:internal/test_runner/test:1047:25)
     Test.processPendingSubtests (node:internal/test_runner/test:744:18)
@@ -1892,7 +1892,7 @@ not ok 274 - 읽는 쪽 (사람 상대): 걸어 들어오는 사람의 보이는
   ---
   duration_ms: 2737.874375
   type: 'test'
-  location: '/tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/guard_line.test.mjs:185:1'
+  location: '<본판 나무>/tools/sim/guard_line.test.mjs:185:1'
   failureType: 'testCodeFailure'
   error: |-
     Expected values to be strictly equal:
@@ -1906,7 +1906,7 @@ not ok 274 - 읽는 쪽 (사람 상대): 걸어 들어오는 사람의 보이는
   expected: 'thrust'
   operator: 'strictEqual'
   stack: |-
-    TestContext.<anonymous> (file:///tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/guard_line.test.mjs:198:10)
+    TestContext.<anonymous> (<본판 나무>/tools/sim/guard_line.test.mjs:198:10)
     Test.runInAsyncScope (node:async_hooks:214:14)
     Test.run (node:internal/test_runner/test:1047:25)
     Test.processPendingSubtests (node:internal/test_runner/test:744:18)
@@ -2170,7 +2170,7 @@ not ok 316 - ⑩ 누운 몸 — 네 방향 쓰러짐에서 땅 · 몸통 · 다�
   ---
   duration_ms: 2500.225732
   type: 'test'
-  location: '/tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/iai_obi.test.mjs:200:1'
+  location: '<본판 나무>/tools/sim/iai_obi.test.mjs:200:1'
   failureType: 'testCodeFailure'
   error: '왼 땅 -0.09142211687883173 · 몸통 0.004086912042601504 · 다리 0.007247477050062429'
   code: 'ERR_ASSERTION'
@@ -2179,7 +2179,7 @@ not ok 316 - ⑩ 누운 몸 — 네 방향 쓰러짐에서 땅 · 몸통 · 다�
   actual: false
   operator: '=='
   stack: |-
-    TestContext.<anonymous> (file:///tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/iai_obi.test.mjs:203:12)
+    TestContext.<anonymous> (<본판 나무>/tools/sim/iai_obi.test.mjs:203:12)
     Test.runInAsyncScope (node:async_hooks:214:14)
     Test.run (node:internal/test_runner/test:1047:25)
     Test.processPendingSubtests (node:internal/test_runner/test:744:18)
@@ -2204,7 +2204,7 @@ not ok 319 - ⑭ 칼끝이 칼집 입으로 들어감 — 칼집 몸 옆으로 �
   ---
   duration_ms: 4972.086765
   type: 'test'
-  location: '/tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/iai_obi.test.mjs:285:1'
+  location: '<본판 나무>/tools/sim/iai_obi.test.mjs:285:1'
   failureType: 'testCodeFailure'
   error: 'kusanagi hip 칼끝이 칼집 입 곁에서 들어감 (앞 스텝 입 밖 0.032 m · 단면 1.2 배)'
   code: 'ERR_ASSERTION'
@@ -2213,7 +2213,7 @@ not ok 319 - ⑭ 칼끝이 칼집 입으로 들어감 — 칼집 몸 옆으로 �
   actual: false
   operator: '=='
   stack: |-
-    TestContext.<anonymous> (file:///tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/iai_obi.test.mjs:297:14)
+    TestContext.<anonymous> (<본판 나무>/tools/sim/iai_obi.test.mjs:297:14)
     Test.runInAsyncScope (node:async_hooks:214:14)
     Test.run (node:internal/test_runner/test:1047:25)
     Test.processPendingSubtests (node:internal/test_runner/test:744:18)
@@ -2481,7 +2481,7 @@ not ok 361 - 실제 몸: 이어 물러서면 다섯째 디딤부터 뒷걸음 ×
   ---
   duration_ms: 3259.723451
   type: 'test'
-  location: '/tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/it_back_cap.test.mjs:63:1'
+  location: '<본판 나무>/tools/sim/it_back_cap.test.mjs:63:1'
   failureType: 'testCodeFailure'
   error: '꾸준한 뒷걸음 1.05 / 1.09 = 0.97'
   code: 'ERR_ASSERTION'
@@ -2490,7 +2490,7 @@ not ok 361 - 실제 몸: 이어 물러서면 다섯째 디딤부터 뒷걸음 ×
   actual: false
   operator: '=='
   stack: |-
-    TestContext.<anonymous> (file:///tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/it_back_cap.test.mjs:69:10)
+    TestContext.<anonymous> (<본판 나무>/tools/sim/it_back_cap.test.mjs:69:10)
     Test.runInAsyncScope (node:async_hooks:214:14)
     Test.run (node:internal/test_runner/test:1047:25)
     Test.processPendingSubtests (node:internal/test_runner/test:744:18)
@@ -2602,7 +2602,7 @@ not ok 378 - 찌르기 잣대는 팔 두 판(사람 팔 범위 swivelHuman · �
   ---
   duration_ms: 1298.582294
   type: 'test'
-  location: '/tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/italian_measure.test.mjs:45:1'
+  location: '<본판 나무>/tools/sim/italian_measure.test.mjs:45:1'
   failureType: 'testCodeFailure'
   error: '레이피어 70 % 지점 지금 1.339 · 전 팔 1.319 m'
   code: 'ERR_ASSERTION'
@@ -2611,9 +2611,9 @@ not ok 378 - 찌르기 잣대는 팔 두 판(사람 팔 범위 swivelHuman · �
   actual: false
   operator: '=='
   stack: |-
-    file:///tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/italian_measure.test.mjs:49:12
-    withSets (file:///tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/italian_measure.test.mjs:18:12)
-    TestContext.<anonymous> (file:///tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/italian_measure.test.mjs:46:3)
+    <본판 나무>/tools/sim/italian_measure.test.mjs:49:12
+    withSets (<본판 나무>/tools/sim/italian_measure.test.mjs:18:12)
+    TestContext.<anonymous> (<본판 나무>/tools/sim/italian_measure.test.mjs:46:3)
     Test.runInAsyncScope (node:async_hooks:214:14)
     Test.run (node:internal/test_runner/test:1047:25)
     Test.processPendingSubtests (node:internal/test_runner/test:744:18)
@@ -3012,7 +3012,7 @@ not ok 442 - 줍기 거리 0.9 · 내디딤 (사장님 11/16 '활성화되는 �
   ---
   duration_ms: 1182.552237
   type: 'test'
-  location: '/tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/kote_pickup.test.mjs:156:1'
+  location: '<본판 나무>/tools/sim/kote_pickup.test.mjs:156:1'
   failureType: 'testCodeFailure'
   error: '골반이 칼 쪽으로 -0.09 m'
   code: 'ERR_ASSERTION'
@@ -3021,7 +3021,7 @@ not ok 442 - 줍기 거리 0.9 · 내디딤 (사장님 11/16 '활성화되는 �
   actual: false
   operator: '=='
   stack: |-
-    TestContext.<anonymous> (file:///tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/kote_pickup.test.mjs:186:14)
+    TestContext.<anonymous> (<본판 나무>/tools/sim/kote_pickup.test.mjs:186:14)
     Test.runInAsyncScope (node:async_hooks:214:14)
     Test.run (node:internal/test_runner/test:1047:25)
     Test.processPendingSubtests (node:internal/test_runner/test:744:18)
@@ -3414,7 +3414,7 @@ not ok 505 - 폼멜 찍기 기본 (10/31 14:xx 사장님 '폼멜 찍기로 바�
   ---
   duration_ms: 1017.366416
   type: 'test'
-  location: '/tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/mordschlag.test.mjs:103:1'
+  location: '<본판 나무>/tools/sim/mordschlag.test.mjs:103:1'
   failureType: 'testCodeFailure'
   error: '0.45: 폼멜로 머리 []'
   code: 'ERR_ASSERTION'
@@ -3423,7 +3423,7 @@ not ok 505 - 폼멜 찍기 기본 (10/31 14:xx 사장님 '폼멜 찍기로 바�
   actual: false
   operator: '=='
   stack: |-
-    TestContext.<anonymous> (file:///tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/mordschlag.test.mjs:125:14)
+    TestContext.<anonymous> (<본판 나무>/tools/sim/mordschlag.test.mjs:125:14)
     Test.runInAsyncScope (node:async_hooks:214:14)
     Test.run (node:internal/test_runner/test:1047:25)
     Test.processPendingSubtests (node:internal/test_runner/test:744:18)
@@ -3443,7 +3443,7 @@ not ok 507 - 허공 schielhau: 걸린 시간 · 칼끝 길 · 칼끝 최고 = 11
   ---
   duration_ms: 1347.575992
   type: 'test'
-  location: '/tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/motion_regress.test.mjs:45:3'
+  location: '<본판 나무>/tools/sim/motion_regress.test.mjs:45:3'
   failureType: 'testCodeFailure'
   error: 'dur 0.642 (11/16 0.6)'
   code: 'ERR_ASSERTION'
@@ -3452,7 +3452,7 @@ not ok 507 - 허공 schielhau: 걸린 시간 · 칼끝 길 · 칼끝 최고 = 11
   actual: false
   operator: '=='
   stack: |-
-    TestContext.<anonymous> (file:///tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/motion_regress.test.mjs:50:12)
+    TestContext.<anonymous> (<본판 나무>/tools/sim/motion_regress.test.mjs:50:12)
     Test.runInAsyncScope (node:async_hooks:214:14)
     Test.run (node:internal/test_runner/test:1047:25)
     Test.processPendingSubtests (node:internal/test_runner/test:744:18)
@@ -3465,7 +3465,7 @@ not ok 508 - 허공 imbroccata: 걸린 시간 · 칼끝 길 · 칼끝 최고 = 1
   ---
   duration_ms: 935.29675
   type: 'test'
-  location: '/tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/motion_regress.test.mjs:45:3'
+  location: '<본판 나무>/tools/sim/motion_regress.test.mjs:45:3'
   failureType: 'testCodeFailure'
   error: 'dur 0.817 (11/16 0.9)'
   code: 'ERR_ASSERTION'
@@ -3474,7 +3474,7 @@ not ok 508 - 허공 imbroccata: 걸린 시간 · 칼끝 길 · 칼끝 최고 = 1
   actual: false
   operator: '=='
   stack: |-
-    TestContext.<anonymous> (file:///tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/motion_regress.test.mjs:50:12)
+    TestContext.<anonymous> (<본판 나무>/tools/sim/motion_regress.test.mjs:50:12)
     Test.runInAsyncScope (node:async_hooks:214:14)
     Test.run (node:internal/test_runner/test:1047:25)
     Test.processPendingSubtests (node:internal/test_runner/test:744:18)
@@ -3487,7 +3487,7 @@ not ok 509 - 허공 inquartata: 걸린 시간 · 칼끝 길 · 칼끝 최고 = 1
   ---
   duration_ms: 929.359627
   type: 'test'
-  location: '/tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/motion_regress.test.mjs:45:3'
+  location: '<본판 나무>/tools/sim/motion_regress.test.mjs:45:3'
   failureType: 'testCodeFailure'
   error: 'path 1.14 (11/16 0.927)'
   code: 'ERR_ASSERTION'
@@ -3496,7 +3496,7 @@ not ok 509 - 허공 inquartata: 걸린 시간 · 칼끝 길 · 칼끝 최고 = 1
   actual: false
   operator: '=='
   stack: |-
-    TestContext.<anonymous> (file:///tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/motion_regress.test.mjs:51:12)
+    TestContext.<anonymous> (<본판 나무>/tools/sim/motion_regress.test.mjs:51:12)
     Test.runInAsyncScope (node:async_hooks:214:14)
     Test.run (node:internal/test_runner/test:1047:25)
     Test.processPendingSubtests (node:internal/test_runner/test:744:18)
@@ -3509,7 +3509,7 @@ not ok 510 - 허공 talhoRodeado: 걸린 시간 · 칼끝 길 · 칼끝 최고 =
   ---
   duration_ms: 894.385455
   type: 'test'
-  location: '/tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/motion_regress.test.mjs:45:3'
+  location: '<본판 나무>/tools/sim/motion_regress.test.mjs:45:3'
   failureType: 'testCodeFailure'
   error: 'path 7.881 (11/16 8.541)'
   code: 'ERR_ASSERTION'
@@ -3518,7 +3518,7 @@ not ok 510 - 허공 talhoRodeado: 걸린 시간 · 칼끝 길 · 칼끝 최고 =
   actual: false
   operator: '=='
   stack: |-
-    TestContext.<anonymous> (file:///tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/motion_regress.test.mjs:51:12)
+    TestContext.<anonymous> (<본판 나무>/tools/sim/motion_regress.test.mjs:51:12)
     Test.runInAsyncScope (node:async_hooks:214:14)
     Test.run (node:internal/test_runner/test:1047:25)
     Test.processPendingSubtests (node:internal/test_runner/test:744:18)
@@ -3537,7 +3537,7 @@ not ok 512 - 허공 altib: 걸린 시간 · 칼끝 길 · 칼끝 최고 = 11/16 
   ---
   duration_ms: 1057.958365
   type: 'test'
-  location: '/tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/motion_regress.test.mjs:45:3'
+  location: '<본판 나무>/tools/sim/motion_regress.test.mjs:45:3'
   failureType: 'testCodeFailure'
   error: 'dur 0.425 (11/16 0.333)'
   code: 'ERR_ASSERTION'
@@ -3546,7 +3546,7 @@ not ok 512 - 허공 altib: 걸린 시간 · 칼끝 길 · 칼끝 최고 = 11/16 
   actual: false
   operator: '=='
   stack: |-
-    TestContext.<anonymous> (file:///tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/motion_regress.test.mjs:50:12)
+    TestContext.<anonymous> (<본판 나무>/tools/sim/motion_regress.test.mjs:50:12)
     Test.runInAsyncScope (node:async_hooks:214:14)
     Test.run (node:internal/test_runner/test:1047:25)
     Test.processPendingSubtests (node:internal/test_runner/test:744:18)
@@ -3559,7 +3559,7 @@ not ok 513 - 허공 kote: 걸린 시간 · 칼끝 길 · 칼끝 최고 = 11/16 �
   ---
   duration_ms: 697.608535
   type: 'test'
-  location: '/tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/motion_regress.test.mjs:45:3'
+  location: '<본판 나무>/tools/sim/motion_regress.test.mjs:45:3'
   failureType: 'testCodeFailure'
   error: 'dur 0.325 (11/16 0.842)'
   code: 'ERR_ASSERTION'
@@ -3568,7 +3568,7 @@ not ok 513 - 허공 kote: 걸린 시간 · 칼끝 길 · 칼끝 최고 = 11/16 �
   actual: false
   operator: '=='
   stack: |-
-    TestContext.<anonymous> (file:///tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/motion_regress.test.mjs:50:12)
+    TestContext.<anonymous> (<본판 나무>/tools/sim/motion_regress.test.mjs:50:12)
     Test.runInAsyncScope (node:async_hooks:214:14)
     Test.run (node:internal/test_runner/test:1047:25)
     Test.processPendingSubtests (node:internal/test_runner/test:744:18)
@@ -3593,7 +3593,7 @@ not ok 516 - 허공 chebuYaoji: 걸린 시간 · 칼끝 길 · 칼끝 최고 = 1
   ---
   duration_ms: 701.332635
   type: 'test'
-  location: '/tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/motion_regress.test.mjs:45:3'
+  location: '<본판 나무>/tools/sim/motion_regress.test.mjs:45:3'
   failureType: 'testCodeFailure'
   error: 'dur 1.317 (11/16 1.217)'
   code: 'ERR_ASSERTION'
@@ -3602,7 +3602,7 @@ not ok 516 - 허공 chebuYaoji: 걸린 시간 · 칼끝 길 · 칼끝 최고 = 1
   actual: false
   operator: '=='
   stack: |-
-    TestContext.<anonymous> (file:///tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/motion_regress.test.mjs:50:12)
+    TestContext.<anonymous> (<본판 나무>/tools/sim/motion_regress.test.mjs:50:12)
     Test.runInAsyncScope (node:async_hooks:214:14)
     Test.run (node:internal/test_runner/test:1047:25)
     Test.processPendingSubtests (node:internal/test_runner/test:744:18)
@@ -3627,7 +3627,7 @@ not ok 519 - 허공 mordschlag: 걸린 시간 · 칼끝 길 · 칼끝 최고 = 1
   ---
   duration_ms: 924.299598
   type: 'test'
-  location: '/tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/motion_regress.test.mjs:45:3'
+  location: '<본판 나무>/tools/sim/motion_regress.test.mjs:45:3'
   failureType: 'testCodeFailure'
   error: 'vmax 53.43 (11/16 62.15)'
   code: 'ERR_ASSERTION'
@@ -3636,7 +3636,7 @@ not ok 519 - 허공 mordschlag: 걸린 시간 · 칼끝 길 · 칼끝 최고 = 1
   actual: false
   operator: '=='
   stack: |-
-    TestContext.<anonymous> (file:///tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/motion_regress.test.mjs:52:12)
+    TestContext.<anonymous> (<본판 나무>/tools/sim/motion_regress.test.mjs:52:12)
     Test.runInAsyncScope (node:async_hooks:214:14)
     Test.run (node:internal/test_runner/test:1047:25)
     Test.processPendingSubtests (node:internal/test_runner/test:744:18)
@@ -3649,7 +3649,7 @@ not ok 520 - 허공 risoluto: 걸린 시간 · 칼끝 길 · 칼끝 최고 = 11/
   ---
   duration_ms: 791.777194
   type: 'test'
-  location: '/tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/motion_regress.test.mjs:45:3'
+  location: '<본판 나무>/tools/sim/motion_regress.test.mjs:45:3'
   failureType: 'testCodeFailure'
   error: 'path 0.984 (11/16 1.328)'
   code: 'ERR_ASSERTION'
@@ -3658,7 +3658,7 @@ not ok 520 - 허공 risoluto: 걸린 시간 · 칼끝 길 · 칼끝 최고 = 11/
   actual: false
   operator: '=='
   stack: |-
-    TestContext.<anonymous> (file:///tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/motion_regress.test.mjs:51:12)
+    TestContext.<anonymous> (<본판 나무>/tools/sim/motion_regress.test.mjs:51:12)
     Test.runInAsyncScope (node:async_hooks:214:14)
     Test.run (node:internal/test_runner/test:1047:25)
     Test.processPendingSubtests (node:internal/test_runner/test:744:18)
@@ -3671,7 +3671,7 @@ not ok 521 - 맞는 긋기(걸어 들어가 곁눈 베기): C 물리 두 수(걸
   ---
   duration_ms: 1329.895769
   type: 'test'
-  location: '/tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/motion_regress.test.mjs:56:1'
+  location: '<본판 나무>/tools/sim/motion_regress.test.mjs:56:1'
   failureType: 'testCodeFailure'
   error: |-
     Expected values to be strictly deep-equal:
@@ -3691,7 +3691,7 @@ not ok 521 - 맞는 긋기(걸어 들어가 곁눈 베기): C 물리 두 수(걸
     1: 'duplieren'
   operator: 'deepStrictEqual'
   stack: |-
-    TestContext.<anonymous> (file:///tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/motion_regress.test.mjs:66:10)
+    TestContext.<anonymous> (<본판 나무>/tools/sim/motion_regress.test.mjs:66:10)
     Test.runInAsyncScope (node:async_hooks:214:14)
     Test.run (node:internal/test_runner/test:1047:25)
     Test.processPendingSubtests (node:internal/test_runner/test:744:18)
@@ -4123,7 +4123,7 @@ not ok 590 - 런지: 가까우면 맞음 · 먼 데서 내면 칼끝이 모자�
   ---
   duration_ms: 2317.544695
   type: 'test'
-  location: '/tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/riso_reach.test.mjs:72:1'
+  location: '<본판 나무>/tools/sim/riso_reach.test.mjs:72:1'
   failureType: 'testCodeFailure'
   error: |-
     3.2 m 빗나감 {"gap":3.2,"d0":3.26,"near0":true,"ok":true,"sev":0.062,"hit":true,"body":0.841,"clash":0.811,"over":-0.878,"slide":0.6,"foot":0.9,"blocked":false,"tipMax":25.434,"ai":{"mode":"watch","void":null},"aiBody":{"mode":"watch","void":null},"tipGapMin":0.198,"bodyType":"cut","bodyE":51.04,"dEnd":1.23}
@@ -4136,10 +4136,10 @@ not ok 590 - 런지: 가까우면 맞음 · 먼 데서 내면 칼끝이 모자�
   actual: true
   operator: 'strictEqual'
   stack: |-
-    file:///tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/riso_reach.test.mjs:80:12
-    withCfg (file:///tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/riso_reach.test.mjs:17:142)
-    SLIDE06 (file:///tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/riso_reach.test.mjs:70:25)
-    TestContext.<anonymous> (file:///tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/riso_reach.test.mjs:72:78)
+    <본판 나무>/tools/sim/riso_reach.test.mjs:80:12
+    withCfg (<본판 나무>/tools/sim/riso_reach.test.mjs:17:142)
+    SLIDE06 (<본판 나무>/tools/sim/riso_reach.test.mjs:70:25)
+    TestContext.<anonymous> (<본판 나무>/tools/sim/riso_reach.test.mjs:72:78)
     Test.runInAsyncScope (node:async_hooks:214:14)
     Test.run (node:internal/test_runner/test:1047:25)
     Test.processPendingSubtests (node:internal/test_runner/test:744:18)
@@ -4195,7 +4195,7 @@ not ok 598 - 판 안: 뒤 끝으로 밀면 뛰지 않고 상대를 본 채 뒷�
   ---
   duration_ms: 2245.646882
   type: 'test'
-  location: '/tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/run.test.mjs:194:1'
+  location: '<본판 나무>/tools/sim/run.test.mjs:194:1'
   failureType: 'testCodeFailure'
   error: '뛰는 빠르기 1.7828521697080633 > 걷는 끝 × 2'
   code: 'ERR_ASSERTION'
@@ -4204,7 +4204,7 @@ not ok 598 - 판 안: 뒤 끝으로 밀면 뛰지 않고 상대를 본 채 뒷�
   actual: false
   operator: '=='
   stack: |-
-    TestContext.<anonymous> (file:///tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/run.test.mjs:207:10)
+    TestContext.<anonymous> (<본판 나무>/tools/sim/run.test.mjs:207:10)
     Test.runInAsyncScope (node:async_hooks:214:14)
     Test.run (node:internal/test_runner/test:1047:25)
     Test.processPendingSubtests (node:internal/test_runner/test:744:18)
@@ -4217,7 +4217,7 @@ not ok 599 - 공격 입력으로 끊으면 몸은 RUN.accel 안에서 걷는 빠
   ---
   duration_ms: 865.845048
   type: 'test'
-  location: '/tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/run.test.mjs:216:1'
+  location: '<본판 나무>/tools/sim/run.test.mjs:216:1'
   failureType: 'testCodeFailure'
   error: '끊을 때 뛰는 빠르기 1.638379528501386'
   code: 'ERR_ASSERTION'
@@ -4226,7 +4226,7 @@ not ok 599 - 공격 입력으로 끊으면 몸은 RUN.accel 안에서 걷는 빠
   actual: false
   operator: '=='
   stack: |-
-    TestContext.<anonymous> (file:///tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/run.test.mjs:229:10)
+    TestContext.<anonymous> (<본판 나무>/tools/sim/run.test.mjs:229:10)
     Test.runInAsyncScope (node:async_hooks:214:14)
     Test.run (node:internal/test_runner/test:1047:25)
     Test.processPendingSubtests (node:internal/test_runner/test:744:18)
@@ -4257,7 +4257,7 @@ not ok 603 - 빠르기 (11/20 사장님 '최소 5에서 6은 돼야겠던데?' �
   ---
   duration_ms: 1392.382543
   type: 'test'
-  location: '/tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/run.test.mjs:281:1'
+  location: '<본판 나무>/tools/sim/run.test.mjs:281:1'
   failureType: 'testCodeFailure'
   error: 'longsword 고른 빠르기 실제 1.84 m/s (> 5 × 0.9)'
   code: 'ERR_ASSERTION'
@@ -4266,7 +4266,7 @@ not ok 603 - 빠르기 (11/20 사장님 '최소 5에서 6은 돼야겠던데?' �
   actual: false
   operator: '=='
   stack: |-
-    TestContext.<anonymous> (file:///tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/run.test.mjs:293:12)
+    TestContext.<anonymous> (<본판 나무>/tools/sim/run.test.mjs:293:12)
     Test.runInAsyncScope (node:async_hooks:214:14)
     Test.run (node:internal/test_runner/test:1047:25)
     Test.processPendingSubtests (node:internal/test_runner/test:744:18)
@@ -4708,7 +4708,7 @@ not ok 675 - 제비 베기 견줌 판 (10/25 20:3x — 재기 도구만): 정수
   ---
   duration_ms: 2725.750506
   type: 'test'
-  location: '/tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/schielhau_strike.test.mjs:132:1'
+  location: '<본판 나무>/tools/sim/schielhau_strike.test.mjs:132:1'
   failureType: 'testCodeFailure'
   error: '한 벌 0'
   code: 'ERR_ASSERTION'
@@ -4717,7 +4717,7 @@ not ok 675 - 제비 베기 견줌 판 (10/25 20:3x — 재기 도구만): 정수
   actual: false
   operator: '=='
   stack: |-
-    TestContext.<anonymous> (file:///tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/schielhau_strike.test.mjs:135:10)
+    TestContext.<anonymous> (<본판 나무>/tools/sim/schielhau_strike.test.mjs:135:10)
     Test.runInAsyncScope (node:async_hooks:214:14)
     Test.run (node:internal/test_runner/test:1047:25)
     Test.processPendingSubtests (node:internal/test_runner/test:744:18)
@@ -4974,7 +4974,7 @@ not ok 716 - AI 모르트슐라크 (독일 숙련도 5 · mordTick → mordGo): 
   ---
   duration_ms: 834.610448
   type: 'test'
-  location: '/tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/secret_sfx.test.mjs:197:1'
+  location: '<본판 나무>/tools/sim/secret_sfx.test.mjs:197:1'
   failureType: 'testCodeFailure'
   error: '창 1.9583333333333288 · 냄 null · 끝 null'
   code: 'ERR_ASSERTION'
@@ -4983,7 +4983,7 @@ not ok 716 - AI 모르트슐라크 (독일 숙련도 5 · mordTick → mordGo): 
   actual: false
   operator: '=='
   stack: |-
-    TestContext.<anonymous> (file:///tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/secret_sfx.test.mjs:220:12)
+    TestContext.<anonymous> (<본판 나무>/tools/sim/secret_sfx.test.mjs:220:12)
     Test.runInAsyncScope (node:async_hooks:214:14)
     Test.run (node:internal/test_runner/test:1047:25)
     Test.processPendingSubtests (node:internal/test_runner/test:744:18)
@@ -5495,10 +5495,10 @@ ok 799 - 기술마다 따로 · 몸마다 따로 · 0 = 끔
   type: 'test'
   ...
 # 다음 배경 미리 짓기 실패 bad Error: 짓다 실패
-#     at stageBad (file:///tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/stage_prep.test.mjs:43:9)
-#     at Stages.prepare (file:///tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/src/stages.js:298:21)
-#     at Stages.prepStep (file:///tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/src/stages.js:337:14)
-#     at TestContext.<anonymous> (file:///tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/stage_prep.test.mjs:191:23)
+#     at stageBad (<본판 나무>/tools/sim/stage_prep.test.mjs:43:9)
+#     at Stages.prepare (<본판 나무>/src/stages.js:298:21)
+#     at Stages.prepStep (<본판 나무>/src/stages.js:337:14)
+#     at TestContext.<anonymous> (<본판 나무>/tools/sim/stage_prep.test.mjs:191:23)
 #     at Test.runInAsyncScope (node:async_hooks:214:14)
 #     at Test.run (node:internal/test_runner/test:1047:25)
 #     at Test.processPendingSubtests (node:internal/test_runner/test:744:18)
@@ -6228,7 +6228,7 @@ not ok 918 - 약화 배율(0.8) 찌르기는 physE = 판정 에너지 ÷ 0.8 · 
   ---
   duration_ms: 833.127323
   type: 'test'
-  location: '/tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/thrust_stuck.test.mjs:56:1'
+  location: '<본판 나무>/tools/sim/thrust_stuck.test.mjs:56:1'
   failureType: 'testCodeFailure'
   error: |-
     The expression evaluated to a falsy value:
@@ -6241,7 +6241,7 @@ not ok 918 - 약화 배율(0.8) 찌르기는 physE = 판정 에너지 ÷ 0.8 · 
   actual: false
   operator: '=='
   stack: |-
-    TestContext.<anonymous> (file:///tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/thrust_stuck.test.mjs:59:10)
+    TestContext.<anonymous> (<본판 나무>/tools/sim/thrust_stuck.test.mjs:59:10)
     Test.runInAsyncScope (node:async_hooks:214:14)
     Test.run (node:internal/test_runner/test:1047:25)
     Test.processPendingSubtests (node:internal/test_runner/test:744:18)
@@ -6612,7 +6612,7 @@ not ok 978 - 10/24 17:2x 뒤 탭 찌르기 (롱소드 황소 → 칼 내린 상�
   ---
   duration_ms: 5715.269599
   type: 'test'
-  location: '/tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/wrist_audit.test.mjs:57:1'
+  location: '<본판 나무>/tools/sim/wrist_audit.test.mjs:57:1'
   failureType: 'testCodeFailure'
   error: '기본 찌름 0 / 5 (전 판 0)'
   code: 'ERR_ASSERTION'
@@ -6621,7 +6621,7 @@ not ok 978 - 10/24 17:2x 뒤 탭 찌르기 (롱소드 황소 → 칼 내린 상�
   actual: false
   operator: '=='
   stack: |-
-    TestContext.<anonymous> (file:///tmp/claude-0/-home-user-halfsword/d1076ca5-af5f-54a4-8772-f254f0c510a0/scratchpad/wk1129/new/tools/sim/wrist_audit.test.mjs:91:10)
+    TestContext.<anonymous> (<본판 나무>/tools/sim/wrist_audit.test.mjs:91:10)
     Test.runInAsyncScope (node:async_hooks:214:14)
     Test.run (node:internal/test_runner/test:1047:25)
     Test.processPendingSubtests (node:internal/test_runner/test:744:18)

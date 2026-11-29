@@ -1,0 +1,12 @@
+# step_time.mjs 12 fights x 15 s, 1v1, alternating BASE d6ea393c / NEW 640eaa2c (copied to scratch with harness import path pointed at each worktree)
+run1 base {"fights":12,"secs":15,"meanMs":0.944,"medianMs":0.873,"p95":1.473,"p99":1.972,"perFightMean":[1.28,1.27,1.08,0.84,0.84,0.83,0.85,0.94,0.87,0.84,0.83,0.85]}
+run1 new {"fights":12,"secs":15,"meanMs":1.177,"medianMs":1.085,"p95":1.792,"p99":2.364,"perFightMean":[1.62,1.41,1.06,1.15,1.16,1.14,1.11,1.19,1.05,1.05,1.18,1]}
+run2 base {"fights":12,"secs":15,"meanMs":0.968,"medianMs":0.894,"p95":1.494,"p99":2.001,"perFightMean":[1.28,1.15,1.09,0.87,0.97,0.85,0.88,1.06,0.86,0.85,0.84,0.9]}
+run2 new {"fights":12,"secs":15,"meanMs":1.188,"medianMs":1.087,"p95":1.8,"p99":2.372,"perFightMean":[1.54,1.52,1.15,1.19,1.07,1.23,1.15,1.16,1.03,1.01,1.13,1.09]}
+run3 base {"fights":12,"secs":15,"meanMs":0.986,"medianMs":0.916,"p95":1.544,"p99":2.117,"perFightMean":[1.37,1.18,1.1,1.01,0.89,0.96,0.95,0.97,0.87,0.84,0.86,0.83]}
+run3 new {"fights":12,"secs":15,"meanMs":1.19,"medianMs":1.096,"p95":1.751,"p99":2.303,"perFightMean":[1.59,1.44,1.09,1.18,1.17,1.36,1.08,1.14,1,1.07,1.09,1.07]}
+run4 base {"fights":12,"secs":15,"meanMs":0.976,"medianMs":0.881,"p95":1.542,"p99":2.117,"perFightMean":[1.29,1.25,1.36,0.95,0.91,0.8,0.84,0.93,0.81,0.86,0.84,0.85]}
+run4 new {"fights":12,"secs":15,"meanMs":1.169,"medianMs":1.084,"p95":1.704,"p99":2.247,"perFightMean":[1.56,1.37,1.06,1.19,1.11,1.12,1.12,1.14,1.03,1.04,1.17,1.14]}
+run5 base {"fights":12,"secs":15,"meanMs":0.983,"medianMs":0.914,"p95":1.537,"p99":2.119,"perFightMean":[1.37,1.08,1.05,0.9,0.89,0.99,0.9,1.01,0.88,0.86,0.86,1]}
+run5 new {"fights":12,"secs":15,"meanMs":1.219,"medianMs":1.12,"p95":1.774,"p99":2.322,"perFightMean":[1.56,1.44,1.13,1.3,1.15,1.2,1.12,1.14,1.02,1.23,1.25,1.1]}
+DONE
