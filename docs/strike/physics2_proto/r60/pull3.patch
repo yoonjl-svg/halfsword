@@ -1,0 +1,121 @@
+diff -ru base/src/combat.js try/src/combat.js
+--- base/src/combat.js	2026-11-29 17:45:35.000000000 +0000
++++ try/src/combat.js	2026-11-29 19:12:18.426076162 +0000
+@@ -526,6 +526,7 @@
+     // 1) 가르고 지나가는 칼: 몸 속을 지나는 동안 매 순간 저항을 받는다
+     const dt = world.timestep;
+     this.dt = dt;
++    for (const f of this.fighters) f.bladeInLive = false; // 내 칼이 상대 몸에 실제로 닿아 든 채인가 (아래 · skill.updateThrust 가 읽음)
+     for (const [key, c] of this.cutting) {
+       if (this.stepNo - c.seen > 2 && !(c.stuckT > 0)) {
+         this.cutting.delete(key); // 더 이상 겹치지 않음
+@@ -557,14 +558,18 @@
+         c.mFree = r ? r.mFree : 0.3;
+         c.stuckT = 0;
+         c.localPt = point.clone().sub(tv(sw.translation())).applyQuaternion(rotQ(sw).invert());
++        // 칼이 몸에 든 자리(상대 부위 몸 기준)와 그때의 탭: 맞은 찌르기가 칼을 뽑을 거리를 잼 (skill.updateThrust)
++        if (r) c.pr.w.fighter.bladeIn = { tap: c.pr.w.fighter.skill?.tap ?? null, vb, lp: point.clone().sub(tv(vb.translation())).applyQuaternion(rotQ(vb).invert()) };
+       }
++      const touching = !!point;
++      if (touching) c.pr.w.fighter.bladeInLive = true;
+       // 박힌 칼은 닿은 자리에 붙잡아 둔다
+       if (!point && c.stuckT > 0) point = c.localPt.clone().applyQuaternion(rotQ(sw)).add(tv(sw.translation()));
+       if (!point) continue;
+       const va = sw.velocityAtPoint(vp(point));
+       const vv = vb.velocityAtPoint(vp(point));
+       const rel = _e.set(va.x - vv.x, va.y - vv.y, va.z - vv.z);
+-      const s = rel.length();
++      let s = rel.length();
+       // 다 쓴 박힘 풀기 (위 filterContactPair): 박힌 칼이 몸 안에서 거의 멈추면(판정 빠르기 바닥 0.5 m/s 밑 — analyze 와 같은 수) 남은 끌림을 다 쓴 것으로 보고 붙잡는 시간으로 —
+       //  끄면 멈춘 칼은 끌림이 끝나지 않아(흡수 = c · 빠르기² · dt) 칼을 대고 미는 동안 몇 초씩 몸 안에 남았다
+       if (c.stuck && c.Eleft > 0 && s < 0.5) {
+@@ -583,9 +588,21 @@
+         c.Eleft -= J * s;
+         if (c.Eleft <= 1e-3 && c.stuck) c.stuckT = STRIKE.stuckTime;
+       } else if (c.stuckT > 0) {
+-        // 박힘: 칼과 몸이 함께 움직이도록 붙잡는다 (빼내려면 힘이 든다)
++        // 박힘: 칼과 몸이 함께 움직이도록 붙잡는다 — 옆과 들어가는 쪽만. 칼 축으로 빠지는 쪽 몫은 잡지 않고, 그동안 붙잡는 시간도 흐르지 않는다
++        //  (빠지는 칼까지 붙들면 시간이 다 되어 장부를 지울 때 엔진이 겹친 칼을 밀어내 튀었다). 빠지던 칼이 몸 밖으로 나오면 장부를 그대로 닫는다
++        const axS = _a.set(0, 1, 0).applyQuaternion(rotQ(sw));
++        const vin = dir.dot(axS) * s; // 칼 축으로의 상대 빠르기 (+ 칼끝 쪽 = 들어감 · − 빠짐)
++        if (vin < 0) {
++          if (!touching) {
++            this.cutting.delete(key);
++            continue;
++          }
++          dir.multiplyScalar(s).addScaledVector(axS, -vin);
++          s = dir.length();
++          if (s < 1e-3) continue;
++          dir.divideScalar(s);
++        } else c.stuckT -= dt;
+         J = Math.min(Math.min(STRIKE.stuckDamp * s, STRIKE.stuckForce) * dt, 0.8 * (c.mFree + STRIKE.armAssist) * s);
+-        c.stuckT -= dt;
+         c.seen = this.stepNo;
+       }
+       if (J > 0) {
+diff -ru base/src/config.js try/src/config.js
+--- base/src/config.js	2026-11-29 17:45:35.000000000 +0000
++++ try/src/config.js	2026-11-29 19:18:53.434797957 +0000
+@@ -1519,6 +1519,8 @@
+   extend: 0.14, // 손을 칼 선을 따라 뻗는 시간 (초)
+   hold: 0.05, // 뻗은 채 (초)
+   recover: 0.18, // 자세로 돌아오는 시간 (초)
++  pullBack: 0.3, // 맞은 찌르기를 뽑을 때 칼끝을 든 자리 너머 이만큼 뒤로 (m) [확인 전]
++  pullT: 0.4, // 맞은 순간의 손 목표에서 뽑는 자리로 옮겨 가는 시간 (초) [확인 전]
+   reach: 0.4, // 손을 뻗는 거리 (m)
+   // 겨누는 동안 칼 선 뒤로 손을 당기는 거리 (m). 쟁기 자세의 손은 팔이 이미 88% 펴져 있어 그대로 뻗으면 칼끝이 초속 1.9m 에
+   //  그친다 — 0.22m 당겼다 뻗으면 약 2.8m (빈 공간 측정)
+diff -ru base/src/skill.js try/src/skill.js
+--- base/src/skill.js	2026-11-29 17:45:35.000000000 +0000
++++ try/src/skill.js	2026-11-29 19:24:19.900180744 +0000
+@@ -475,7 +475,8 @@
+     }
+     this.thrustPush = false;
+     // 찍기(tp.down)의 끝은 시간이 아니라 몸의 일(plungePose 의 tEnd): 끝난 뒤 자세로 돌아오는 시간만 잰다
+-    if (!tp || tp.t >= (tp.down ? (tp.tEnd ?? Infinity) + K.recover : K.aim + K.extend + K.hold + K.recover) || !f.alive || !f.armed || !f.foe) {
++    const rec = tp?.pull ? Math.max(K.recover, THRUST.pullT) : K.recover; // 칼을 뽑은 찌르기는 뽑는 시간만큼 천천히 자세로 (뒤로 당긴 손이 한 번에 앞으로 튀지 않게)
++    if (!tp || tp.t >= (tp.down ? (tp.tEnd ?? Infinity) + K.recover : K.aim + K.extend + K.hold + rec) || !f.alive || !f.armed || !f.foe) {
+       this.tap = null;
+       pose.w = 0;
+       return;
+@@ -498,12 +499,14 @@
+       else this.plungePose(tp, K);
+       return;
+     }
+-    const t = tp.t;
++    // 맞은 찌르기(칼이 몸에 들어 장부가 열림 — combat bladeIn): 칼끝이 든 자리 안쪽에 있는 동안은 거둠을 멈춰 둔다(손 목표는 아래 뽑는 자리)
+     const end = K.aim + K.extend + K.hold;
++    if (tp.pull && f.bladeInLive && tp.pull.deep > 0 && tp.t > end) tp.t = Math.max(end, tp.t - dt * f.stamina.attackSpeed); // 멈춤만 — 되감지 않음 (덧씌움이 튀지 않게)
++    const t = tp.t;
+     this.thrustPush = t >= K.aim && t < end;
+     if (tp.step && t < K.aim + K.extend && f.move.y > -0.2) f.move.y = Math.max(f.move.y, SKILL.lungeMove * this.level);
+     // 덧씌우는 정도: 겨누며 빠르게 1로, 뻗은 뒤 자세로 돌아오며 0으로
+-    pose.w = t < K.aim ? (tp.w0 ? tp.w0 + (1 - tp.w0) * (t / K.aim) : t / K.aim) : t < end ? 1 : 1 - (t - end) / K.recover;
++    pose.w = t < K.aim ? (tp.w0 ? tp.w0 + (1 - tp.w0) * (t / K.aim) : t / K.aim) : t < end ? 1 : 1 - (t - end) / rec;
+     const c = f.bodies.chest.translation();
+     _c.set(c.x, c.y, c.z);
+     _yawInv.copy(f.yaw).invert();
+@@ -523,6 +526,23 @@
+     const s = THREE.MathUtils.clamp((t - K.aim) / K.extend, 0, 1);
+     const e = -chU * a * a * (3 - 2 * a) + (chU + K.reach) * s * s * (3 - 2 * s);
+     for (let k = 0; k < 3; k++) pose.hand[k] = h0[k] + _q.getComponent(k) * e;
++    // 맞은 찌르기: 더 밀지 않고 칼을 뽑는다 — 손 목표를 뻗는 목표에서 이어서(THRUST.pullT 동안 매끈히 섞음 — 자리도 빠르기도 안 튐) '칼끝이 든 자리 너머 THRUST.pullBack' 이 되는 손 자리로.
++    //  든 자리는 상대 몸에 붙어 움직인다 · 깊이는 칼 축으로 칼끝 − 든 자리 (사람 · AI 같은 길)
++    const bi = f.bladeIn;
++    if (!tp.pull && bi && bi.tap === tp) tp.pull = { age: 0, bi, deep: 1 };
++    if (tp.pull) {
++      const pl = tp.pull;
++      pl.age += dt;
++      const sw = f.sword, sq = sw.rotation(), so = sw.translation(), vq = pl.bi.vb.rotation(), vo = pl.bi.vb.translation();
++      _sq.set(sq.x, sq.y, sq.z, sq.w);
++      _d1.set(0, 1, 0).applyQuaternion(_sq); // 칼 축 (칼끝 쪽)
++      _d2.fromArray(pl.bi.lp.toArray()).applyQuaternion(_sq.set(vq.x, vq.y, vq.z, vq.w)).add(_u.set(vo.x, vo.y, vo.z)); // 든 자리 (세계)
++      const cfg = f.weaponCfg;
++      const deep = (pl.deep = _u.set(so.x, so.y, so.z).addScaledVector(_d1, cfg.hiltLength + cfg.bladeLength).sub(_d2).dot(_d1)); // 칼끝이 든 자리보다 칼 축으로 앞선 거리
++      _u.set(so.x, so.y, so.z).addScaledVector(_d1, -(deep + THRUST.pullBack)).sub(_c).applyQuaternion(_yawInv); // 칼 원점 = 손 (fighter gripJoint)
++      const r = THREE.MathUtils.smoothstep(pl.age, 0, THRUST.pullT);
++      for (let k = 0; k < 3; k++) pose.hand[k] += (_u.getComponent(k) - pose.hand[k]) * r;
++    }
+     // 칼끝: 겨누는 동안은 지금 손(칼자루)에서 목표점 너머 past 의 점을 향해 돌리고, 뻗기 시작하면 그 방향을 붙잡는다.
+     //  뻗는 동안 손은 거의 칼 축 방향으로 가는데(측정 0.96), 방향을 계속 고쳐 잡으면 손목이 5~9° 늦게 따라 돌며
+     //  칼끝이 옆으로 쓸려 칼 축 방향 성분이 0.7까지 떨어졌다 → 붙잡아 두면 칼끝은 손과 함께 칼 축을 따라 나간다
