@@ -11,7 +11,7 @@
     "test:raw": "node --test --test-concurrency=2 tools/sim/*.test.mjs"
   },
   "dependencies": {
-    "@dimforge/rapier3d-compat": "0.19.3",
+    "@dimforge/rapier3d-compat": "file:vendor/rapier3d-compat",
     "@supabase/supabase-js": "2.117.3",
     "three": "^0.186.1"
   },
