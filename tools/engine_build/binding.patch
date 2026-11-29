@@ -1,0 +1,20 @@
+diff --git a/src/dynamics/impulse_joint.rs b/src/dynamics/impulse_joint.rs
+index bfbdf12..58a4c33 100644
+--- a/src/dynamics/impulse_joint.rs
++++ b/src/dynamics/impulse_joint.rs
+@@ -212,4 +212,15 @@ impl RawImpulseJointSet {
+                 .set_motor(axis.into(), targetPos, targetVel, stiffness, damping);
+         })
+     }
++
++    pub fn jointConfigureMotorMaxForce(
++        &mut self,
++        handle: FlatHandle,
++        axis: RawJointAxis,
++        maxForce: f32,
++    ) {
++        self.map_mut(handle, |j| {
++            j.data.set_motor_max_force(axis.into(), maxForce);
++        })
++    }
+ }
