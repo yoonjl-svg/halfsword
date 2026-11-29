@@ -1,0 +1,3 @@
+it4 honesty node /home/user/halfsword/tools/sim/honesty.mjs --root=. --scene=stand,walk,fight --weapon=longsword --seed=7 --json=$S/r50/out/it4_honesty.json
+it3 honesty node /home/user/halfsword/tools/sim/honesty.mjs --root=. --scene=stand,walk,fight --weapon=longsword --seed=7 --json=$S/r50/out/it3_honesty.json
+it2 honesty node /home/user/halfsword/tools/sim/honesty.mjs --root=. --scene=stand,walk,fight --weapon=longsword --seed=7 --json=$S/r50/out/it2_honesty.json

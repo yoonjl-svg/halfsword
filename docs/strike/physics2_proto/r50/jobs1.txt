@@ -1,0 +1,9 @@
+it4 fall_0 node tools/sim/fall_context.mjs --fights=24 --offset=0 --rows --all --mech --json=$S/r50/out/it4_fall_0.json
+it4 fall_300 node tools/sim/fall_context.mjs --fights=24 --offset=300 --rows --all --mech --json=$S/r50/out/it4_fall_300.json
+it4 tests node --test --test-concurrency=1 --test-reporter=tap tools/sim/*.test.mjs
+it3 fall_0 node tools/sim/fall_context.mjs --fights=24 --offset=0 --rows --all --mech --json=$S/r50/out/it3_fall_0.json
+it3 fall_300 node tools/sim/fall_context.mjs --fights=24 --offset=300 --rows --all --mech --json=$S/r50/out/it3_fall_300.json
+it2 fall_0 node tools/sim/fall_context.mjs --fights=24 --offset=0 --rows --all --mech --json=$S/r50/out/it2_fall_0.json
+it2 fall_300 node tools/sim/fall_context.mjs --fights=24 --offset=300 --rows --all --mech --json=$S/r50/out/it2_fall_300.json
+it3 tests node --test --test-concurrency=1 --test-reporter=tap tools/sim/*.test.mjs
+it2 tests node --test --test-concurrency=1 --test-reporter=tap tools/sim/*.test.mjs
