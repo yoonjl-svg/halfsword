@@ -1,0 +1,33 @@
+--- /home/user/halfsword/docs/strike/physics2_proto/r22/fall_cost.mjs	2026-11-27 07:30:57.043993114 +0000
++++ $S/r54/tools/fall_cost.mjs	2026-11-29 16:57:43.687721459 +0000
+@@ -83,13 +83,13 @@
+ let nFalls = 0, nSelf = 0, nFallsD = 0, nSelfD = 0; // …D = 따로 일어난 넘어짐 (앞 넘어짐 뒤 몸이 0.25 s 넘게 서 있은 다음의 것만 — legs_battery.mjs 의 fallsD 와 같은 셈)
+ const bodyMin = { all: 0, stand: 0 };
+ const cost = { fights: 0, secs: 0, deaths: 0, wounds: 0, woundE: 0, strokes: 0, walk: 0, fightsDeath: 0 }; // r21: 싸움 쪽 값 (재기만)
+-const perFight = []; // r22: 판마다 씨앗 · 길이 · 죽음 수 (짝 지은 견줌용 — 재기만)
++const perFight = []; const X54 = { wE: [], wTip: [], clashes: [] }; // r54 덧붙임: 상처마다 에너지 · 친 쪽 칼끝 빠르기 · 판마다 칼 맞부딪힘 수 // r22: 판마다 씨앗 · 길이 · 죽음 수 (짝 지은 견줌용 — 재기만)
+ 
+ for (let seed = 1; seed <= FIGHTS; seed++) {
+   const G = H.newRound({ walls: true, seed: seed + OFFSET, weapon: FW[(seed - 1) % FW.length], weapon2: FW[seed % FW.length], AI2Class: H.AI });
+   const info = G.combat.info;
+   const fs = [G.player, G.enemy].map((x, i) => ({ f: x, ai: i === 0 ? G.ai2 : G.ai, foe: i === 0 ? G.enemy : G.player, prev: 'stand', lastWound: -9, lowFor: 0, sat: false, ring: [], jolt: 0, why: null, weapon: i === 0 ? FW[(seed - 1) % FW.length] : FW[seed % FW.length] }));
+-  G.onWound = (att, vic, r) => { cost.wounds++; cost.woundE += r?.energy ?? 0; const e = fs.find((x) => x.f === vic); if (e) { e.lastWound = G.t; (e.wl ||= []).push({ t: G.t, zone: r?.zone ?? '-', type: r?.type ?? '-', energy: r?.energy ?? 0, sev: r?.severity ?? 0 }); } };
++  G.onWound = (att, vic, r) => { { const tv = att?.tipVel; X54.wE.push(+(r?.energy ?? 0).toFixed(1)); X54.wTip.push(tv ? +Math.hypot(tv.x, tv.y, tv.z).toFixed(2) : null); } cost.wounds++; cost.woundE += r?.energy ?? 0; const e = fs.find((x) => x.f === vic); if (e) { e.lastWound = G.t; (e.wl ||= []).push({ t: G.t, zone: r?.zone ?? '-', type: r?.type ?? '-', energy: r?.energy ?? 0, sev: r?.severity ?? 0 }); } };
+   for (const e of fs) {
+     const f = e.f, oJ = f.takeJolt, oK = f.knockDown;
+     f.takeJolt = function (J) { e.jolt = Math.max(e.jolt, J); return oJ.call(this, J); };
+@@ -208,7 +208,7 @@
+     }
+     if (G.player.state === 'dead' || G.enemy.state === 'dead') break;
+   }
+-  cost.fights++; cost.secs += G.t; { const dd = [G.player, G.enemy].filter((x) => x.state === 'dead').length; cost.deaths += dd; if (dd) cost.fightsDeath++; perFight.push({ seed: seed + OFFSET, secs: +G.t.toFixed(2), deaths: dd }); }
++  cost.fights++; cost.secs += G.t; { const dd = [G.player, G.enemy].filter((x) => x.state === 'dead').length; cost.deaths += dd; if (dd) cost.fightsDeath++; perFight.push({ seed: seed + OFFSET, secs: +G.t.toFixed(2), deaths: dd }); X54.clashes.push(G.clashes); }
+   try { G.world.free(); } catch { /* */ }
+ }
+ 
+@@ -255,4 +255,4 @@
+ show('뿌리 × 제 칼(시작 때)', S, (r) => `${rootOf(r)}|${r.strokeOnset}`);
+ if (args.rows) for (const r of S) console.log(`   뿌리 씨앗 ${r.seed} ${r.who} ${r.weapon.padEnd(10)} t ${String(r.t).padStart(5)} ${rootOf(r).padEnd(8)} 칼 ${r.strokeOnset.padEnd(8)} · ` + (r.root ? `넘어지기 ${r.root.before} s 앞에 ${r.root.kind} 발 ${r.root.leg} 뗌 · 남을 발 ~ 캡처 점 ${r.root.d} m (앞뒤 ${r.root.dSag} · 옆 ${r.root.dLat}) · 자세 옆 ${r.root.wide} 앞뒤 ${r.root.long} · 골반 ${r.root.y} · 기울기 ${r.root.tilt}° · 몸 ${r.root.v} m/s${r.root.rev ? ' · 거꾸로' : ''}${r.root.sameSide ? ' · 한쪽' : ''}` : '뗀 발 없음') + ` · 밀림 합 ${r.pushSum} N·s · 선 지 ${r.sinceStand} s`);
+ if (args.ringOut) writeFileSync(String(args.ringOut), JSON.stringify({ dt: DT * 2, falls: ringDump }));
+-if (args.json) writeFileSync(String(args.json), JSON.stringify({ fights: FIGHTS, offset: OFFSET, nFalls, nSelf, nFallsD, nSelfD, bodyMin, cost, perFight, falls }, null, 1));
++if (args.json) writeFileSync(String(args.json), JSON.stringify({ X54, fights: FIGHTS, offset: OFFSET, nFalls, nSelf, nFallsD, nSelfD, bodyMin, cost, perFight, falls }, null, 1));

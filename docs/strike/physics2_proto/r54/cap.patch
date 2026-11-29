@@ -1,0 +1,12 @@
+--- base/src/fighter.js	2026-11-29 13:44:53.000000000 +0000
++++ cap/src/fighter.js	2026-11-29 16:55:25.343766815 +0000
+@@ -883,6 +883,9 @@
+           raw.jointConfigureMotorModel(joint.handle, MOTOR_AXES[i], 1);
+         });
+       }
++      // 실험(r54): 팔 관절 모터의 힘 상한 = 정직 심판의 사람 한도 (어깨 100 · 팔꿈치 80 N·m). 구 관절은 축마다 L/√3 (세 축 합 크기 ≤ L)
++      const CAP = { farmS: 80, uarmO: 100, farmO: 80 }[jd.c];
++      if (CAP && !jd.manual) for (const ax of jd.type === 'hinge' ? [HINGE_AXIS] : MOTOR_AXES) raw.jointConfigureMotorMaxForce(joint.handle, ax, jd.type === 'hinge' ? CAP : CAP / Math.sqrt(3));
+       this.joints.push({ joint, name: jd.c, parent: this.bodies[jd.p], child: this.bodies[jd.c], type: jd.type, manual: !!jd.manual, restInv: rest.clone().invert(), k: jd.k, d: jd.d, max: jd.max, target: new THREE.Quaternion() });
+     }
+     this.jointByName = Object.fromEntries(this.joints.map((j) => [j.name, j]));

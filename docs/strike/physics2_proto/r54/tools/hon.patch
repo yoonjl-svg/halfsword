@@ -1,0 +1,46 @@
+--- /home/user/halfsword/tools/sim/honesty.mjs	2026-11-28 12:50:17.748213872 +0000
++++ hon.mjs	2026-11-29 17:04:42.412116166 +0000
+@@ -393,6 +393,7 @@
+           if (J.hinge) { const sl = m[3]; if (sl) loc.z = sl.k * (sl.t - e.z) + sl.d * (sl.tv - wr.z); }
+           else for (const [ax, i] of [['x', 3], ['y', 4], ['z', 5]]) { const sl = m[i]; if (sl) loc[ax] = sl.k * (sl.t - e[ax]) + sl.d * (sl.tv - wr[ax]); }
+           tm = qrot(qp, loc);
++          { const CAPV = { farmS: 80, uarmO: 100, farmO: 80 }[J.name]; if (CAPV) { const cs = (L.capHit ||= {})[J.name] ||= { n: 0, hit: 0, tags: {} }; cs.n++; const c1 = J.hinge ? CAPV : CAPV / Math.sqrt(3); const hit = J.hinge ? Math.abs(loc.z) > c1 : Math.max(Math.abs(loc.x), Math.abs(loc.y), Math.abs(loc.z)) > c1; if (hit) { cs.hit++; const tv = f.tipVel, sp = tv ? Math.hypot(tv.x, tv.y, tv.z) : 0; const touchN = mid?.C?.touch ? [...J.distal].some((i) => mid.C.touch.has(i)) : false; const ai = f.__r54ai, ph = !ai ? 'none' : ai.mode === 'attack' ? (ai.phase === 'windup' || ai.phase === 'approach' || ai.phase === 'rdWind' ? 'windup' : ai.phase === 'strike' || ai.phase === 'rdStrike' || ai.phase === 'ibLink' ? 'cut' : ai.phase === 'follow' ? 'recover' : 'idle') : ai.mode === 'defend' ? 'defend' : ai.mode === 'secret' ? 'secret' : ai.mode === 'withdraw' ? 'withdraw' : 'idle'; const tag = `${f.state}|${ph}|${sp < 3 ? 'tip<3' : sp < 8 ? 'tip3-8' : 'tip>8'}|${touchN ? 'touch' : 'free'}`; cs.tags[tag] = (cs.tags[tag] || 0) + 1; } } }
+         }
+         let te = V3();
+         if (expl.length) { const aw = add(cv(J.parent.translation()), qrot(cq(J.parent.rotation()), J.a1)); for (const d of expl) if (J.distal.has(d.bi)) { if (d.F) te = add(te, cross(sub(d.p, aw), d.F)); if (d.T) te = add(te, d.T); } }
+@@ -422,7 +423,7 @@
+         // 다리: 늘어나며 버티는 몫 — 빠르기는 스텝 앞(토크를 정할 때) 자식 − 부모 각속도 · 견주는 토크와 같은 벡터의 방향으로 (경첩의 잰 값은 위에서 축으로 줄인 그대로)
+         const wRel = J.leg ? sub(prev.w[J.ic], prev.w[J.ip]) : null, aT = J.leg ? legAllow(tq, wRel) : null, limT = J.leg ? J.limit * aT.k : J.limit;
+         let aM = null;
+-        if (meas) { const eng = meas; meas = add(meas, te); const mm = len(meas); aM = J.leg ? legAllow(meas, wRel) : null; const limM = J.leg ? J.limit * aM.k : J.limit; st.mN++; st.engSum = (st.engSum || 0) + len(eng); st.reqMotorSum = (st.reqMotorSum || 0) + len(tm); st.sxyM = (st.sxyM || 0) + dot(tm, eng); st.sxxM = (st.sxxM || 0) + dot(tm, tm); st.mPeak = Math.max(st.mPeak, mm); if (mm > limM) st.mOver++; if (mm > J.limit) st.mOverBase++; if (st.mHist.length < 20000) st.mHist.push(mm); const rq = add(tm, te); st.sxy += dot(rq, meas); st.sxx += dot(rq, rq); st.syy += dot(meas, meas); }
++        if (meas) { const eng = meas; meas = add(meas, te); const mm = len(meas); aM = J.leg ? legAllow(meas, wRel) : null; const limM = J.leg ? J.limit * aM.k : J.limit; st.mN++; st.engSum = (st.engSum || 0) + len(eng); st.reqMotorSum = (st.reqMotorSum || 0) + len(tm); st.sxyM = (st.sxyM || 0) + dot(tm, eng); st.sxxM = (st.sxxM || 0) + dot(tm, tm); st.mPeak = Math.max(st.mPeak, mm); if (mm > limM) st.mOver++; if (mm > 1.05 * limM) st.mOver105 = (st.mOver105 || 0) + 1; { const le = len(eng), lt = len(te); if (le > 1.05 * limM) st.e105 = (st.e105 || 0) + 1; if (lt > 1.05 * limM) st.t105 = (st.t105 || 0) + 1; if (mm > 1.05 * limM && le <= 1.05 * limM && lt <= 1.05 * limM) st.both105 = (st.both105 || 0) + 1; } if (mm > J.limit) st.mOverBase++; if (st.mHist.length < 20000) st.mHist.push(mm); const rq = add(tm, te); st.sxy += dot(rq, meas); st.sxx += dot(rq, rq); st.syy += dot(meas, meas); }
+         if (meas && J.name === 'sword' && f.weaponCfg?.twoHand) { // 두 손 칼 가름 (새 줄 · 옛 줄의 수는 그대로)
+           const aw = add(cv(J.parent.translation()), qrot(cq(J.parent.rotation()), J.a1));
+           let lev = V3(), dH = 0;
+@@ -496,7 +497,8 @@
+       fingerprint: fp0, fingerprintEnd: L.fingerprint(),
+       dyn: Object.fromEntries(L.dyn.map((d, i) => [names[i], { ld: d.ld.map(r4), ad: d.ad.map(r4), gs: d.gs.map(r4), m: d.m.map(r4), I: d.I.map(r4), types: [...d.type] }])),
+       torque: (() => { const out = v('angResTilt', 'Timp') + v('angResYawExcess', 'Timp') + v('damp', 'Timp') + ['support', 'push', 'unpaired', 'other', 'write', 'aid'].reduce((t, k) => t + v(k, 'Timp'), 0); const inn = v('groundTorque', 'Timp'); return { share: out + inn < 1e-6 ? 0 : out / (out + inn), tiltResRate: v('angResTilt', 'Timp') / Math.max(1e-9, L.T), tiltFloorRate: v('angResTiltFloor', 'Timp') / Math.max(1e-9, L.T), yawExcessRate: v('angResYawExcess', 'Timp') / Math.max(1e-9, L.T), yawOverCoulombRate: v('angResYawOverCoulomb', 'Timp') / Math.max(1e-9, L.T), outNms: out, groundNms: inn, tiltResNms: v('angResTilt', 'Timp'), yawResNms: v('angResYaw', 'Timp'), yawExcessNms: v('angResYawExcess', 'Timp'), dampNms: v('damp', 'Timp') }; })(),
+-      joints: Object.fromEntries(Object.entries(L.joint).map(([k, x]) => { const h = Float64Array.from(x.hist).sort(); const mh = Float64Array.from(x.mHist).sort(); return [k, { limit: x.limit, mean: +(x.sum / Math.max(1, x.n)).toFixed(1), p95: +(h[Math.floor(0.95 * (h.length - 1))] ?? 0).toFixed(1), peak: +x.peak.toFixed(1), overShare: +(x.over / Math.max(1, x.n)).toFixed(4), motorPeak: +x.motorPeak.toFixed(1), explPeak: +x.explPeak.toFixed(1), measCover: +(x.mN / Math.max(1, x.n)).toFixed(3), measP95: +(mh[Math.floor(0.95 * (mh.length - 1))] ?? 0).toFixed(1), measPeak: +x.mPeak.toFixed(1), measOverShare: +(x.mOver / Math.max(1, x.mN)).toFixed(4), ...(x.leg ? { overBaseShare: +(x.overBase / Math.max(1, x.n)).toFixed(4), measOverBaseShare: +(x.mOverBase / Math.max(1, x.mN)).toFixed(4) } : {}), measVsReq: x.sxx > 0 ? +(x.sxy / x.sxx).toFixed(3) : null, engineVsMotorReq: x.sxxM > 1e-9 ? +(x.sxyM / x.sxxM).toFixed(3) : null, measCorr: x.sxx > 0 && x.syy > 0 ? +(x.sxy / Math.sqrt(x.sxx * x.syy)).toFixed(3) : null }]; })),
++      capHit: L.capHit ?? null,
++      joints: Object.fromEntries(Object.entries(L.joint).map(([k, x]) => { const h = Float64Array.from(x.hist).sort(); const mh = Float64Array.from(x.mHist).sort(); return [k, { limit: x.limit, mean: +(x.sum / Math.max(1, x.n)).toFixed(1), p95: +(h[Math.floor(0.95 * (h.length - 1))] ?? 0).toFixed(1), peak: +x.peak.toFixed(1), overShare: +(x.over / Math.max(1, x.n)).toFixed(4), motorPeak: +x.motorPeak.toFixed(1), explPeak: +x.explPeak.toFixed(1), measCover: +(x.mN / Math.max(1, x.n)).toFixed(3), measP95: +(mh[Math.floor(0.95 * (mh.length - 1))] ?? 0).toFixed(1), measPeak: +x.mPeak.toFixed(1), measOverShare: +(x.mOver / Math.max(1, x.mN)).toFixed(4), mN: x.mN, n: x.n, mOver: x.mOver, mOver105: x.mOver105 || 0, e105: x.e105 || 0, t105: x.t105 || 0, both105: x.both105 || 0, over: x.over, ...(x.leg ? { overBaseShare: +(x.overBase / Math.max(1, x.n)).toFixed(4), measOverBaseShare: +(x.mOverBase / Math.max(1, x.mN)).toFixed(4) } : {}), measVsReq: x.sxx > 0 ? +(x.sxy / x.sxx).toFixed(3) : null, engineVsMotorReq: x.sxxM > 1e-9 ? +(x.sxyM / x.sxxM).toFixed(3) : null, measCorr: x.sxx > 0 && x.syy > 0 ? +(x.sxy / Math.sqrt(x.sxx * x.syy)).toFixed(3) : null }]; })),
+       virtualActuators: Object.fromEntries(Object.entries(L.virt).map(([k, x]) => [k, { Ns: +x.Ns.toFixed(1), peakN: +x.peakN.toFixed(1) }])),
+       check: { foreignNs: v('foreignN', 'Fimp'), foreignKinNs: v('foreignKin', 'Fimp'), groundNShare: v('groundN', 'Fy') / Math.max(1e-9, L.Mg * L.T), hiddenYNs: v('hiddenY', 'Fimp'), hiddenYNet: v('hiddenY', 'Fy'), frictionHNs: v('frictionH', 'Fimp'), frictionExcessNs: v('frictionExcess', 'Fimp'), nonFootGroundNs: v('nonFootGround', 'Fimp') },
+       stab: f ? { fellAt: stab.fellAt, pelvisYMean: +(stab.ySum / Math.max(1, L.rows)).toFixed(3), pelvisYMin: +stab.yMin.toFixed(3), tiltMaxDeg: +stab.tiltMax.toFixed(1), states: stab.states, netMove: stab.c0 ? +Math.hypot(stab.c1.x - stab.c0.x, stab.c1.z - stab.c0.z).toFixed(3) : 0, pathMove: +stab.path.toFixed(3), meanSpeed: +(stab.path / Math.max(1e-9, L.T)).toFixed(3), tipSpeedMax: +stab.tipMax.toFixed(2) } : null,
+@@ -664,6 +666,7 @@
+   const LP = attach(G.world, bodiesOf(G.player), { fighter: G.player }), LE = attach(G.world, bodiesOf(G.enemy), { fighter: G.enemy });
+   LP.foe = LE; LE.foe = LP;
+   hook(G, [LP, LE]);
++  G.player.__r54ai = G.ai2; G.enemy.__r54ai = G.ai; // r54: 상한 닿은 스텝의 동작 이름표용 (읽기만)
+   let tDead = null;
+   const n = Math.round(o.secs / DT);
+   for (let i = 0; i < n; i++) { G.step(); if (tDead == null && (G.player.state === 'dead' || G.enemy.state === 'dead')) tDead = G.t; if (tDead != null && G.t > tDead + 1) break; }
+@@ -809,7 +812,7 @@
+ async function main() {
+   if (args.selftest) return selftest();
+   const Gm = await load();
+-  const o = { weapon: String(args.weapon ?? 'longsword'), seed: +(args.seed ?? 7), secs: +(args.secs ?? 30), fam: String(args.fam ?? 'diagR'), kick: +(args.kick ?? 40), kickdir: String(args.kickdir ?? 'front') };
++  const o = { weapon2: args.weapon2 ? String(args.weapon2) : undefined, weapon: String(args.weapon ?? 'longsword'), seed: +(args.seed ?? 7), secs: +(args.secs ?? 30), fam: String(args.fam ?? 'diagR'), kick: +(args.kick ?? 40), kickdir: String(args.kickdir ?? 'front') };
+   const which = String(args.scene ?? 'all');
+   const scenes = which === 'all' ? ['stand', 'walk', 'stroke', 'fight'] : which.split(',');
+   const all = [];

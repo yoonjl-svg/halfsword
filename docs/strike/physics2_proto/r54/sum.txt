@@ -1,0 +1,55 @@
+## J1 — 관절 × 장면: 요구 넘은 % · 전달 넘은 % · 전달 >1.05L 스텝 수 · 전달 최고 N·m · 잰 스텝/스텝
+fight uarmS (L 100): 바탕 0.58 · 0.62 · 47 · 268 · 9946/11224  |  실험 0.99 · 1.16 · 133 · 243 · 15725/20196
+fight farmS (L 80): 바탕 8.13 · 0.08 · 7 · 105 · 10018/11224  |  실험 17.60 · 0.03 · 3 · 118 · 15734/20196
+fight uarmO (L 100): 바탕 14.43 · 2.04 · 220 · 546 · 11097/11224  |  실험 12.80 · 1.70 · 295 · 195 · 19878/20196
+fight farmO (L 80): 바탕 1.43 · 0.66 · 69 · 178 · 11176/11224  |  실험 1.43 · 1.59 · 272 · 145 · 20066/20196
+fight sword (L 25): 바탕 2.77 · 2.80 · 229 · 91 · 10057/11224  |  실험 3.70 · 3.87 · 530 · 95 · 15771/20196
+stroke uarmS (L 100): 바탕 1.93 · 2.23 · 63 · 202 · 3939/3948  |  실험 1.82 · 2.03 · 58 · 213 · 3932/3948
+stroke farmS (L 80): 바탕 38.35 · 0.63 · 18 · 119 · 3939/3948  |  실험 38.60 · 0.23 · 7 · 106 · 3932/3948
+stroke uarmO (L 100): 바탕 13.40 · 2.63 · 91 · 435 · 3948/3948  |  실험 14.64 · 0.94 · 23 · 158 · 3948/3948
+stroke farmO (L 80): 바탕 3.12 · 0.20 · 6 · 99 · 3948/3948  |  실험 2.89 · 0.15 · 3 · 85 · 3948/3948
+stroke sword (L 25): 바탕 13.93 · 15.89 · 507 · 131 · 3939/3948  |  실험 14.54 · 17.32 · 565 · 126 · 3932/3948
+stand uarmS (L 100): 바탕 0.00 · 0.00 · 0 · 28 · 960/960  |  실험 0.00 · 0.00 · 0 · 28 · 960/960
+stand farmS (L 80): 바탕 0.00 · 0.00 · 0 · 11 · 960/960  |  실험 0.00 · 0.00 · 0 · 11 · 960/960
+stand uarmO (L 100): 바탕 0.00 · 0.00 · 0 · 11 · 960/960  |  실험 0.00 · 0.00 · 0 · 12 · 960/960
+stand farmO (L 80): 바탕 0.00 · 0.00 · 0 · 5 · 960/960  |  실험 0.00 · 0.00 · 0 · 5 · 960/960
+stand sword (L 25): 바탕 0.00 · 0.00 · 0 · 5 · 960/960  |  실험 0.00 · 0.00 · 0 · 5 · 960/960
+
+## 상한 닿음 (다시 센 모터 요구가 상한을 넘은 스텝 몫 · 이름표 상위)
+fight base farmS: 7.91 % (888/11224) stand|idle|tip<3|free 392, stand|recover|tip<3|free 146, stand|idle|tip3-8|free 73, stand|recover|tip3-8|free 45
+fight base uarmO: 24.31 % (2729/11224) stand|windup|tip<3|free 1012, stand|idle|tip<3|free 452, stand|windup|tip3-8|free 195, stand|recover|tip>8|free 164
+fight base farmO: 1.28 % (144/11224) stand|idle|tip3-8|free 37, stand|idle|tip<3|free 37, stand|withdraw|tip3-8|free 21, stand|withdraw|tip>8|free 15
+fight cap farmS: 17.64 % (3562/20196) stand|withdraw|tip<3|touch 901, stand|idle|tip<3|touch 695, stand|idle|tip<3|free 574, stand|defend|tip<3|touch 299
+fight cap uarmO: 23.42 % (4729/20196) stand|windup|tip<3|free 2035, stand|idle|tip<3|free 607, stand|withdraw|tip<3|free 305, stand|idle|tip3-8|free 269
+fight cap farmO: 1.41 % (285/20196) stand|recover|tip>8|free 85, stand|idle|tip3-8|free 60, stand|idle|tip<3|free 44, stand|windup|tip3-8|free 19
+stroke base farmS: 36.50 % (1441/3948) stand|none|tip>8|free 518, stand|none|tip3-8|free 488, stand|none|tip<3|free 435
+stroke base uarmO: 29.43 % (1162/3948) stand|none|tip>8|free 598, stand|none|tip3-8|free 359, stand|none|tip<3|free 205
+stroke base farmO: 2.86 % (113/3948) stand|none|tip>8|free 51, stand|none|tip<3|free 43, stand|none|tip3-8|free 19
+stroke cap farmS: 37.64 % (1486/3948) stand|none|tip>8|free 528, stand|none|tip3-8|free 526, stand|none|tip<3|free 432
+stroke cap uarmO: 29.48 % (1164/3948) stand|none|tip>8|free 594, stand|none|tip3-8|free 372, stand|none|tip<3|free 198
+stroke cap farmO: 2.96 % (117/3948) stand|none|tip>8|free 51, stand|none|tip<3|free 45, stand|none|tip3-8|free 21
+stand base farmS: 0.00 % (0/960) 
+stand base uarmO: 0.00 % (0/960) 
+stand base farmO: 0.00 % (0/960) 
+stand cap farmS: 0.00 % (0/960) 
+stand cap uarmO: 0.00 % (0/960) 
+stand cap farmO: 0.00 % (0/960) 
+
+## J2 — 밖 힘 몫 · 일 몫 · 자리 놓기 부름 · 질량 바뀜 · 짝 없는 힘
+fight: 바탕 힘 몫 평균 0.207 % · 일 몫 4.554 % · 자리 놓기 0 · 질량 바뀐 몸 0 · 질량 합 458.70 · 짝 없는 0.00 · 도움 0.00 N·s
+       실험 힘 몫 평균 2.720 % · 일 몫 8.060 % · 자리 놓기 0 · 질량 바뀐 몸 1 · 질량 합 458.60 · 짝 없는 0.00 · 도움 3429.11 N·s
+stroke: 바탕 힘 몫 평균 0.049 % · 일 몫 5.364 % · 자리 놓기 0 · 질량 바뀐 몸 0 · 질량 합 611.60 · 짝 없는 0.00 · 도움 0.00 N·s
+        실험 힘 몫 평균 0.048 % · 일 몫 5.628 % · 자리 놓기 0 · 질량 바뀐 몸 0 · 질량 합 611.60 · 짝 없는 0.00 · 도움 0.00 N·s
+stand: 바탕 힘 몫 평균 0.018 % · 일 몫 0.609 % · 자리 놓기 0 · 질량 바뀐 몸 0 · 질량 합 152.90 · 짝 없는 0.00 · 도움 0.00 N·s
+       실험 힘 몫 평균 0.018 % · 일 몫 0.638 % · 자리 놓기 0 · 질량 바뀐 몸 0 · 질량 합 152.90 · 짝 없는 0.00 · 도움 0.00 N·s
+
+## J3 — 베기 칼끝 최고 (honesty stroke · m/s)
+longsword diagR 18.1→17.6 · vert 17.19→17.68 · horizR 23.28→24.08 · riseR 15.44→15.64
+rapier diagR 16.67→16.67 · vert 21.62→21.75 · horizR 13.83→12.12 · riseR 14.79→14.79
+## J3 — swing_feel 칼끝 최고 평균 (21 획 · 패드 빠르기별)
+longsword 패드 6: 14.75→14.55 (최대 17.28→16.39 · 닿기 0.18→0.179 s) · 패드 10: 15.05→14.04 (최대 19.62→16.87 · 닿기 0.149→0.146 s) · 패드 14: 15.44→14.55 (최대 19.94→17.85 · 닿기 0.146→0.148 s)
+rapier 패드 6: 17.12→17.12 (최대 20.59→20.59 · 닿기 0.16→0.16 s) · 패드 10: 19.16→19.16 (최대 23.45→23.45 · 닿기 0.137→0.137 s) · 패드 14: 20.19→20.2 (최대 24.33→24.33 · 닿기 0.135→0.135 s)
+
+## J3 — 싸움 48 판 (긴칼 · 레이피어)
+base: 넘어짐 48 (따로 47) · 상처 없는 10 (따로 9) · 맞음 669 · 판정 에너지 가운데 11.1 J · 맞을 때 친 쪽 칼끝 가운데 5.12 m/s · 죽음 23 (판 23) · 판 길이 평균 24.03 s · 획 620 · 칼 맞부딪힘 12850 (판당 267.7)
+cap: 넘어짐 45 (따로 44) · 상처 없는 13 (따로 13) · 맞음 745 · 판정 에너지 가운데 12.6 J · 맞을 때 친 쪽 칼끝 가운데 5.34 m/s · 죽음 23 (판 23) · 판 길이 평균 25.10 s · 획 592 · 칼 맞부딪힘 11255 (판당 234.5)
