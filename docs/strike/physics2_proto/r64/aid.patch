@@ -1,0 +1,162 @@
+diff -ru '--exclude=node_modules' base/src/config.js w/src/config.js
+--- base/src/config.js	2026-11-29 17:45:35.000000000 +0000
++++ w/src/config.js	2026-12-01 06:14:03.231702489 +0000
+@@ -799,6 +799,7 @@
+   // ⓑ 서 있는 동안 발이 못 낸 나머지의 상한 (N·m). 플레이어가 느끼는 것: 낮추면 가로로 베거나 돌아설 때 윗몸이 칼 반대쪽으로 돌아가 버리고(yaw), 베며 내딛다 앞뒤로 휘청여 넘어지는 일이 는다(기울기).
+   //  싸움 24 판(몸 48)에서 한 번도 안 넘어진 몸 · 스스로 넘어짐: 둘 다 0 이면 9 · 65 번 / yaw 100 만 18 · 25 / 기울기 80 만 17 · 46 / 100 · 80 이면 23 · 22 / 50 · 40 이면 17 · 23 / 100 · 160 이면 20 · 26 (더 올려도 안 는다)
+   yawMax: 100, // 수직축(몸을 돌리는 쪽) — 지금 게임의 닻 yaw 상한(BODY.anchorYawMax 100)과 같은 값. 50 이면 스스로 넘어짐이 다시 는다(24 판: 49 번 · 기울기 0 일 때)
++  pushMax: 0.2, // 박찬 걸음(파고들기 · 뒤 박차기) · 뛰기 동안만 가려는 쪽으로 골반을 미는 힘의 상한 (맨몸 체중의 몫 · fighter.js aidPush) [실험 — 확인 전]
+   tiltMax: 80, // 기울기 두 축(앞뒤 · 좌우)의 합 크기 — 칼 팔 반작용 맞받기(LEGS.armMax 150 까지) 가운데 한 발 압력 중심이 못 내는 몫을 덮는 크기. 40 이면 20 / 48 · 160 이면 20 / 48
+ };
+ 
+diff -ru '--exclude=node_modules' base/src/fighter.js w/src/fighter.js
+--- base/src/fighter.js	2026-11-29 17:45:35.000000000 +0000
++++ w/src/fighter.js	2026-12-01 06:14:10.407379673 +0000
+@@ -2877,6 +2877,7 @@
+     if (st === 'getup' || st === 'kneel') this.aidAfter = true;
+     else if (st !== 'stand' || this.stateTime >= AID.after) this.aidAfter = false;
+     const rise = st === 'getup' || st === 'kneel' || (st === 'stand' && this.aidAfter);
++    if (st === 'stand' && this.aidPushOn) this.aidPush();
+     if (!rise && st !== 'stand') return;
+     const pel = this.bodies.pelvis;
+     let tx = 0, ty = 0, tz = 0, cap = AID.tiltMax;
+@@ -2919,6 +2920,19 @@
+     if (F > 0) pel.addForce({ x: 0, y: F, z: 0 }, true);
+   }
+ 
++  /** 박찬 걸음(파고들기 · 뒤 박차기)과 뛰기 동안만: 가려는 쪽으로 골반에 수평 힘 — 가려는 빠르기(다리 한도로 자르기 전)에 못 미치는 만큼 × 다리와 같은 이득(LEGS.velGain), 상한 AID.pushMax × 맨몸 체중.
++   *  선언된 밖 도움이라 정직 심판 · 도움 장부가 따로 센다(이 함수 이름 = 그 갈래). 서기 · 걷기 · 그 밖 상태는 0 (driveBalance 의 aidPushOn). 사람 · AI 같은 길 */
++  aidPush() {
++    const a = this.gait?.aimV;
++    if (!a) return;
++    const full = Math.hypot(a.x, a.z);
++    if (!(full > 1e-3)) return;
++    if (this.aidMg == null) { let m = 0; const seen = new Set(); for (const b of Object.values(this.bodies)) if (b && !seen.has(b.handle)) { seen.add(b.handle); m += b.mass(); } this.aidMg = m * 9.81; }
++    const dx = a.x / full, dz = a.z / full, cv = this.comVel ?? this.bodies.pelvis.linvel();
++    const F = Math.min(AID.pushMax * this.aidMg, (this.aidMg / 9.81) * LEGS.velGain * (full - (cv.x * dx + cv.z * dz)));
++    if (F > 1e-3) this.bodies.pelvis.addForce({ x: dx * F, y: 0, z: dz * F }, true);
++  }
++
+   tiltDeg() {
+     rot(this.bodies.chest, _q1);
+     // Gait.update 가 driveBalance 의 앞 방향 축(_v1)을 든 채로 이 함수를 부른다 — 같은 임시 벡터를 쓰면 앞 축이 덮여 걸음 균형이 틀어진다
+@@ -3017,6 +3031,14 @@
+       this.legYawPrev = psi;
+       const it = (this.legIntent ||= { want: new THREE.Vector3(), aLim: 0, h: 0, yaw: 0, yawRate: 0 });
+       it.want.copy(want);
++      // 박찬 걸음 · 뛰기의 미는 도움 (config AID.pushMax): 도는 동안 다리는 도움이 낸 빠르기를 되밀지 않는다 — 가려는 쪽 몫을 지금 빠르기까지(가려는 빠르기 안) 올려 둔다
++      this.aidPushOn = AID.pushMax > 0 && ((G.fastK > 1 && G.kickNow()) || (!!this.run?.on && !this.run.brake)) && (G.legs.F.stance || G.legs.B.stance) && G.aimV?.lengthSq() > 1e-6; // (딛은 발이 없으면 0 — 뜬 몸은 밀지 않는다)
++      if (this.aidPushOn) {
++        const full = G.aimV.length(), dx = G.aimV.x / full, dz = G.aimV.z / full, cv = this.comVel ?? v;
++        const s0 = want.x * dx + want.z * dz, s1 = THREE.MathUtils.clamp(cv.x * dx + cv.z * dz, s0, full);
++        it.want.x += dx * (s1 - s0);
++        it.want.z += dz * (s1 - s0);
++      }
+       it.aLim = aLim;
+       it.h = G.h;
+       it.yaw = psi;
+diff -ru '--exclude=node_modules' base/src/gait.js w/src/gait.js
+--- base/src/gait.js	2026-11-29 17:45:35.000000000 +0000
++++ w/src/gait.js	2026-12-01 06:14:03.223379838 +0000
+@@ -908,7 +908,7 @@
+     //  뒤(비스듬히 뒤 포함 — side 0) 박차기는 두 발이 다 땅에 있을 때만 건다(10/15 뒤 2 s 고침 — docs/strike/step_burst_2026-10-15.md §7): 자세 고치던 발이 아직 떠 있으면 첫 걸음이
+     //   그 발이 디딜 때까지 늦고 그동안 보통 걸음으로 움직인 몸에서 박차게 되어, 박찬 발(앞발이 몸 뒤로 크게 건너감)이 닿지 않는 데(엉덩이 뒤 0.5 m · 발바닥 0.1 m 위)에
+     //   떨어져 붙잡기 반사로 몸이 거의 선다(그 걸음은 그 유파 보통 첫 걸음). 옆 박차기는 그대로(가는 쪽 발을 짧게 옮겨 늦게 차도 발이 땅에 닿음)
+-    if (walkNow && !this.walking && pl && this.P.burst !== false && mv && !this.burstBrake && !(f.finish?.amt > 0.5)) {
++    if ((walkNow || (mv && mv.length() >= GAIT.burstStick)) && !this.walking && pl && this.P.burst !== false && mv && !this.burstBrake && !(f.finish?.amt > 0.5)) { // (스틱을 세게 민 그 스텝에 건다 — 걷기 문턱을 기다리면 그 사이 뒷발이 자세 고쳐 딛기로 떠 '두 발 땅'이 깨져 뒤 박차기가 안 걸렸다)
+       const m = mv.length();
+       const side = Math.abs(mv.x) > Math.abs(mv.y) ? Math.sign(mv.x) : 0;
+       if (m >= GAIT.burstStick && mv.y / m < GAIT.burstFwdMax && Math.hypot(this.vf.x, this.vf.z) < GAIT.burstStandV && (side || (this.legs.F.stance && this.legs.B.stance))) {
+@@ -1006,7 +1006,7 @@
+       } else if ((!walkNow && !(this.burstLeg && mv?.lengthSq() > 0)) || (this.fastK > 1 && ((want.x * fwd.x + want.z * fwd.z) * this.fastDir < 0 || (this.fastSide && (want.x * rgt.x + want.z * rgt.z) * this.fastSide < 0)))) {
+         this.fastK = 1;
+         this.rhyF = 0; // 디딤 셈 빠른 몫도 거기서 끝 (남은 빠른 디딤 버림)
+-        if (!walkNow) this.burst = null;
++        if (!walkNow && !(this.burst && !this.walking && mv && mv.length() >= GAIT.burstStick)) this.burst = null; // (스틱을 세게 민 채 아직 걷기 전이면 건 박차기를 둔다)
+       }
+     }
+     // 빠른 걸음 동안(fastK > 1) 발 박자를 fastK 배로: 한 걸음 시간 sT = stepT ÷ fastK (걸러진 박자 stepT 는 그대로 — 빠른 걸음이 끝나면 곧 제 박자).
+@@ -1429,6 +1429,7 @@
+       const lb = this.lungeBrake;
+       if (this.vf.x * lb.x + this.vf.z * lb.z <= Math.max(0, want.x * lb.x + want.z * lb.z) + BRAKE_TOL) this.lungeBrake = null;
+     }
++    (this.aimV ||= new THREE.Vector3()).copy(want); // 다리 한도로 자르기 전 가려는 속도 — 박찬 걸음 · 뛰기의 미는 도움이 읽음 (fighter.js aidPush)
+     // 다리로 낼 수 있는 걷는 빠르기 한도 (물리 2.0 시제품): 내딛는 발은 몸보다 2.3 배쯤 빨리 가야 한다(발이 뜬 시간에 두 걸음 길이를 옮김) — 이 한도 너머는 발이 제때 못 닿아 넘어진다.
+     //  몸을 미는 밖 힘이 없으므로 '가려는 속도'를 다리가 따라갈 수 있는 값으로 자른다(박차기 · 런지 · 뛰기 몫도 여기서 잘린다 — 그 걸음들은 이 시제품에서 다시 맞추지 않음)
+     {
+diff -ru '--exclude=node_modules' base/tools/sim/honesty.mjs w/tools/sim/honesty.mjs
+--- base/tools/sim/honesty.mjs	2026-11-29 17:45:35.000000000 +0000
++++ w/tools/sim/honesty.mjs	2026-12-01 06:14:31.591400826 +0000
+@@ -76,7 +76,7 @@
+ 
+ const AXG = { x: 3, z: 4, y: 5 }; // 닻 generic 관절의 raw 축 (chain_ledger.mjs · 측정 10/7)
+ const PAIRED = new Set(['sword', 'offhand', 'muscle', 'elbowG', 'track', 'anat', 'swing']); // 한 몸 안에서 짝이 맞아야 하는 단계 — 안 맞는 몫은 unpaired 로
+-const OUT = ['support', 'push', 'anchor', 'damp', 'write', 'mass', 'unpaired', 'aid'];
++const OUT = ['support', 'push', 'anchor', 'damp', 'write', 'mass', 'unpaired', 'aid', 'aidPush']; // aidPush = 박찬 걸음 · 뛰기의 미는 도움 (Fighter.aidPush — driveAid 안에서 부름 · 따로 센다)
+ const SHARED = { phase: 'other', sets: [] }; // 단계 이름표는 한 번에 하나 (모든 장부가 같이 봄)
+ 
+ /** 맨몸 체중 (N) — 도움 · 받침을 '÷ 체중' 으로 적을 때 쓰는 하나뿐인 분모. 싸움꾼 자기 토막들의 충돌 모양 질량 합 × 중력.
+@@ -129,7 +129,7 @@
+   let capUp = null;
+   if (f) {
+     const wrap = (obj, name, tag) => { const orig = obj?.[name]; if (typeof orig !== 'function') return; obj[name] = function (...a) { const prev = SHARED.phase; SHARED.phase = tag; try { return orig.apply(this, a); } finally { SHARED.phase = prev; } }; };
+-    for (const [n, t] of [['driveBalance', 'balance'], ['shove', 'shove'], ['closeStep', 'closePush'], ['driveSword', 'sword'], ['offHand', 'offhand'], ['driveJoints', 'muscle'], ['elbowGravity', 'elbowG'], ['anatSoft', 'anat'], ['trackBlade', 'track'], ['driveAid', 'aid']]) wrap(f, n, t); // aid = 선언된 밖 도움(세우는 토크 · 일으키는 힘 — 크기를 못박아 따로 적는 갈래)
++    for (const [n, t] of [['driveBalance', 'balance'], ['shove', 'shove'], ['closeStep', 'closePush'], ['driveSword', 'sword'], ['offHand', 'offhand'], ['driveJoints', 'muscle'], ['elbowGravity', 'elbowG'], ['anatSoft', 'anat'], ['trackBlade', 'track'], ['driveAid', 'aid'], ['aidPush', 'aidPush']]) wrap(f, n, t); // aid = 선언된 밖 도움(세우는 토크 · 일으키는 힘 — 크기를 못박아 따로 적는 갈래)
+     wrap(f.gait, 'pinFeet', 'pin');
+     wrap(f.gait, 'swingPull', 'swing'); // 내딛는 발 ↔ 골반 당김 (쌍 — 힘은 맞지만 작용선이 달라 짝힘 토크가 남을 수 있음)
+     const rs = (f.uprightJoint ?? f.joints?.find((j) => j.joint)?.joint ?? f.gripJoint)?.rawSet; // 닻이 없는 몸에서도 모터 매개변수를 잡는다 (관절 묶음은 세계에 하나)
+@@ -300,7 +300,8 @@
+         if (!paired) { put('unpaired', k.F, len(k.T), 0, k.F.y); L.chk.pairMax = Math.max(L.chk.pairMax, len(k.F)); L.chk.coupleMax = Math.max(L.chk.coupleMax || 0, len(k.T)); (L.chk.coupleBy ||= {})[kind] = (L.chk.coupleBy[kind] || 0) + len(k.T) * DT; }
+       } else {
+         put(kind, k.F, len(k.T), k.P, k.F.y);
+-        if (kind === 'support' || kind === 'push' || kind === 'write' || kind === 'other' || kind === 'unpaired' || kind === 'aid') Pout += k.P;
++        if (kind === 'support' || kind === 'push' || kind === 'write' || kind === 'other' || kind === 'unpaired' || kind === 'aid' || kind === 'aidPush') Pout += k.P;
++        if (kind === 'aidPush') { const q = (L.aidPush ||= { Ns: 0, peakN: 0, steps: 0 }); const h = Math.hypot(k.F.x, k.F.z); q.Ns += h * DT; q.peakN = Math.max(q.peakN, h); q.steps++; }
+         if (kind === 'aid') {
+           // 선언된 밖 도움 (11/24 고침): 토크 = 이 스텝에 도움 이름으로 건 것 모두(addTorque + 힘 × 팔)의 계 질량중심 둘레 알짜(k.T) — 짝힘으로 건 도움도 토크로 읽힌다. 힘 = 크기 합(k.gross — 알짜가 0 인 짝힘도 보임).
+           //  네 갈래: yaw(수직축 토크) · 기울기(수평 두 축 토크) · 드는 힘(수직 알짜) · 수평 힘(수평 알짜). 옛 셈(addTorque 만 · 알짜 힘)은 pure* · netPeakN 으로 남김.
+@@ -486,6 +487,7 @@
+           pureTorqueRate: n(q.pureTnms) / T, pureTorquePeak: n(q.purePeakNm), netForcePeak: n(q.netPeakN),
+         };
+       })(),
++      aidPush: { Ns: L.aidPush?.Ns ?? 0, avgN: (L.aidPush?.Ns ?? 0) / Math.max(1e-9, L.T), peakN: L.aidPush?.peakN ?? 0, steps: L.aidPush?.steps ?? 0, shareOfOut: (L.aidPush?.Ns ?? 0) / Math.max(1e-9, Fout), shareAll: v('aidPush', 'Fimp') / Math.max(1e-9, Fout + Fin) },
+       workShare: Wout / Math.max(1e-9, Wout + Win),
+       anchorYawNms: v('anchorYaw', 'Timp'), anchorTiltNms: v('anchorTilt', 'Timp'),
+       pairResidualMaxN: L.chk.pairMax, coupleBy: L.chk.coupleBy ?? {},
+@@ -547,6 +549,7 @@
+ export function report(title, S) {
+   const lines = [`■ ${title}  (${S.T} s)`, `  선 힘 몫(밖 · 닻 토크는 안 들어감) ${pct(S.forceShare)} · 수직 받침 몫 ${pct(S.supportShare)} · 일 몫(밖) ${pct(S.workShare)} · 닻 yaw ${n1(S.anchorYawNms, 0)} N·m·s · 닻 기울기 ${n1(S.anchorTiltNms, 0)} N·m·s · 근육 쌍 어긋남 최고 ${S.pairResidualMaxN.toFixed(3)} N${Object.keys(S.coupleBy).length ? ' · 짝 없는 토크 ' + Object.entries(S.coupleBy).map(([k, x]) => `${k} ${x.toFixed(1)}`).join(' · ') + ' N·m·s' : ''}`];
+   if (aidOn(S.aid)) lines.push(`  ${aidLine(S.aid)}`);
++  if (S.aidPush?.steps) lines.push(`  미는 도움(박찬 걸음 · 뛰기): 수평 힘 평균 ${S.aidPush.avgN.toFixed(1)} N (스텝 최고 ${S.aidPush.peakN.toFixed(0)}) · 합 ${S.aidPush.Ns.toFixed(1)} N·s · 걸린 스텝 ${S.aidPush.steps} · 선 힘 몫 가운데 ${pct(S.aidPush.shareAll)}`);
+   if (S.stab) lines.push(`  몸: ${S.stab.fellAt != null ? '넘어짐 ' + S.stab.fellAt + ' s' : '안 넘어짐'} · 골반 높이 평균 ${S.stab.pelvisYMean} (최저 ${S.stab.pelvisYMin}) m · 가슴 기울기 최고 ${S.stab.tiltMaxDeg}° · 옮긴 거리 ${S.stab.netMove} m (길 ${S.stab.pathMove} m · 평균 ${S.stab.meanSpeed} m/s) · 칼끝 최고 ${S.stab.tipSpeedMax} m/s · 상태 ${Object.entries(S.stab.states).map(([k, n]) => k + ' ' + n).join(' ')}`);
+   lines.push(`  검산: 땅 법선 ÷ 체중 ${pct(S.check.groundNShare)} · 법선으로 설명 안 되는 수직 힘 ${n1(S.check.hiddenYNs, 0)} N·s (알짜 ${n1(S.check.hiddenYNet, 0)}) · 수평 마찰(핀 포함) ${n1(S.check.frictionHNs, 0)} N·s 가운데 μN 넘는 몫 ${n1(S.check.frictionExcessNs, 0)} N·s · 발 아닌 곳이 땅을 누름 ${n1(S.check.nonFootGroundNs, 0)} N·s · 땅 아닌 것과 닿음 ${n1(S.check.foreignNs, 0)} N·s (그중 운동학 물체 ${n1(S.check.foreignKinNs, 0)}) · 몸 밖에 묶인 관절 ${S.externalJoints.length} (${S.externalJoints.join(',') || '없음'})`);
+   if (S.torque) lines.push(`  돌리는 쪽: 숨은 기울기 토크 평균 ${S.torque.tiltResRate.toFixed(2)} N·m (닻 재계산값을 뺀 나머지 ${S.torque.tiltFloorRate.toFixed(2)}) · yaw 엔진 마찰 한도 넘는 몫 평균 ${S.torque.yawExcessRate.toFixed(2)} N·m (쿨롱 한도는 넘고 엔진 한도 안 — 엔진이 봐준 비틀림 마찰 ${(S.torque.yawOverCoulombRate ?? 0).toFixed(2)} N·m) · 토크 몫(밖) ${pct(S.torque.share)} = 밖 ${n1(S.torque.outNms, 0)} ÷ (밖 + 땅 ${n1(S.torque.groundNms, 0)}) N·m·s · 기울기 잔차 ${n1(S.torque.tiltResNms, 0)} · yaw 잔차 ${n1(S.torque.yawResNms, 0)} (마찰 짝힘 한도 넘는 몫 ${n1(S.torque.yawExcessNms, 0)}) · 회전 감쇠 ${n1(S.torque.dampNms, 0)}`);
+@@ -562,8 +565,8 @@
+   if (S.place.calls) lines.push(`  자리 직접 놓기: 스텝의 ${pct(S.place.stepShare)} (칼 ${pct(S.place.swordStepShare)}) · 옮긴 질량 × 거리 ${S.place.kgm} kg·m`);
+   if (S.woundsTaken.length) { const W = S.woundsTaken, kin = W.filter((x) => x.kin), sv = (a) => a.reduce((t, x) => t + x.sev, 0); const rs = W.filter((x) => !x.kin && x.E0 > 0).map((x) => (x.type === 'blunt' ? x.energy : x.eff ?? x.energy) / x.E0).sort((a, b) => a - b); lines.push(`  받은 상처 ${W.length} (운동학 칼 ${kin.length} · 심각도 몫 ${pct(sv(kin) / Math.max(1e-9, sv(W)))}) · 판정 ÷ 칼만의 물리 에너지 가운데값 ${rs.length ? rs[rs.length >> 1].toFixed(2) : '-'} 배 (최고 ${rs.length ? rs[rs.length - 1].toFixed(1) : '-'})`); }
+   lines.push('   갈래          ∫|F|dt N·s   그중 수직    ∫|τ|dt N·m·s    ∫|P|dt J     더한 일 J     뺀 일 J');
+-  const order = ['support', 'push', 'aid', 'anchor', 'damp', 'write', 'mass', 'unpaired', 'other', 'shove', 'combat', 'pin', 'res', 'musclePair', 'inside'];
+-  const lab = { aid: '선언된 도움(밖)', support: '받침(밖)', push: '걷기 밀기(밖)', anchor: '닻(밖)', damp: '엔진 감쇠(밖)', write: '속도 쓰기(밖)', mass: '질량 바뀜(밖)', unpaired: '짝 없는 힘(밖)', other: '그 밖 선언(밖)', shove: '밀쳐내기(따로)', combat: '판정 뒤 충격(따로)', pin: '발 핀(안)', res: '땅 · 접촉(안)', musclePair: '근육 쌍(안)', inside: '안쪽 일(합)' };
++  const order = ['support', 'push', 'aid', 'aidPush', 'anchor', 'damp', 'write', 'mass', 'unpaired', 'other', 'shove', 'combat', 'pin', 'res', 'musclePair', 'inside'];
++  const lab = { aid: '선언된 도움(밖)', aidPush: '미는 도움(밖)', support: '받침(밖)', push: '걷기 밀기(밖)', anchor: '닻(밖)', damp: '엔진 감쇠(밖)', write: '속도 쓰기(밖)', mass: '질량 바뀜(밖)', unpaired: '짝 없는 힘(밖)', other: '그 밖 선언(밖)', shove: '밀쳐내기(따로)', combat: '판정 뒤 충격(따로)', pin: '발 핀(안)', res: '땅 · 접촉(안)', musclePair: '근육 쌍(안)', inside: '안쪽 일(합)' };
+   for (const k of order) { const c = S.cats[k]; if (!c) continue; lines.push(`   ${lab[k].padEnd(14)}${n1(c.Fimp, 10)} ${n1(c.Fy, 10)} ${n1(c.Timp, 13)} ${n1(c.Wabs, 13)} ${n1(c.Wpos, 12)} ${n1(c.Wneg, 12)}`); }
+   return lines.join('\n');
+ }
+@@ -598,7 +601,7 @@
+ const run = (G, secs, DT, each) => { const n = Math.round(secs / DT); for (let i = 0; i < n; i++) { each?.(i); G.step(); } };
+ async function sceneSolo(Gm, o, kind) {
+   const { H, FAM, DT } = Gm;
+-  const G = H.newRound({ walls: false, weapon: o.weapon, seed: o.seed });
++  const G = H.newRound({ walls: false, weapon: o.weapon, seed: o.seed, onFighter(f) { if (f.index === 0 && (kind === 'run' || kind === 'dig')) f.humanInput = true; } });
+   G.park();
+   const P = G.player;
+   const F = FAM[o.fam];
+@@ -621,6 +624,8 @@
+     run(G, 4, DT, () => P.move.set(0, 0));
+   }
+   if (kind === 'walk') run(G, 4, DT, () => P.move.set(0, 1));
++  if (kind === 'run') { if (P.stamina) P.stamina.value = 100; run(G, 4, DT, () => { P.move.set(0, 1); P.stickX = 0; P.stickY = 1; P.runReach = 1; }); } // 뛰기: 스틱 끝까지 앞 + 뛰기 (r57 speed.mjs 와 같은 입력)
++  if (kind === 'dig') run(G, 1.2, DT, () => P.move.set(0, 1)); // 파고들기: 서 있다가 스틱 끝까지 앞 (사람 입력 몸 — 두 박찬 걸음)
+   if (kind === 'stroke') {
+     let tgt = F.end;
+     for (let k = 0; k < 6; k++) {
