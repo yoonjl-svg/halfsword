@@ -1,0 +1,104 @@
+diff --git a/src/gait.js b/src/gait.js
+index 5e90790f..3377c609 100644
+--- a/src/gait.js
++++ b/src/gait.js
+@@ -1127,6 +1127,7 @@ export class Gait {
+       const keep0 = this.settles; // (발을 떼지 않고 기다리게 되면 아래 고르기가 바꾼 셈을 되돌린다 — liftOk)
+       const keep1 = this.pairOpen;
+       const keep2 = this.drawPending;
++      let afloat = false; // 딛은 것으로 적힌 발이 실제로는 떠 있다(아래 air) — 그 발부터 딛는다
+       // 다리가 닿지 않을 만큼 벌어진 발은 먼저 옮긴다
+       for (const k of ['F', 'B']) {
+         const l = L[k];
+@@ -1136,6 +1137,7 @@ export class Gait {
+         //  (서 있는 중에도 딛은 발이 발끝까지 땅에서 떠 무게가 없으면 (골반이 들려 다리가 닿지 않음) 그 발을 다시 딛는다: 공중에 뜬 채 끌려가지 않게)
+         const air = l.soleY > GAIT.airFoot && (this.slow > 0.5 || (l.toeY > GAIT.airFoot * 0.75 && (l.N || 0) < 0.05 * this.Mg));
+         const rm = f.secretStance?.reach ?? this.P.reachMax; // 비기 자세(런지·발도)는 넓게 벌린 발을 그대로 둔다 (secretStance.reach). 유파 칸 reachMax(10/10 일본 낮은 자세 — 골반이 낮으면 다리가 옆으로 더 닿는다), 없으면 GAIT 그대로
++        if (air) afloat = true;
+         if (hx * hx + hz * hz > rm * rm || air) next = next || k;
+       }
+       // 받아 딛기: 캡처 점이 받침 다각형 밖(다리 구동이 지난 스텝에 잰 거리 capDist)이면 기다리지 않고 바로 한 발을 그 자리로 옮긴다 — 몸을 붙드는 밖 힘이 없으니 발이 받아야 한다
+@@ -1145,7 +1147,30 @@ export class Gait {
+       let first = false; // 서 있다가 떼는 첫 걷는 걸음 (떼기 앞서 무게를 남을 발 쪽으로 옮긴다 — 아래)
+       const stepping = (this.lastTDKind === 'walk' || this.lastTDKind === 'catch') && this.sinceTD < sT * 1.5;
+       //  (조종이 걸으라고 하지 않는데 균형 걸음 몫(stumble)만으로 '걷는 중'이 된 때도 받아 딛기로 — 걷는 걸음 박자 · 번갈아 딛기로는 늦다)
+-      if (!next && out && !walkNow) {
++      // 걷던 몸의 런지 뗌 (r68 · docs/strike/physics2_proto/r68/pack.md): 앞으로 가던 몸(GAIT.startV 넘게 — '이미 가고 있는 몸')이 두 발 디딤에서 앞으로 내딛는 런지를 뗄 차례.
++      //  까닭: 떼는 걸음은 '디딜 때 몸을 받을 수 있는 자리'여야 한다 — 런지 발이 떠 있는 동안(req.duration) 몸은 남은 발 하나 위에서 거꾸로 선 진자로 넘어가는데, 걷던 몸은 두 발이 이미 무게중심 뒤에 있어
++      //  디딜 때 남은 발이 엉덩이에서 P.reachMax 넘게 뒤처진다(farAt — 걷는 걸음의 '닿지 않는 발은 먼저 옮긴다'와 같은 값을 디딜 때로 내다본 것). 그 꼴로 뗀 런지는 골반이 0.90 → 0.79 m 로 주저앉고 가슴이 앞으로 넘어간다
++      //  (잰 값 · 레이피어 걷다 찌르기 · 걷는 한도 1.4: 내다본 거리 0.55 m 아래 76 판에 넘어짐 2 · 위 40 판에 16). 예전 셈은 '다른 발이 더 낫다'일 때만 물어서 두 발이 나란한 걷던 몸(어느 발도 낫지 않다)은 그대로 떼었다.
++      //  앞발 런지를 지금 못 받으면(farAt 또는 lungeFit 거짓):
++      //   ⓐ 앞발이 무게중심 앞에 있고(멈춰 디딘 발 — 몸이 그 위로 넘어오며 느려진다) 그 위에서 걸음 시간을 버텨도 닿으면 → 뒷발이 바로 지나 딛는 런지(pass · req.swap): 걷던 빠르기를 런지에 싣는다.
++      //     닿지 않아 옮겨야 하는 뒷발 · 받아 딛을 차례의 뒷발도 이 걸음이 맡는다(런지가 곧 받아 딛는 걸음 — 따로 받아 디딘 뒤 런지를 내면 그만큼 늦고, 달아나는 캡처 점을 좇는 긴 받아 딛기(0.4 s)에서 넘어진다)
++      //   ⓑ 아니고, 모아 디뎌도(GATHER_T 더) 앞발에서 닿지 않게 달아날 몸이면(모아 딛는 발은 앞발보다 앞으로 못 간다) → 이번에는 떼지 않고 걷는 걸음을 하나 더 딛는다(hold) — 그 발이 무게중심 앞에 놓이면 다음 두 발 디딤에서 ⓐ
++      //   ⓒ 그 밖(느린 몸 · 모아 디디면 받는 몸)은 아래 예전 차례 그대로(모아 딛기 → 런지 · 그래도 못 받으면 발 바꿈).
++      //  새 값 없음(P.reachMax · GAIT.startV · GAIT.reqSpan · GATHER_T — 있는 값) · 걷는 한도 값과 무관 · 선 몸(GAIT.startV 아래)은 이 가지에 오지 않는다.
++      let hold = false;
++      let pass = false;
++      if (this.req && this.req.kind === 'lunge' && this.req.fwd > 0 && !this.req.leg && L.F.stance && L.B.stance && !afloat && this.vf.x * fwd.x + this.vf.z * fwd.z > GAIT.startV) {
++        const fk = this.frontLeg(fwd);
++        const fl = L[fk];
++        const rl = L[fk === 'F' ? 'B' : 'F'];
++        if ((!next || next !== fk) && this.capAt(rl, this.req.duration, want) && (this.farAt(rl) || (Math.hypot(_cap.x - rl.pinC.x, _cap.z - rl.pinC.z) > GAIT.reqSpan && !this.lungeFit(fl, rl, want, fwd, rgt)))) {
++          if ((f.com.x - fl.pinC.x) * fwd.x + (f.com.z - fl.pinC.z) * fwd.z < 0 && this.capAt(fl, this.req.duration, want) && !this.farAt(fl)) {
++            pass = true;
++            next = null;
++          } else if (!next && walkNow && this.capAt(fl, this.req.duration + (this.req.gathered ? 0 : GATHER_T), want) && this.farAt(fl)) hold = true;
++        }
++      }
++      if (!next && out && !walkNow && !pass) {
+         next = this.catchLeg(GAIT.catchT, want, fwd, rgt);
+         if (next) {
+           kind = 'catch';
+@@ -1154,7 +1179,7 @@ export class Gait {
+           this.catches = (this.catches || 0) + 1;
+         }
+       } else if (next) Tstep = Math.min(Tstep, GAIT.catchT * 1.3);
+-      if (this.req && !next) {
++      if (this.req && !next && !hold) {
+         const front = this.frontLeg(fwd);
+         const pick = this.req.leg === 'right' ? (this.legs.F.side > 0 ? 'F' : 'B') : this.req.leg === 'left' ? (this.legs.F.side < 0 ? 'F' : 'B') : null; // 채널 B: 획 방향의 반대 발
+         next = pick ?? (this.req.kind === 'lunge' ? front : front === 'F' ? 'B' : 'F');
+@@ -1162,13 +1187,18 @@ export class Gait {
+         //  다른 발로 바꾼다 — 앞발을 내딛는 걸음(lunge)은 뒷발이 지나 딛는 걸음(pass)으로, 거꾸로도 같다(디딜 자리는 target 의 req 가지가 바꾼 꼴로 정한다).
+         //  잰 값(1 m/s 로 걷다 앞발을 막 디딘 때 온 lunge 0.6 m · 0.4 s): 무게중심은 이미 뒷발 앞 0.38 m — 앞발을 떼면 거꾸로 선 진자가 0.4 s 에 2 m/s 까지 넘어가고 골반이 0.92 → 0.72 m 로 떨어진다(세 무기 0/8).
+         this.req.swap = false;
+-        if (!pick && L.F.stance && L.B.stance && (this.req.kind === 'lunge' || this.req.kind === 'pass')) {
++        if (pass) {
++          next = next === 'F' ? 'B' : 'F'; // (위 '걷던 몸의 런지 뗌' ⓐ: 멈춰 디딘 앞발 위에서 뒷발이 지나 딛는다)
++          this.req.swap = true;
++        } else if (!pick && L.F.stance && L.B.stance && (this.req.kind === 'lunge' || this.req.kind === 'pass')) {
+           const o1 = L[next === 'F' ? 'B' : 'F'];
+           if (this.capAt(o1, this.req.duration, want)) {
+             const s1 = Math.hypot(_cap.x - o1.pinC.x, _cap.z - o1.pinC.z);
+-            if (s1 > GAIT.reqSpan && this.capAt(L[next], this.req.duration, want) && Math.hypot(_cap.x - L[next].pinC.x, _cap.z - L[next].pinC.z) < s1 - 0.1) {
+-              // 앞발 런지는 제 디딜 자리가 캡처 점을 받으면 앞발 그대로 (lungeFit) — 못 받을 때만 발을 바꾼다
+-              if (!(this.req.kind === 'lunge' && this.req.fwd > 0 && this.lungeFit(L[next], o1, want, fwd, rgt))) {
++            // 앞으로 내딛는 런지(r68): 디딜 때 남을 발이 닿지 않거나(farAt) 제 디딜 자리가 캡처 점을 못 받으면(lungeFit) 앞발로 떼지 않는다 — '다른 발이 더 낫다'는 묻지 않는다(두 발이 나란한 걷던 몸은 어느 발도 낫지 않지만 못 받는다).
++            //  그 밖의 걸음(지나 딛기 · 뒤로 딛는 런지)은 예전 셈 그대로: 캡처 점이 GAIT.reqSpan 넘게 달아나고 다른 발이 0.1 m 넘게 나을 때만 바꾼다
++            const ahead = this.req.kind === 'lunge' && this.req.fwd > 0;
++            if (ahead ? this.farAt(o1) || (s1 > GAIT.reqSpan && !this.lungeFit(L[next], o1, want, fwd, rgt)) : s1 > GAIT.reqSpan && this.capAt(L[next], this.req.duration, want) && Math.hypot(_cap.x - L[next].pinC.x, _cap.z - L[next].pinC.z) < s1 - 0.1) {
++              {
+                 next = next === 'F' ? 'B' : 'F';
+                 // 모아 딛기 (다섯째 판 E2 · docs/strike/physics2_notes/r5_e2.md): 앞으로 내딛는 런지를 지금 자세로 못 받으면(걷던 몸 — 캡처 점이 디딜 자리를 지나침) 뒷발을 지나 딛게 바꾸지 않고
+                 //  먼저 뒷발을 무게중심 바로 뒤 · 가는 줄 위로 모아 딛는다(gather — 펜싱 전진 런지의 차례). 디딘 뒤 다음 걸음에서 같은 물음을 다시 한다 — 그때도 못 받으면 예전처럼 발을 바꾼다(한 번만 모음)
+@@ -1840,12 +1870,18 @@ export class Gait {
+    *  '뒷발 → 디딜 자리' 쪽으로 그 자리를 발 반 길이(SOLE_A) 넘게 지나치지만 않으면 새 발이 받는다(캡처 점이 두 발 사이) — 캡처 점이 뒷발에서 GAIT.reqSpan 넘게 갔다는 것만으로 발을 바꾸지 않는다.
+    *  지나치면(걷다가 받은 런지 — 캡처 점이 2 m 넘게 달아남) 거짓: 뒷발이 지나 딛는다.
+    */
++  farAt(o) {
++    const c = this.f.com;
++    const rm = this.f.secretStance?.reach ?? this.P.reachMax;
++    return Math.hypot(o.hip.x + _capC.x - c.x - o.plant.x, o.hip.z + _capC.z - c.z - o.plant.z) > rm;
++  }
++
+   lungeFit(l, o, want, fwd, rgt) {
+     const r = this.req;
+     const tx = l.pinC.x + fwd.x * r.fwd + rgt.x * r.side - o.pinC.x;
+     const tz = l.pinC.z + fwd.z * r.fwd + rgt.z * r.side - o.pinC.z;
+     const D = Math.hypot(tx, tz);
+-    if (D < 1e-3 || !this.capAt(o, r.duration, want)) return false;
++    if (D < 1e-3 || !this.capAt(o, r.duration, want) || this.farAt(o)) return false;
+     return ((_cap.x - o.pinC.x) * tx + (_cap.z - o.pinC.z) * tz) / D <= D + SOLE_A;
+   }
+ 
