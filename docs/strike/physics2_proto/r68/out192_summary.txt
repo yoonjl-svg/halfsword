@@ -1,0 +1,21 @@
+p4 rapier base: 9/128
+p4 zweihander base: 3/64
+p4 longsword base: 0/64
+p4 rapier c: 2/128
+p4 zweihander c: 2/64
+p4 longsword c: 0/64
+p4ai rapier base: 9/64
+p4ai rapier c: 2/64
+p4slow rapier base: 1/64
+p4slow rapier c: 1/64
+== reach_base
+{"weapon":"rapier","period":1.6,"ai":false,"runs":32,"falls":2,"taps":155,"tExtMed":0.883,"reachMed":1.695,"topMed":1.903,"extMed":0.933,"stepped":0.865,"liftMed":0.542,"reachStepped":1.65,"reachNoStep":2.294,"tExtStepped":0.85}
+== reach_c
+{"weapon":"rapier","period":1.6,"ai":false,"runs":32,"falls":0,"taps":160,"tExtMed":0.563,"reachMed":1.685,"topMed":1.828,"extMed":1.002,"stepped":1,"liftMed":0.254,"reachStepped":1.685,"reachNoStep":null,"tExtStepped":0.563}
+== reachz_base
+{"weapon":"zweihander","period":1.6,"ai":false,"runs":32,"falls":1,"taps":158,"tExtMed":0.858,"reachMed":1.123,"topMed":1.175,"extMed":0.531,"stepped":0.937,"liftMed":0.533,"reachStepped":1.114,"reachNoStep":1.198,"tExtStepped":0.842}
+== reachz_c
+{"weapon":"zweihander","period":1.6,"ai":false,"runs":32,"falls":1,"taps":156,"tExtMed":0.55,"reachMed":1.328,"topMed":1.364,"extMed":0.837,"stepped":1,"liftMed":0.242,"reachStepped":1.328,"reachNoStep":null,"tExtStepped":0.55}
+DONE
+
+[exited with code 0]
