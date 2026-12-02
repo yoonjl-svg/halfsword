@@ -1,0 +1,24 @@
+fast b cap=1.2: 5/128 vMean 1.08
+fast b cap=1.25: 2/128 vMean 1.14
+fast b cap=1.3: 7/128 vMean 1.20
+fast b cap=1.35: 8/128 vMean 1.27
+fast b_e1 cap=1.2: 3/128 vMean 1.15
+fast b_e1 cap=1.25: 5/128 vMean 1.19
+fast b_e1 cap=1.3: 1/128 vMean 1.27
+fast b_e1 cap=1.35: 5/128 vMean 1.33
+slow b cap=1.2: 2/128 vMean 1.17
+slow b cap=1.25: 2/128 vMean 1.22
+slow b cap=1.3: 5/128 vMean 1.28
+slow b cap=1.35: 16/128 vMean 1.33
+slow b_e1 cap=1.2: 1/128 vMean 1.21
+slow b_e1 cap=1.25: 2/128 vMean 1.26
+slow b_e1 cap=1.3: 7/128 vMean 1.32
+slow b_e1 cap=1.35: 11/128 vMean 1.36
+slow_base_v1.1_128-191: 2/64
+slow_b_v1.4_128-191: 11/64
+slow_b_e1_v1.4_128-191: 14/64
+slow_c_v1.1_128-191: 0/64
+(같은 흔듦 64-191 · 1.6 s 탭: 본판 10 · 한도 1.4 옛 고침 15 · +E1 9 /128 | 2.4 s 탭 64-127: 본판 0 · 한도 1.4 옛 고침 6 /64 · 한도 1.1 가장 작은 고침 0/64)
+DONE
+
+[exited with code 0]
