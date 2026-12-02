@@ -1,0 +1,21 @@
+fast rapier be13: 4/128 done 5.9/5.9
+fast rapier b125: 4/128 done 5.9/5.9
+fast rapier be125: 4/128 done 6.0/6.0
+fast longsword be13: 0/128 done 6.0/6.0
+fast longsword b125: 0/128 done 6.0/6.0
+fast longsword be125: 0/128 done 6.0/6.0
+fast zweihander be13: 0/128 done 6.0/6.0
+fast zweihander b125: 1/128 done 6.0/6.0
+fast zweihander be125: 2/128 done 6.0/6.0
+slow rapier be13: 3/64 done 4.0/4.0
+slow rapier b125: 0/64 done 4.0/4.0
+slow rapier be125: 0/64 done 4.0/4.0
+slow longsword be13: 0/64 done 4.0/4.0
+slow longsword b125: 0/64 done 4.0/4.0
+slow longsword be125: 0/64 done 4.0/4.0
+slow zweihander be13: 0/64 done 4.0/4.0
+slow zweihander b125: 0/64 done 4.0/4.0
+slow zweihander be125: 0/64 done 4.0/4.0
+DONE
+
+[exited with code 0]
