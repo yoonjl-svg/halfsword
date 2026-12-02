@@ -1,0 +1,50 @@
+cut longsword: base 0/32 (done 5.41/6)  w12 0/32 (done 5.41/6)  
+cut rapier: base 0/32 (done 5.44/6)  w12 0/32 (done 5.44/6)  
+cut zweihander: base 0/32 (done 5.34/6)  w12 0/32 (done 5.34/6)  
+cutcombo longsword: base 0/32 (done 5.09/6)  w12 0/32 (done 5.09/6)  
+cutcombo rapier: base 0/32 (done 5.28/6)  w12 0/32 (done 5.28/6)  
+cutcombo zweihander: base 0/32 (done 5.16/6)  w12 0/32 (done 5.13/6)  
+block longsword: base 0/32 (done 6/6)  w12 0/32 (done 6/6)  
+block rapier: base 0/32 (done 6/6)  w12 0/32 (done 6/6)  
+block zweihander: base 0/32 (done 6/6)  w12 0/32 (done 6/6)  
+side longsword: base 0/32 (done 4.69/6)  w12 0/32 (done 4.56/6)  
+side rapier: base 0/32 (done 4.63/6)  w12 0/32 (done 4.72/6)  
+side zweihander: base 0/32 (done 4.84/6)  w12 8/32 (done 4.5/5.5)  
+stop longsword: base 0/32 (done 4/4)  w12 0/32 (done 4/4)  
+stop rapier: base 0/32 (done 3.59/4)  w12 0/32 (done 3.44/4)  
+stop zweihander: base 0/32 (done 3.97/4)  w12 0/32 (done 3.81/4)  
+reverse longsword: base 0/32 (done 2/2)  w12 0/32 (done 2/2)  
+reverse rapier: base 0/32 (done 2/2)  w12 0/32 (done 2/2)  
+reverse zweihander: base 0/32 (done 2/2)  w12 0/32 (done 2/2)  
+runwalk longsword: base 0/32 (done 2/3)  w12 0/32 (done 2/3)  
+runwalk rapier: base 0/32 (done 2/3)  w12 5/32 (done 1.91/2.81)  
+runwalk zweihander: base 0/32 (done 2/3)  w12 0/32 (done 2/3)  
+runthrust longsword: base 2/32 (done 1.94/2.88)  w12 0/32 (done 2/3)  
+runthrust rapier: base 4/32 (done 2/2.91)  w12 4/32 (done 1.94/2.84 · done 0 인 흔듦 1 / 32)  
+runthrust zweihander: base 1/32 (done 2/2.97)  w12 2/32 (done 2/2.94)  
+runstop longsword: base 0/32 (done 2/2.59)  w12 0/32 (done 2/2.59)  
+runstop rapier: base 0/32 (done 2/2.59)  w12 1/32 (done 1.94/2.56 · done 0 인 흔듦 1 / 32)  
+runstop zweihander: base 0/32 (done 2/2.59)  w12 0/32 (done 2/2.59)  
+runturn longsword: base 0/32 (done 2/2.59)  w12 0/32 (done 2/2.59)  
+runturn rapier: base 0/32 (done 2/2.59)  w12 0/32 (done 1.97/2.59)  
+runturn zweihander: base 0/32 (done 2/2.59)  w12 0/32 (done 2/2.59)  
+bump longsword: base 0/32 (done 1/1)  w12 0/32 (done 1/1)  
+bump rapier: base 0/32 (done 0/1 · 못 잼: 동작이 한 번도 안 남)  w12 0/32 (done 0/1 · 못 잼: 동작이 한 번도 안 남)  
+bump zweihander: base 0/32 (done 1/1)  w12 0/32 (done 1/1)  
+thrustnear longsword: base 2/32 (done 2.56/2.97)  w12 3/32 (done 2.72/2.94)  
+thrustnear rapier: base 15/32 (done 2.06/2.59)  w12 16/32 (done 1.91/2.5)  
+thrustnear zweihander: base 0/32 (done 2.31/3)  w12 3/32 (done 2.34/2.91)  
+cutnear longsword: base 1/32 (done 2.13/2.97)  w12 1/32 (done 2.13/2.97)  
+cutnear rapier: base 7/32 (done 1.66/2.81)  w12 6/32 (done 1.84/2.81)  
+cutnear zweihander: base 16/32 (done 1.47/2.5)  w12 13/32 (done 1.72/2.63)  
+dig longsword: base 0/32 (done 2.63/3)  w12 0/32 (done 2.53/3)  
+backburst longsword: base 0/32 (done 1.72/3 · done 0 인 흔듦 2 / 32)  w12 0/32 (done 1.91/3 · done 0 인 흔듦 2 / 32)  
+speed_w12_back_longsword.txt: vMean 0.94 vTop 1.1 falls 0/8
+speed_w12_back_rapier.txt: vMean 0.99 vTop 1.36 falls 0/8
+speed_w12_back_zweihander.txt: vMean 0.95 vTop 1.1 falls 0/8
+speed_w12_walk_longsword.txt: vMean 1.21 vTop 1.49 falls 0/8
+speed_w12_walk_rapier.txt: vMean 1.29 vTop 1.66 falls 0/8
+speed_w12_walk_zweihander.txt: vMean 1.26 vTop 1.42 falls 0/8
+TABLE_DONE
+
+[exited with code 0]
