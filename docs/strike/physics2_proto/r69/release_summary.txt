@@ -1,0 +1,15 @@
+40 jobs.txt
+pre release=0.3: 40/128 vMean 1.13
+pre release=0.6: 16/128 vMean 1.07
+pre release=1.2: 5/128 vMean 0.39
+c14 release=0: 31/128 vMean 1.33
+c14 release=0.3: 22/128 vMean 1.35
+c14 release=0.6: 21/128 vMean 1.21
+c14 release=1.2: 2/128 vMean 0.38
+b release=0.3: 11/128 vMean 1.32
+b release=0.6: 7/128 vMean 1.18
+b release=1.2: 3/128 vMean 0.38
+(참고 release=0: pre 50/128 · b 15/128 · 본판 10/128)
+DONE
+
+[exited with code 0]
