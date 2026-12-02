@@ -1,0 +1,466 @@
+diff --git a/src/combat.js b/src/combat.js
+index 0a42f657..bec9e3e2 100644
+--- a/src/combat.js
++++ b/src/combat.js
+@@ -39,7 +39,7 @@ import { fingerCutK } from './finger_cut.js'; // 손가락 긋기 판정 배율
+ import { strokeTechOf } from './unique_assist.js'; // 강화동작 이점 (10/21): 맞는 순간 지금 기술 이름
+ import { bwTouch } from './burst_whiff.js'; // 뒤 박차기 헛침 경직 (11/19 — 닿음 셈: 칼이 몸에 닿으면 헛침이 깨짐 · 칼끼리는 재기만)
+ import { perkOff, uniqueOff } from './skill_kit.js'; // 플레이어 스킬트리 몫 (10/21 — 흘려 받기 J3 · 강화동작 이점 = 심화 칸 G6 · I8 · C4 · 11/16 내려 찌르기 틈 파고들기 = 내려 찌르기 칸 I7 [사장님 11/16 결정 '다 너의 권고대로 하마'])
+-import { itThrust, itOnStrike } from './italian_outbox.js'; // 이탈리아 아웃복싱 (11/14 — 사람 이탈리아 찌르기 판정 배율 · 맞박자 찌르기 · 칼 우위 — config IT_OUTBOX)
++import { itThrust, itOnStrike } from './italian_outbox.js'; // 이탈리아 아웃복싱 (11/14 — 비껴서며 찌르기 판정 배율 · 맞박자 찌르기 · 칼 우위 — config IT_OUTBOX)
+ import { aiWoundKeep } from './ai_block_cut.js';
+ import { ibBlockHit } from './ib_block_regen.js'; // 이베리아 막아 내면 기력 되찾음 (11/15 — 기다리는 공격의 칼날 상처면 못 막아 냄) // AI 막는 동안 피해 감소 (11/15 — 늘 켬)
+ import { huntHit } from './cn_hunt.js'; // 동방 맹호은림 사냥 겹 (11/14 — 출혈 이점이 붙는 맞음에서 · 쌓는 몸만)
+@@ -307,13 +307,13 @@ export class Combat {
+     // 결정타 (10/9 23:5x — 유파 비기, AI·플레이어 공통): 비기 베기 동안 공격자 secretHit(SECRET.hitMul)를 상처 에너지에 곱한다. 물리(속도·질량)는 그대로, 판정만. 1 이면 그대로
+     // (전 이어 그을수록 강해짐 stack — 10/21 · 11/19 지움: 칸 몫이 있는 몸엔 닿지 않던 AI 몫 · 사람 · AI 모두 B6 이어지는 흐름 ibFlowK)
+     //  손가락 긋기 판정 배율 (11/06 — finger_cut.js · SKILL.fingerCut.hit · 기본 1 = 끔): 사람 손가락 긋기 동안 · 그 끝 recoverDelay 안의 닿음만 같은 자리에 × hit · 물리는 그대로
+-    //  이탈리아 아웃복싱 (11/14 사장님 '찌르기 자체를 너프하자 … 걸어들어오는 상대를 카운터하면 +30%' — italian_outbox.js itThrust · config IT_OUTBOX): 사람 이탈리아 보통 찌르기 × thrustMul ·
+-    //   걸어 들어오는 상대를 받아 찌름 × (1 + stop). 비기 배율과 같은 자리(판정 에너지) · 물리 그대로 · 사람 이탈리아가 아니면 null(× 1 — AI 판 그대로)
++    //  이탈리아 아웃복싱 (11/14 사장님 '찌르기 자체를 너프하자 … 걸어들어오는 상대를 카운터하면 +30%' — italian_outbox.js itThrust · config IT_OUTBOX): 이탈리아 몸(사람 · AI) 비껴서며 찌르기 × inqMul ·
++    //   걸어 들어오는 상대를 받아 찌름 × (1 + stop). 비기 배율과 같은 자리(판정 에너지) · 물리 그대로 · 그 밖이면 null(× 1). 보통 찌르기 약화 배율(0.8)은 없앰 (사장님 12/01)
+     const itk = itThrust(att, pr.v.fighter);
+     const hk = (att.secretHit ?? 1) * fingerCutK(att, 'hit') * (itk ? itk.k : 1);
+     let energy = ephys * STRIKE.energyScale * hk;
+     // 약화 배율은 상처에만 (11/15 사장님 '찌르기가 상대 몸에 박혀서 안 뽑히기도 … 공격이 종종 무시될 때도' — 사장님 11/16 '묶음 P' · 기록 docs/strike/thrust_stuck_2026-11-15.md):
+-    //  1 보다 작은 판정 배율(이탈리아 보통 찌르기 IT_OUTBOX.thrustMul 0.8 · 리솔루토 SECRET.risolutoHitMul 0.5)은 상처(심각도 · 둔타 에너지)에만 걸고, 칼과 몸의 물리 —
++    //  1 보다 작은 판정 배율(이탈리아 비껴서며 찌르기 IT_OUTBOX.inqMul 0.5 · 리솔루토 SECRET.risolutoHitMul 0.5)은 상처(심각도 · 둔타 에너지)에만 걸고, 칼과 몸의 물리 —
+     //  가름(pass) · 판정 문턱(STRIKE.minEnergy) · 박힘(absorb) · 가르는 끌림(afterStep Eleft) — 는 배율 전 에너지(physK 를 되곱함)로. 1 보다 큰 배율(비기 1.3 · 맞박자 등)은 그대로
+     const physK = hk > 0 && hk < 1 ? 1 / hk : 1;
+     let assisted = null; // 찌르기 팔 유효 질량 · 베기 걸음 운동량 · 칼날 자리 무게를 실었으면 싣기 전 값 (멍으로 바뀌면 되돌린다)
+diff --git a/src/config.js b/src/config.js
+index a941fe95..1f4a4d90 100644
+--- a/src/config.js
++++ b/src/config.js
+@@ -1110,10 +1110,8 @@ export const SECRET = {
+   altibHitMul: 1, // 이베리아 알티바슈 포르트 (unique_assist.js altibHitMul — 사람 · AI · 전 비기 판 싱지르는 hit 'one' = 1) × 남은 기력 몫(SECRET.altib.staminaK)
+ };
+ 
+-// ── 이탈리아 아웃복싱(src/italian_outbox.js — 사람 · AI 같음): thrustMul · stop · edge · beat 는 따로 끔 · on 0 = 넷 모두 끔 [사장님 11/14]
++// ── 이탈리아 아웃복싱(src/italian_outbox.js — 사람 · AI 같음) [사장님 11/14] · 보통 찌르기 약화 배율(× 0.8)은 없앰 — 보통 찌르기는 × 1 (맞박자면 × 1.3) [사장님 12/01]
+ export const IT_OUTBOX = {
+-  // 1 찌르기 약하게: 보통 찌르기 판정 에너지 × (비기 리솔루토 · 비껴서며 찌르기 빼고) [사장님 11/14]
+-  thrustMul: 0.8,
+   // 2 맞박자 찌르기: 상대가 걸어 들어오는 중에 든 내 찌르기 × (1 + stop) · 칸 I12 · AI 는 늘 [사장님 11/14]
+   stop: 0.3,
+   // 3 칼 우위: I2 · I6 · I9 상처나 I8 헛누름 뒤 이 시간 동안 — 리솔루토 창은 칼 우위 동안만 [사장님 11/14]
+diff --git a/src/italian_outbox.js b/src/italian_outbox.js
+index 3ad6272a..fc12f53c 100644
+--- a/src/italian_outbox.js
++++ b/src/italian_outbox.js
+@@ -3,16 +3,16 @@
+ //   '찌르기' 자체를 너프하자. 지금보다 약하게 하고 대신 타이밍을 맞춰서 걸어들어오는 상대를 카운터하면 +30%. 제안 A와 B 좋아.' — 값 config IT_OUTBOX ·
+ //   설계안 docs/design/italian_point_control_2026-11-14.md · 기록 docs/strike/it_outbox_2026-11-14.md).
+ //  이탈리아 몸(무기 유파 italian) — 사람 · AI 같게 (사장님 11/14 'ai에도 적용').
+-//   AI 몫: 1 · 2 = AI 찌르기 기술(빼서 찌르기 패시브 = 칼끝 돌려 빼기 · 비껴서며 찌르기 = 특수) · 3 = AI 빼서 찌르기 · 비껴서며 찌르기가 상처를 내면 · 헛누름이 들면 칼 우위(AI 는 리솔루토가 없어 —
++//   AI 몫: 2 = AI 찌르기 기술(빼서 찌르기 패시브 = 칼끝 돌려 빼기 · 비껴서며 찌르기 = 특수) · 3 = AI 빼서 찌르기 · 비껴서며 찌르기가 상처를 내면 · 헛누름이 들면 칼 우위(AI 는 리솔루토가 없어 —
+ //   SECRET.aiOpenSchools — 칼 우위는 빛 · 재기만)만)
+-//   1 찌르기 약하게 — itThrust: 보통 찌르기(탭 찌르기 · 내려 찌르기 · 칼끝 돌려 빼기 · 그어 찌르기 · 막아찌르기)의 판정 에너지 × thrustMul.
+-//      자리 = combat.js analyze 의 hk(비기 배율 secretHit — SECRET.risolutoHitMul 과 같은 자리 · 칼날 상처 · 둔타 모두 그 에너지에서 · 물리 빠르기 · 질량은 그대로).
+-//      비기(리솔루토)는 빼고 · 특수 공격(비껴서며 찌르기)도 빼고(제 칼끝 빠르기 몫 specialShare 가 따로).
++//   1 찌르기 약하게(보통 찌르기 판정 에너지 × 0.8)는 없앰 (사장님 12/01 결정 · 12/02 이것만 먼저) — 보통 찌르기(탭 찌르기 · 내려 찌르기 · 칼끝 돌려 빼기 · 그어 찌르기 · 막아찌르기)는 판정 배율 없음(× 1).
++//      남은 판정 배율(itThrust)의 자리 = combat.js analyze 의 hk(비기 배율 secretHit — SECRET.risolutoHitMul 과 같은 자리 · 칼날 상처 · 둔타 모두 그 에너지에서 · 물리 빠르기 · 질량은 그대로).
++//      비껴서며 찌르기는 제 배율 inqMul · 비기(리솔루토)는 itThrust 밖(제 배율 SECRET.risolutoHitMul).
+ //   2 맞박자 찌르기 — 같은 자리에 × (1 + stop): 찌르기가 드는 순간 상대가 내 쪽으로 걸어 들어오는 중(foeWalkingIn)이면. 몫 열쇠 itTempo(새 패시브 칸 대기 — 지금은 I1).
+-//      보통 찌르기 = thrustMul × (1 + stop) (0.8 × 1.3 = 1.04) · 비껴서며 찌르기 = 1 × (1 + stop) (stopSpecial) · 비기 = 받지 않음.
++//      보통 찌르기 = 1 × (1 + stop) (= 1.3) · 비껴서며 찌르기 = inqMul × (1 + stop) (0.5 × 1.3 = 0.65) · 비기 = 받지 않음.
+ //      원전: 카포 페로 『Gran Simulacro』(1610) 쓰임 10 「Del ferire di contratempo」(원판 30쪽) — 상대가 칼을 얻으러 오른발을 옮기는 바로 그 박자에 찌른다.
+ //   3 칼 우위 (설계안 A) — itOnStrike · itEdgeGrant: I2 · I6 · I9 가 상처를 내면 · I8 헛누름이 들면 edge 초. 리솔루토 창은 칼 우위 동안만(itEdgeOk — secret.js risoTick).
+-//  재기(판정엔 안 씀): 몸의 itOut { edge 켜진 수 · by 갈래 · stopHits 맞박자 맞음 · thrustHits 약해진 찌르기 맞음 · risoWait 칼 우위 없어 리솔루토 셈이 기다린 시간 }
++//  재기(판정엔 안 씀): 몸의 itOut { edge 켜진 수 · by 갈래 · stopHits 맞박자 맞음 · risoWait 칼 우위 없어 리솔루토 셈이 기다린 시간 }
+ // ─────────────────────────────────────────────────────────────
+ import * as THREE from 'three';
+ import { IT_OUTBOX as IO, GAIT } from './config.js';
+@@ -27,7 +27,7 @@ export function itBody(f) {
+ 
+ /** 재기 칸 (사람 몸 — 판마다 새 몸) */
+ export function itStats(f) {
+-  return (f.itOut ??= { edge: 0, by: {}, stopHits: 0, thrustHits: 0, risoWait: 0 });
++  return (f.itOut ??= { edge: 0, by: {}, stopHits: 0, risoWait: 0 });
+ }
+ 
+ /**
+@@ -42,7 +42,7 @@ export function itThrustKind(f) {
+     if (!c || c.secretRun || f.stamina?.inSecret) return c?.secretRun ? 'secret' : null;
+     if (f.iai?.tech === 'inquartata') return 'special'; // 11/15 AI 비껴서며 찌르기 = 사람과 같은 운동학 칼 (UNIQUE_ASSIST.inqAi — ai.js inqGo · 끄는 동안 · 공격 꼴이 바뀌어도)
+     // 11/15 고침: 공격 · 찌르기 기술 줄을 탭 줄보다 먼저 — AI 레이피어 찌르기는 탭 길(ai.js startStrike → skill.thrust)이라 전엔 비껴서며 찌르기 · 빼서 찌르기도 'ai' 로 읽힘
+-    //  (상처를 내도 칼 우위가 안 켜지고 비껴서며 찌르기에 × thrustMul — 11/14 결정 '사람 · AI 같게'와 어긋남 · 기록 docs/strike/it_ai_i9_2026-11-15.md §4)
++    //  (상처를 내도 칼 우위가 안 켜지고 비껴서며 찌르기에 보통 찌르기 배율이 걸림 — 11/14 결정 '사람 · AI 같게'와 어긋남 · 기록 docs/strike/it_ai_i9_2026-11-15.md §4)
+     if (c.mode === 'attack' && (c.phase === 'strike' || c.phase === 'follow') && c.tech?.kind === 'thrust') return c.tech.name === 'inquartata' ? 'special' : c.passiveAtk === 'cavazione' ? 'cav' : 'ai'; // 빼서 찌르기 패시브(AI 칼끝 돌려 빼기 — 칼이 맞물린 뒤)
+     if (sk?.tap) return 'ai'; // 기술 밖 탭 (쓰러진 상대 찍기 등)
+     return null;
+@@ -78,14 +78,14 @@ export function foeWalkingIn(me, foe) {
+ }
+ 
+ /**
+- * 판정 배율 (combat.js analyze 의 hk — 비기 배율 secretHit 과 같은 자리 · 예측 길에서도 부름 · 읽기만): 견줌 대상이 아니거나 배율 1 이면 null(전 판 그대로).
+- *  → { k, kind, stop } — k = (보통 찌르기면 thrustMul) × (맞박자면 1 + stop)
++ * 판정 배율 (combat.js analyze 의 hk — 비기 배율 secretHit 과 같은 자리 · 예측 길에서도 부름 · 읽기만): 견줌 대상이 아니거나 배율 1 이면 null(× 1).
++ *  → { k, kind, stop } — k = (비껴서며 찌르기면 inqMul · 보통 찌르기는 1) × (맞박자면 1 + stop). 보통 찌르기는 맞박자일 때만 객체(k 1.3), 아니면 null
+  */
+ export function itThrust(att, vic) {
+   if (!itBody(att)) return null;
+   const kind = itThrustKind(att);
+   if (!kind || kind === 'secret') return null;
+-  let k = kind === 'special' ? IO.inqMul ?? 1 : IO.thrustMul; // 비껴서며 찌르기 배율 (11/15 시제품 — IT_OUTBOX.inqMul · 기본 1 = 그대로 · 사람 · AI 같게)
++  let k = kind === 'special' ? IO.inqMul ?? 1 : 1; // 비껴서며 찌르기 배율 (IT_OUTBOX.inqMul · 사람 · AI 같게) · 보통 찌르기는 배율 없음
+   const stop = IO.stop > 0 && !kitOff(att, 'itTempo') && vic === att.foe && foeWalkingIn(att, vic);
+   if (stop) k *= 1 + IO.stop;
+   return k === 1 && !stop ? null : { k, kind, stop };
+@@ -114,14 +114,13 @@ export function itEdgeGrant(f, why) {
+ 
+ /**
+  * 맞음이 상처로 들어감 (combat.js strike — applyWound 뒤 · 사람 이탈리아만 · AI 판은 곧장 돌아감): 재기 · 칼 우위(I2 · I6 · I9 가 상처를 냄).
+- *  r.itThrust = analyze 가 붙인 배율 (없으면 지금 갈래를 다시 읽음)
++ *  r.itThrust = analyze 가 붙인 배율 (없으면 — 맞박자 아닌 보통 찌르기 등 — 지금 갈래를 다시 읽음)
+  */
+ export function itOnStrike(att, vic, r) {
+   if (!itBody(att) || vic !== att.foe) return;
+   const S = itStats(att);
+   if (!(r.severity > 0)) return;
+   if (r.itThrust?.stop) S.stopHits++;
+-  if (r.itThrust && r.itThrust.kind !== 'special') S.thrustHits++;
+   const kind = r.itThrust?.kind ?? itThrustKind(att);
+   if (kind === 'cav' || kind === 'opp' || kind === 'special') itEdgeGrant(att, kind);
+ }
+diff --git a/tools/sim/it_outbox.mjs b/tools/sim/it_outbox.mjs
+index 2e80f1c1..8c55fdbf 100644
+--- a/tools/sim/it_outbox.mjs
++++ b/tools/sim/it_outbox.mjs
+@@ -1,7 +1,8 @@
+ // ─────────────────────────────────────────────────────────────
+ //  it_outbox.mjs — 이탈리아 아웃복싱 재기 (사장님 11/14 — config IT_OUTBOX · src/italian_outbox.js · 기록 docs/strike/it_outbox_2026-11-14.md)
+ //   유파 밸런스 손가락 봇(school_balance.mjs fightOne — 사람 이탈리아 몸을 실제 입력 길로)으로 판 묶음(preset)마다 칸 × 씨앗을 돌린다. 게임 값은 이 프로세스 안에서만 바꾼다.
+-//   판(preset): main_old = 지금 main · 전 봇 / main = 지금 main · 아웃복싱 봇(SB_IT_BOT=outbox) / m07 · m08 · m09 = 1 만 / stop = 2 만 / edge2 · edge3 = 3 만 / beat = 4 만 / all · all3 · all07 · all09 = 넷 모두
++//   판(preset): main_old = 지금 main · 전 봇 / main = 지금 main · 아웃복싱 봇(SB_IT_BOT=outbox) / stop = 2 만 / edge2 · edge3 = 3 만 / beat = 4 만 / all · all3 = 모두
++//    (m07 · m08 · m09 · all07 · all09 = 찌르기 약화 배율 갈래는 지움 — 그 배율(IT_OUTBOX 의 0.8 칸)이 12/01 사장님 결정으로 본판에서 없어져 덮어써도 판이 안 바뀜 · 남은 판은 모두 보통 찌르기 × 1 · '약한 찌르기 맞음' 열은 옛 기록을 다시 모을 때만 값이 있음)
+ //   판마다 적음: 이김 · 짐 · 준 · 받은 심각도 · 리솔루토(비기) 낸 수 · 준 몫 · 칼 우위 켜진 수(갈래) · 비껴서며 찌르기 낸 수 · 맞음 · 박자 찌르기 길 · 맞박자(카운터) 맞음 ·
+ //    비껴서며 찌르기 탭 진단(diag — 봇이 옆 탭을 냈는데 안 나간 까닭: 식힘 · 위협 없음 · 스틱 · 같은 위협 · 몸 바쁨 · 상대 · 지침)
+ //  node tools/sim/it_outbox.mjs run --preset=all --cells=italian:rapier:longsword,... [--seeds=1-24] [--json=파일]
+@@ -16,34 +17,29 @@ export const CELLS = ['italian:rapier:longsword', 'italian:rapier:rapier', 'ital
+ export const PRESETS = {
+   main_old: { bot: '', io: { on: 0 } },
+   main: { bot: 'outbox', io: { on: 0 } },
+-  m07: { bot: 'outbox', io: { on: 1, thrustMul: 0.7, stop: 0, edge: 0, beat: 0 } },
+-  m08: { bot: 'outbox', io: { on: 1, thrustMul: 0.8, stop: 0, edge: 0, beat: 0 } },
+-  m09: { bot: 'outbox', io: { on: 1, thrustMul: 0.9, stop: 0, edge: 0, beat: 0 } },
+-  stop: { bot: 'outbox', io: { on: 1, thrustMul: 1, stop: 0.3, edge: 0, beat: 0 } },
+-  edge2: { bot: 'outbox', io: { on: 1, thrustMul: 1, stop: 0, edge: 2.0, beat: 0 } },
+-  edge3: { bot: 'outbox', io: { on: 1, thrustMul: 1, stop: 0, edge: 3.0, beat: 0 } },
+-  beat: { bot: 'outbox', io: { on: 1, thrustMul: 1, stop: 0, edge: 0, beat: 0.4 } },
+-  all: { bot: 'outbox', io: { on: 1, thrustMul: 0.8, stop: 0.3, edge: 2.0, beat: 0.4 } },
+-  all3: { bot: 'outbox', io: { on: 1, thrustMul: 0.8, stop: 0.3, edge: 3.0, beat: 0.4 } },
+-  all07: { bot: 'outbox', io: { on: 1, thrustMul: 0.7, stop: 0.3, edge: 2.0, beat: 0.4 } },
+-  all09: { bot: 'outbox', io: { on: 1, thrustMul: 0.9, stop: 0.3, edge: 2.0, beat: 0.4 } },
++  stop: { bot: 'outbox', io: { on: 1, stop: 0.3, edge: 0, beat: 0 } },
++  edge2: { bot: 'outbox', io: { on: 1, stop: 0, edge: 2.0, beat: 0 } },
++  edge3: { bot: 'outbox', io: { on: 1, stop: 0, edge: 3.0, beat: 0 } },
++  beat: { bot: 'outbox', io: { on: 1, stop: 0, edge: 0, beat: 0.4 } },
++  all: { bot: 'outbox', io: { on: 1, stop: 0.3, edge: 2.0, beat: 0.4 } },
++  all3: { bot: 'outbox', io: { on: 1, stop: 0.3, edge: 3.0, beat: 0.4 } },
+   // 11/14 사장님 '이탈리아 찌르기 0.8로 해. 우위 2초 권고대로. ai에도 적용.' — fin = 본판 값(사람 · AI 같게) · hum = 사람만(11/14 첫 판 · ai 0)
+-  fin: { bot: 'outbox', io: { on: 1, thrustMul: 0.8, stop: 0.3, edge: 2.0, beat: 0.4, ai: 1 } },
+-  hum: { bot: 'outbox', io: { on: 1, thrustMul: 0.8, stop: 0.3, edge: 2.0, beat: 0.4, ai: 0 } },
++  fin: { bot: 'outbox', io: { on: 1, stop: 0.3, edge: 2.0, beat: 0.4, ai: 1 } },
++  hum: { bot: 'outbox', io: { on: 1, stop: 0.3, edge: 2.0, beat: 0.4, ai: 0 } },
+   // 11/14 사장님 '기본찌르기는 0.6 위에서 내려찌르기는 0.9' — 판금 상대(하인리히 차림 · SB_FOE_LOOK=plate): finP = 새 틈(레이피어 0.6 · 내려 찌르기 0.9) · finPold = 옛 틈(0.3 · 0.6)
+-  finP: { bot: 'outbox', io: { on: 1, thrustMul: 0.8, stop: 0.3, edge: 2.0, beat: 0.4, ai: 1 }, plate: 1, gap: { rapier: 0.6, estoc: 0.6, imbro: 0.9 } },
+-  finPold: { bot: 'outbox', io: { on: 1, thrustMul: 0.8, stop: 0.3, edge: 2.0, beat: 0.4, ai: 1 }, plate: 1, gap: { rapier: 0.3, estoc: 0.5, imbro: 0.6 } },
++  finP: { bot: 'outbox', io: { on: 1, stop: 0.3, edge: 2.0, beat: 0.4, ai: 1 }, plate: 1, gap: { rapier: 0.6, estoc: 0.6, imbro: 0.9 } },
++  finPold: { bot: 'outbox', io: { on: 1, stop: 0.3, edge: 2.0, beat: 0.4, ai: 1 }, plate: 1, gap: { rapier: 0.3, estoc: 0.5, imbro: 0.6 } },
+   // 11/14 사장님 '리솔루토도 쓰게해' — AI 이탈리아 숙련 5(비기 문 AI_PROFICIENCY.secretAt): R = 리솔루토 열림(본판 aiOpenSchools 'italian') · R0 = 닫힘(이탈리아를 뺌 — 견줌)
+   //  ai 칸(aiFight)은 prof = AI 이탈리아 숙련 · run 칸(손가락 봇)은 foeProf = 상대 AI 숙련(SB_FOE_PROF — 레이피어 거울)
+-  aiR: { bot: 'outbox', io: { on: 1, thrustMul: 0.8, stop: 0.3, edge: 2.0, beat: 0.4, ai: 1 }, prof: 5, foeProf: 5, open: 1 },
+-  aiR0: { bot: 'outbox', io: { on: 1, thrustMul: 0.8, stop: 0.3, edge: 2.0, beat: 0.4, ai: 1 }, prof: 5, foeProf: 5, open: 0 },
++  aiR: { bot: 'outbox', io: { on: 1, stop: 0.3, edge: 2.0, beat: 0.4, ai: 1 }, prof: 5, foeProf: 5, open: 1 },
++  aiR0: { bot: 'outbox', io: { on: 1, stop: 0.3, edge: 2.0, beat: 0.4, ai: 1 }, prof: 5, foeProf: 5, open: 0 },
+   // 11/15 사장님 'ai도 되돌려' · '그냥 l9를 더 선호하게 하면 되잖아' (기록 docs/strike/it_ai_i9_2026-11-15.md — ai 칸만): AI 이탈리아 숙련 5 ·
+   //  i9b1 = 개발 가지 머리 판(AI 박자 찌르기 켬 · 기울기 없음) · i9b0 = 박자 끔만 · i9inq = 박자 끔 + 비껴서며 찌르기 기울기(본판 값 AI_PLAN.it.inq)
+-  i9b1: { bot: 'outbox', io: { on: 1, thrustMul: 0.8, stop: 0.3, edge: 2.0, beat: 0.4, ai: 1, beatAi: 1 }, prof: 5, inq: 0 },
+-  i9b0: { bot: 'outbox', io: { on: 1, thrustMul: 0.8, stop: 0.3, edge: 2.0, beat: 0.4, ai: 1, beatAi: 0 }, prof: 5, inq: 0 },
+-  i9inq: { bot: 'outbox', io: { on: 1, thrustMul: 0.8, stop: 0.3, edge: 2.0, beat: 0.4, ai: 1, beatAi: 0 }, prof: 5 },
++  i9b1: { bot: 'outbox', io: { on: 1, stop: 0.3, edge: 2.0, beat: 0.4, ai: 1, beatAi: 1 }, prof: 5, inq: 0 },
++  i9b0: { bot: 'outbox', io: { on: 1, stop: 0.3, edge: 2.0, beat: 0.4, ai: 1, beatAi: 0 }, prof: 5, inq: 0 },
++  i9inq: { bot: 'outbox', io: { on: 1, stop: 0.3, edge: 2.0, beat: 0.4, ai: 1, beatAi: 0 }, prof: 5 },
+   // 11/15 둘째 (감독 — AI 비껴서며 찌르기 = 사람과 같은 운동학 칼 · UNIQUE_ASSIST.inqAi): i9old = 옛 칼(옆걸음 뒤 탭 찌르기 — 개발 가지 머리 판) · i9inq 는 본판 값(운동학 칼)
+-  i9old: { bot: 'outbox', io: { on: 1, thrustMul: 0.8, stop: 0.3, edge: 2.0, beat: 0.4, ai: 1, beatAi: 0 }, prof: 5, inqAi: 0 },
++  i9old: { bot: 'outbox', io: { on: 1, stop: 0.3, edge: 2.0, beat: 0.4, ai: 1, beatAi: 0 }, prof: 5, inqAi: 0 },
+ };
+ const range = (s) => String(s).split(',').flatMap((p) => { const m = p.match(/^(\d+)-(\d+)$/); if (!m) return [+p]; const o = []; for (let i = +m[1]; i <= +m[2]; i++) o.push(i); return o; });
+ const r3 = (x) => (x == null || !Number.isFinite(x) ? null : +x.toFixed(3));
+diff --git a/tools/sim/it_outbox.test.mjs b/tools/sim/it_outbox.test.mjs
+index 86ab9a42..248f9602 100644
+--- a/tools/sim/it_outbox.test.mjs
++++ b/tools/sim/it_outbox.test.mjs
+@@ -1,6 +1,6 @@
+ // 이탈리아 아웃복싱 시험 (사장님 11/14 '이탈리아는 아웃복싱 스타일이야 … 찌르기 자체를 너프 … 걸어들어오는 상대를 카운터하면 +30%. 제안 A와 B 좋아.' —
+ //  config IT_OUTBOX · src/italian_outbox.js · 기록 docs/strike/it_outbox_2026-11-14.md):
+-//   1 찌르기 배율(판정 에너지 × thrustMul — 비기 배율과 같은 자리) · 2 맞박자 찌르기 +30 % 조건(걸어 들어옴 · 몫 열쇠 itTempo) · 3 칼 우위 켜짐 · 리솔루토는 칼 우위 밖에선 창이 안 열림 ·
++//   1 찌르기 약화 배율은 없앰(12/01 사장님 결정 — 보통 찌르기 × 1) · 남은 판정 배율의 자리(비기 배율과 같은 자리) · 2 맞박자 찌르기 +30 % 조건(걸어 들어옴 · 몫 열쇠 itTempo) · 3 칼 우위 켜짐 · 리솔루토는 칼 우위 밖에선 창이 안 열림 ·
+ //   4 박자 찌르기 조건(상대가 치기 시작한 0.4 s 안의 탭 — 스틱 옆 아니어도) · 스위치 끔이면 전 판 · 다른 유파 바이트 같음
+ //  node --test tools/sim/it_outbox.test.mjs
+ import test from 'node:test';
+@@ -36,8 +36,8 @@ function fake({ kind = 'tap', foeV = [0, 0, 0], walking = true, school = 'italia
+   return { me, foe };
+ }
+ 
+-test('기본값 (11/14 사장님 \'이탈리아 찌르기 0.8로 해. 우위 2초 권고대로. ai에도 적용. 콘트라템포 ok\'): 넷 모두 켬 · 찌르기 × 0.8 · 맞박자 +30 % · 칼 우위 2.0 s · 박자 0.4 s (실제 초 — 시간 사다리) · AI 에도 · 몫 열쇠 itTempo = 새 칸 I12 맞박자 찌르기', () => {
+-  assert.equal(IO.thrustMul, 0.8);
++test('기본값 (11/14 사장님 \'우위 2초 권고대로. ai에도 적용. 콘트라템포 ok\' · 12/01 사장님 결정 — 찌르기 약화 배율 0.8 없앰): 약화 배율 칸이 config 에 없음 · 맞박자 +30 % · 칼 우위 2.0 s (실제 초 — 시간 사다리) · 몫 열쇠 itTempo = 칸 I12 맞박자 찌르기', () => {
++  assert.equal('thrustMul' in IO, false, '찌르기 약화 배율 칸 없음 (보통 찌르기 × 1)');
+   assert.equal(IO.stop, 0.3);
+   assert.ok(Math.abs(IO.edge - realS(2.0)) < 1e-12);
+   assert.ok(KIT_KEYS.includes('itTempo'));
+@@ -45,8 +45,51 @@ test('기본값 (11/14 사장님 \'이탈리아 찌르기 0.8로 해. 우위 2
+   assert.equal(kitFromNodes('italian', new Set(['I1'])).itTempo, false, 'I1 임시 이음은 걷음 (새 칸 I12)');
+ });
+ 
++test('1 · 2 찌르기 판정 배율 (itThrust — 12/01 약화 배율 없앰): 보통 찌르기 = 배율 없음(null · × 1) · 걸어 들어오는 상대면 맞박자 × 1.3 · 비껴서며 찌르기 × 0.5 · 맞박자면 × 0.65 · 비기 · 베기 · 다른 유파 = null · 칸 I12 를 끈 사람은 맞박자 없음 · AI 는 늘', () => {
++  const IN = [-0.5, 0, 0]; // 상대(+x 1.8 m)가 내 쪽(−x)으로 0.5 m/s — 걸음 문턱 GAIT.walkMin 위
++  assert.ok(0.5 >= GAIT.walkMin);
++  const near = (x, y) => Math.abs(x - y) < 1e-12;
++  for (const kind of ['tap', 'imbro', 'cav', 'opp', 'stroke']) {
++    const st = fake({ kind });
++    assert.equal(itThrust(st.me, st.foe), null, `${kind} · 서 있는 상대 — 배율 없음`);
++    const w = fake({ kind, foeV: IN });
++    assert.equal(foeWalkingIn(w.me, w.foe), true);
++    const r = itThrust(w.me, w.foe);
++    assert.ok(r && near(r.k, 1.3) && r.stop === true && r.kind === itThrustKind(w.me), `${kind} · 맞박자 × 1.3 — ${JSON.stringify(r)}`);
++  }
++  const s0 = fake({ kind: 'special' });
++  assert.deepEqual(itThrust(s0.me, s0.foe), { k: 0.5, kind: 'special', stop: false }, '비껴서며 찌르기 × inqMul');
++  const s1 = fake({ kind: 'special', foeV: IN });
++  assert.ok(near(itThrust(s1.me, s1.foe).k, 0.65) && itThrust(s1.me, s1.foe).stop, '비껴서며 찌르기 맞박자 × 0.65');
++  for (const o of [{ kind: 'secret' }, { kind: 'cut' }, { kind: 'tap', school: 'german' }]) { const x = fake({ ...o, foeV: IN }); assert.equal(itThrust(x.me, x.foe), null, JSON.stringify(o)); }
++  // 걸어 들어옴 조건 (foeWalkingIn): 걷는 중이 아님 · 멀어짐 · 걸음 문턱 밑 · 넘어진 상대 · 본 상대가 아님 = 맞박자 없음
++  for (const o of [{ walking: false, foeV: IN }, { foeV: [0.5, 0, 0] }, { foeV: [-(GAIT.walkMin - 0.01), 0, 0] }]) { const x = fake(o); assert.equal(itThrust(x.me, x.foe), null, JSON.stringify(o)); }
++  const dn = fake({ foeV: IN });
++  dn.foe.state = 'down';
++  assert.equal(itThrust(dn.me, dn.foe), null, '넘어진 상대');
++  const ot = fake({ foeV: IN });
++  assert.equal(itThrust(ot.me, { ...ot.foe }), null, '본 상대(att.foe)가 아닌 몸');
++  withIO({ stop: 0 }, () => { const x = fake({ foeV: IN }); assert.equal(itThrust(x.me, x.foe), null, 'stop 0 = 맞박자 없음'); });
++  // 칸 I12 (몫 열쇠 itTempo): 연 사람은 받고 · 끈 사람은 × 1 그대로 · 칸이 없는 몸(AI)은 늘
++  const on = fake({ foeV: IN, kit: kitFromNodes('italian', new Set(['I1', 'I12'])) });
++  assert.ok(near(itThrust(on.me, on.foe).k, 1.3), '칸 I12 를 연 사람');
++  const no = fake({ foeV: IN, kit: kitFromNodes('italian', new Set(['I1'])) });
++  assert.equal(itThrust(no.me, no.foe), null, '칸 I12 를 끈 사람 — 보통 찌르기 × 1');
++  const noS = fake({ kind: 'special', foeV: IN, kit: kitFromNodes('italian', new Set(['I1'])) });
++  assert.deepEqual(itThrust(noS.me, noS.foe), { k: 0.5, kind: 'special', stop: false }, '칸 I12 를 끈 사람의 비껴서며 찌르기 — 0.5 그대로');
++  const aiOf = (ctl, foeV = [0, 0, 0]) => { const x = fake({ ai: true, kind: 'none', foeV }); x.me.aiCtl = { mode: 'attack', phase: 'strike', ...ctl }; return x; };
++  for (const [ctl, kind, k0] of [[{ tech: { kind: 'thrust', name: 'thrust' } }, 'ai', 1], [{ tech: { kind: 'thrust', name: 'thrust' }, passiveAtk: 'cavazione' }, 'cav', 1], [{ tech: { kind: 'thrust', name: 'inquartata' } }, 'special', 0.5]]) {
++    const st = aiOf(ctl);
++    assert.equal(itThrustKind(st.me), kind);
++    assert.equal(itThrust(st.me, st.foe)?.k ?? 1, k0, `AI ${kind} · 서 있는 상대`);
++    const w = aiOf(ctl, IN);
++    const r = itThrust(w.me, w.foe);
++    assert.ok(r && near(r.k, k0 * 1.3) && r.stop === true, `AI ${kind} · 맞박자 — 칸 없이 늘 · ${JSON.stringify(r)}`);
++  }
++});
++
+ 
+-test('1 찌르기 배율 = 판정 에너지 자리 (combat.js analyze hk — 같은 칼 · 같은 맞음에서 에너지 × 0.8 · 물리 빠르기 그대로)', () => {
++test('판정 자리 (combat.js analyze hk — 같은 칼 · 같은 맞음): 보통 찌르기 = 배율 칸 없음 · 맞박자 = 에너지 × 1.3 (physE 없음) · 비껴서며 찌르기 = 에너지 × 0.5 · physE = 배율 전 에너지 · 물리 빠르기 그대로', () => {
+   const G = newRound({ walls: true, seed: 3, weapon: 'rapier', weapon2: 'longsword' });
+   try {
+     for (let i = 0; i < 3; i++) G.step();
+@@ -64,13 +107,32 @@ test('1 찌르기 배율 = 판정 에너지 자리 (combat.js analyze hk — 같
+     const pr = { w: { fighter: P, part: 'blade' }, v: { fighter: A, part: 'chest', kind: 'chest' } }; // combat.js zoneOf 가 읽는 칸 (colliderInfo 와 같은 꼴)
+     const tip = s.p.clone().addScaledVector(ax, P.weaponCfg.hiltLength + P.weaponCfg.bladeLength);
+     const run = () => G.combat.analyze(pr, tip.clone(), s, c, true);
+-    const off = withIO({ thrustMul: 1 }, run); // 배율 1 = 판정 그대로 (견줌 바탕)
+-    const on = run();
+-    assert.ok(off && on && off.energy > 0);
+-    assert.ok(Math.abs(on.energy / off.energy - 0.8) < 1e-9, `에너지 비 ${on.energy / off.energy}`);
+-    assert.equal(on.speed, off.speed, '물리 빠르기 그대로');
+-    assert.equal(on.itThrust?.k, 0.8);
+-    assert.equal(off.itThrust, undefined, '끔이면 결과 칸도 전과 같음');
++    const plain = run(); // 서 있는 상대 · 탭 찌르기 — 배율 없음(약화 배율 0.8 은 없앰)
++    assert.ok(plain && plain.energy > 0);
++    assert.equal(plain.itThrust, undefined, '보통 찌르기 — 결과에 배율 칸 없음');
++    assert.equal(plain.physE, undefined, '약화 배율이 없으면 physE 없음');
++    // 맞박자: 상대가 걷는 중 · 골반이 내 쪽으로 0.5 m/s (가슴 빠르기는 그대로 — 맞는 빠르기 같음)
++    const walk0 = A.gait.walking;
++    const pv = A.cache.parts.pelvis.v;
++    const pv0 = pv.clone();
++    const to = P.cache.parts.pelvis.p.clone().sub(A.cache.parts.pelvis.p).setY(0).normalize();
++    A.gait.walking = true;
++    pv.copy(to).multiplyScalar(0.5);
++    assert.equal(foeWalkingIn(P, A), true);
++    const tempo = run();
++    A.gait.walking = walk0;
++    pv.copy(pv0);
++    assert.ok(Math.abs(tempo.energy / plain.energy - 1.3) < 1e-9, `맞박자 에너지 비 ${tempo.energy / plain.energy}`);
++    assert.ok(Math.abs(tempo.itThrust.k - 1.3) < 1e-12 && tempo.itThrust.stop === true && tempo.itThrust.kind === 'tap');
++    assert.equal(tempo.physE, undefined, '1 보다 큰 배율은 물리도 그대로 (되돌림 없음)');
++    assert.equal(tempo.speed, plain.speed, '물리 빠르기 그대로');
++    // 비껴서며 찌르기(× inqMul 0.5): 상처 에너지만 반 · 물리는 배율 전 에너지(physE)
++    P.skill.tap = { uniqTech: 'inquartata' };
++    const inq = run();
++    assert.ok(Math.abs(inq.energy / plain.energy - 0.5) < 1e-9, `비껴서며 찌르기 에너지 비 ${inq.energy / plain.energy}`);
++    assert.deepEqual(inq.itThrust, { k: 0.5, kind: 'special', stop: false });
++    assert.ok(Math.abs(inq.physE - plain.energy) < 1e-9 * plain.energy, `physE ${inq.physE} = 배율 전 에너지 ${plain.energy}`);
++    assert.equal(inq.speed, plain.speed, '물리 빠르기 그대로');
+   } finally {
+     G.world.free();
+   }
+@@ -91,7 +153,13 @@ test('3 칼 우위: I2 · I6 · I9 가 상처를 내면 · I8 헛누름이 들
+   const t = fake({ kind: 'tap' });
+   itOnStrike(t.me, t.foe, { severity: 0.5, itThrust: itThrust(t.me, t.foe) });
+   assert.equal(itEdgeOn(t.me), false, '탭 찌르기는 안 켬');
+-  assert.equal(t.me.itOut.thrustHits, 1);
++  assert.equal(itThrust(t.me, t.foe), null, '탭 찌르기 — 배율 없음 (갈래는 맞는 순간 다시 읽음)');
++  assert.equal('thrustHits' in t.me.itOut, false, '약해진 찌르기 셈 칸은 없앰');
++  assert.equal(t.me.itOut.stopHits, 0);
++  const w = fake({ kind: 'tap', foeV: [-0.5, 0, 0] });
++  itOnStrike(w.me, w.foe, { severity: 0.5, itThrust: itThrust(w.me, w.foe) });
++  assert.equal(w.me.itOut.stopHits, 1, '맞박자 맞음 셈');
++  assert.equal(itEdgeOn(w.me), false, '맞박자 탭 찌르기도 칼 우위는 안 켬');
+   const n = fake({ kind: 'cav' });
+   itOnStrike(n.me, n.foe, { severity: 0 });
+   assert.equal(itEdgeOn(n.me), false, '상처 없음');
+diff --git a/tools/sim/it_tone.test.mjs b/tools/sim/it_tone.test.mjs
+index 6249a6aa..3aec16fa 100644
+--- a/tools/sim/it_tone.test.mjs
++++ b/tools/sim/it_tone.test.mjs
+@@ -53,7 +53,7 @@ test('AI 찌르기 몸 싣기: 사람과 같은 칸 값 (당김 · 몸 싣기)',
+   }
+ });
+ 
+-test('비껴서며 찌르기 배율 IT_OUTBOX.inqMul (기본 0.5 — 사장님 11/16 결정 · 1 = 전 판): 사람 · AI 같게 판정 배율 — 0.5 · 0.8 · 맞박자와 곱 · 다른 찌르기는 thrustMul 그대로', async () => {
++test('비껴서며 찌르기 배율 IT_OUTBOX.inqMul (기본 0.5 — 사장님 11/16 결정 · 1 = 전 판): 사람 · AI 같게 판정 배율 — 0.5 · 0.8 · 맞박자와 곱(0.5 × 1.3 = 0.65) · 다른 찌르기는 이 배율을 안 받음(× 1 — 약화 배율 0.8 은 12/01 없앰)', async () => {
+   const { itThrust } = await import('../../src/italian_outbox.js');
+   const IO = CONFIG.IT_OUTBOX;
+   assert.equal(IO.inqMul, 0.5);
+@@ -73,6 +73,13 @@ test('비껴서며 찌르기 배율 IT_OUTBOX.inqMul (기본 0.5 — 사장님 1
+     foe.gait.walking = true;
+     foe.cache.parts.pelvis.v = V(-0.5, 0, 0);
+     assert.ok(Math.abs(with_(IO, 'inqMul', 0.5, () => itThrust(me, foe).k) - 0.5 * (1 + IO.stop)) < 1e-12, '맞박자와 곱');
++    assert.ok(Math.abs(itThrust(me, foe).k - 0.65) < 1e-12, `${ai ? 'AI' : '사람'} 맞박자 × 0.65`);
++    // 다른 찌르기(보통 찌르기)는 inqMul 을 안 받음: 서 있는 상대면 배율 없음(null) · 걸어 들어오면 맞박자 1.3 만
++    if (ai) me.aiCtl.tech.name = 'thrust';
++    else (me.iai = null), (me.skill.tap = {});
++    assert.ok(Math.abs(with_(IO, 'inqMul', 0.8, () => itThrust(me, foe).k) - 1.3) < 1e-12, `${ai ? 'AI' : '사람'} 보통 찌르기 맞박자 × 1.3`);
++    foe.gait.walking = false;
++    assert.equal(with_(IO, 'inqMul', 0.8, () => itThrust(me, foe)), null, `${ai ? 'AI' : '사람'} 보통 찌르기 × 1`);
+   }
+ });
+ 
+diff --git a/tools/sim/known_failing.tsv b/tools/sim/known_failing.tsv
+index 002a9391..b2f8d4d6 100644
+--- a/tools/sim/known_failing.tsv
++++ b/tools/sim/known_failing.tsv
+@@ -5,7 +5,6 @@ tools/sim/ai_run.test.mjs	되살릴 과녁	② 셋 이상 판 AI 는 사람과 
+ tools/sim/burst_whiff.test.mjs	사장님 결정 기다림	① 칼이 나가는 동안 뒤 박차기 + 몸에 안 닿고 끝남 → 그 칼이 끝난 때부터 BURST_WHIFF.stiff 동안 굳음 ([사장님 11/19 승인] 시간 사다리 1.2 · 그 가운데 앞 0.6 끌려감)
+ tools/sim/burst_whiff.test.mjs	되살릴 과녁	② 몸에 닿음(판정 문턱 밑 · 운동학 칼) · 그 몸이 센 맞힘 → 안 굳음 · 칼끼리 · 코등이 닿음(막기로 받아낸 칼)은 헛침 그대로 (11/19 몸에 안 닿으면 헛친 것)
+ tools/sim/burst_whiff.test.mjs	되살릴 과녁	⑧ 걸음 장치: 사람 독일 몸이 서 있다가(두 발 땅) 뒤로 밀면 뗀 뒤 박찬 걸음이 그 칼에 표시 · 옆 박찬 걸음은 표시 안 함
+-tools/sim/cavazione_tap.test.mjs	다시 못박음	① 내려 찌르기 닿게 (씨앗 1 · 서 있는 상대): 찌른 상처가 남
+ tools/sim/close_latch.test.mjs	되살릴 과녁	② 탈진으로 풀린 누르기는 스틱을 한 번 놓아야 다시 (bargeEnd exhausted — 걸쇠처럼)
+ tools/sim/de_dirty.test.mjs	되살릴 과녁	거리 제한 없음: 칼 거리(measure.contact) 근처에서 시작해도 서지 않음(잡기 없음 · 그 안으로 더 들어감) — 옛 간격 잡기(시뮬 몸)는 칼 거리에서 섬
+ tools/sim/de_dirty.test.mjs	되살릴 과녁	실제 몸 — 1.0 m 안에서 밀면 밀치기가 남(옛 판 reach 0.77 은 아직 안 남) · 누르기에 들면 묶임 1.2 s: 스틱을 놓아도 안 끝남 → 묶임이 풀리면 끝 · 쿨타임 2.0 s 안 새 밀치기는 묶임 없음
+@@ -36,5 +35,4 @@ tools/sim/run.test.mjs	사장님 결정 기다림	빠르기 (11/20 사장님 '
+ tools/sim/run.test.mjs	되살릴 과녁	판 안: 뒤 끝으로 밀면 뛰지 않고 상대를 본 채 뒷걸음 · 옆 끝으로 뛰면 걷는 끝보다 빠르고 · 놓으면 서고 나서 상대 쪽으로 돌아옴 · 넘어지지 않음
+ tools/sim/schielhau_strike.test.mjs	다시 못박음	제비 베기 견줌 판 (10/25 20:3x — 재기 도구만): 정수리 내려베기 → 곧장 위로 한 벌이 제비 베기로 강화됨 · ghostDown 이면 아래 칼 맞음 없음 · 게임 값 그대로
+ tools/sim/secret_sfx.test.mjs	되살릴 과녁	AI 모르트슐라크 (독일 숙련도 5 · mordTick → mordGo): 누르기 · 창 동안 0 · 낸 순간 한 번 · g2
+-tools/sim/thrust_stuck.test.mjs	가름 전	약화 배율(0.8) 찌르기는 physE = 판정 에너지 ÷ 0.8 · 박힘은 physE 로 셈
+ tools/sim/wrist_audit.test.mjs	되살릴 과녁	10/24 17:2x 뒤 탭 찌르기 (롱소드 황소 → 칼 내린 상대 · 1.5 ~ 2.3 m): 기본 찌름 판정 수 ≥ 전 판(돌림 · 교정 끔) · 머묾 손목 범위 안 — JOINTS.swivelThrust 0(17:2x 판)은 찌름 0
+diff --git a/tools/sim/thrust_stuck.test.mjs b/tools/sim/thrust_stuck.test.mjs
+index 92e252ee..c41820e8 100644
+--- a/tools/sim/thrust_stuck.test.mjs
++++ b/tools/sim/thrust_stuck.test.mjs
+@@ -5,44 +5,30 @@
+ //  node --test tools/sim/thrust_stuck.test.mjs
+ import test from 'node:test';
+ import assert from 'node:assert/strict';
+-import { CONFIG, newRound, DT } from './harness_m.mjs';
++import { CONFIG, newRound, THREE } from './harness_m.mjs';
+ import { thrustDrive } from '../../src/skill.js';
+-import { allNodeIds, kitFromNodes } from '../../src/skill_tree_data.js';
+ 
+ const ST = CONFIG.STRIKE;
+ const TH = CONFIG.THRUST;
+ 
+-/** 사람 이탈리아 레이피어가 맞닿기 거리(1.72 m)에서 선 상대(칼 아래)를 탭 찌르기 한 번 — 1.2 s 동안 사람 칼 → 상대 몸 판정 · 가르는 칼 장부 */
+-function tapScene() {
+-  const hold = CONFIG.ARENA.startHold;
+-  CONFIG.ARENA.startHold = 0;
++/** 지어낸 맞음 하나 (it_outbox.test.mjs '판정 자리'와 같은 꼴 — 판을 돌리지 않음): 사람 이탈리아 레이피어의 칼끝이 상대 가슴으로 칼 축 방향 v m/s · 가르는 길(passing)로 strike 한 번 */
++function forged(tap, v) {
++  const G = newRound({ walls: true, seed: 3, weapon: 'rapier', weapon2: 'longsword' });
+   try {
+-    const kit = kitFromNodes('italian', allNodeIds('italian'));
+-    const G = newRound({ weapon: 'rapier', weapon2: 'longsword', seed: 1, gap: 1.72, walls: false, kit, onFighter(f) { if (f.index === 0) f.humanInput = true; } });
+-    const P = G.player, E = G.enemy;
+-    G.ai.update = () => E.move.set(0, 0);
+-    for (let t = 0; t < 1.2 * CONFIG.TIME.k; t += DT) { P.move.set(0, 0); E.handOffset.set(0, -0.5); G.step(); }
+-    const C = G.combat;
+-    const hits = [];
+-    const st = C.strike.bind(C);
+-    C.strike = (pr, point, passing) => { const r = st(pr, point, passing); if (r && pr.w.fighter === P && pr.v.fighter === E) hits.push({ type: r.type, energy: r.energy, physE: r.physE, absorb: r.absorb, stuck: r.stuck, passing, itk: r.itThrust?.k ?? 1 }); return r; };
+-    P.skill.thrust();
+-    let spent = 0; // 다 쓴 박힘(끌림 · 붙잡는 시간 끝)이 장부에 남아 있던 스텝 수
+-    let held = 0;
+-    for (let i = 0; i < 1.2 * CONFIG.TIME.k / DT; i++) {
+-      P.move.set(0, 0);
+-      E.handOffset.set(0, -0.5);
+-      G.step();
+-      for (const c of C.cutting.values()) {
+-        if (c.pr.w.fighter !== P || !c.applied || !c.stuck) continue;
+-        if (c.stuckT > 0) held++;
+-        else if (!(c.Eleft > 0)) spent++;
+-      }
+-    }
+-    G.world.free();
+-    return { hits, spent, held };
++    for (let i = 0; i < 3; i++) G.step();
++    const P = G.player, A = G.enemy;
++    P.cacheState();
++    A.cacheState();
++    P.skill.tap = tap;
++    const s = P.cache.sword;
++    s.w.set(0, 0, 0);
++    const ax = new THREE.Vector3(0, 1, 0).applyQuaternion(s.q);
++    s.v.copy(ax).multiplyScalar(v);
++    const pr = { w: { fighter: P, part: 'blade' }, v: { fighter: A, part: 'chest', kind: 'chest' } };
++    const tip = s.p.clone().addScaledVector(ax, P.weaponCfg.hiltLength + P.weaponCfg.bladeLength);
++    return G.combat.strike(pr, tip, true);
+   } finally {
+-    CONFIG.ARENA.startHold = hold;
++    G.world.free();
+   }
+ }
+ 
+@@ -53,14 +39,26 @@ test('기본값: 다 쓴 박힘 풀기 켬(사장님 11/15 결정 \'3-1과 3-2
+ 
+ 
+ 
+-test('약화 배율(0.8) 찌르기는 physE = 판정 에너지 ÷ 0.8 · 박힘은 physE 로 셈', () => {
+-  const r = tapScene();
+-  const s = r.hits.filter((h) => h.itk < 1 && h.type === 'stab');
+-  assert.ok(s.length > 0);
+-  for (const h of s) {
+-    assert.ok(Math.abs(h.physE - h.energy / 0.8) < 1e-9, `physE ${h.physE} energy ${h.energy}`);
+-    if (h.passing) assert.equal(h.stuck, h.physE <= h.absorb, '박힘은 physE ≤ absorb');
++test('약화 배율(비껴서며 찌르기 0.5)은 상처에만: physE = 판정 에너지 ÷ 0.5 · 판정 문턱 · 박힘은 physE 로 셈 · 보통 찌르기는 배율 없음(physE 없음)', () => {
++  const K = CONFIG.IT_OUTBOX.inqMul;
++  assert.equal(K, 0.5);
++  // 보통 탭 찌르기: 배율 없음 (약화 배율 0.8 은 12/01 없앰) — physE 가 붙지 않고 박힘은 energy 로
++  for (const v of [6, 8]) {
++    const r = forged({}, v);
++    assert.ok(r && r.type === 'stab' && r.itThrust === undefined && r.physE === undefined, `보통 찌르기 ${v} m/s`);
++    assert.equal(r.stuck, r.energy <= r.absorb);
+   }
++  // 느린 맞음: 판정 에너지는 문턱 밑이지만 배율 전 에너지는 문턱 위 — 판정이 남(무시되지 않음)
++  const lo = forged({ uniqTech: 'inquartata' }, 4);
++  assert.ok(lo, '판정 문턱은 physE 로 — 무시되지 않음');
++  assert.ok(lo.energy < ST.minEnergy && lo.physE >= ST.minEnergy, `energy ${lo.energy} physE ${lo.physE}`);
++  // 빠른 맞음: 판정 에너지로는 박힐 값(≤ absorb)이지만 배율 전 에너지가 넘음 — 안 박힘
++  const hi = forged({ uniqTech: 'inquartata' }, 8);
++  assert.ok(hi && hi.type === 'stab' && hi.itThrust.k === K);
++  assert.ok(hi.energy <= hi.absorb && hi.physE > hi.absorb, `energy ${hi.energy} physE ${hi.physE} absorb ${hi.absorb}`);
++  assert.equal(hi.stuck, false, '박힘은 physE ≤ absorb');
++  for (const r of [lo, hi]) assert.ok(Math.abs(r.physE - r.energy / K) < 1e-9, `physE ${r.physE} energy ${r.energy}`);
++  assert.ok(Math.abs(hi.physE - forged({}, 8).energy) < 1e-9, 'physE = 같은 맞음의 배율 없는 에너지');
+ });
+ 
+ 
