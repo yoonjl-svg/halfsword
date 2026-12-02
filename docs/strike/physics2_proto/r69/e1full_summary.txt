@@ -1,0 +1,18 @@
+20 jobs.txt
+p4_rapier: 11/128 vMean 1.38
+p4_longsword: 1/256 vMean 1.19
+p4_zweihander: 8/256 vMean 0.90
+p4ai_rapier: 3/128 vMean 1.37
+p4slow_rapier: 26/128 vMean 1.42
+== reach_rapier
+{"weapon":"rapier","period":1.6,"ai":false,"runs":32,"falls":5,"taps":151,"tExtMed":0.517,"reachMed":1.794,"topMed":1.879,"extMed":0.96,"stepped":0.993,"liftMed":0.204,"reachStepped":1.787,"reachNoStep":2.268,"tExtStepped":0.513}
+== reach_zweihander
+{"weapon":"zweihander","period":1.6,"ai":false,"runs":32,"falls":2,"taps":152,"tExtMed":0.558,"reachMed":1.345,"topMed":1.392,"extMed":0.761,"stepped":1,"liftMed":0.25,"reachStepped":1.345,"reachNoStep":null,"tExtStepped":0.558}
+== reach_longsword
+{"weapon":"longsword","period":1.6,"ai":false,"runs":32,"falls":0,"taps":160,"tExtMed":0.554,"reachMed":1.429,"topMed":1.496,"extMed":0.707,"stepped":1,"liftMed":0.246,"reachStepped":1.429,"reachNoStep":null,"tExtStepped":0.554}
+== reach_longsword_base
+{"weapon":"longsword","period":1.6,"ai":false,"runs":32,"falls":0,"taps":160,"tExtMed":0.842,"reachMed":1.518,"topMed":1.585,"extMed":0.855,"stepped":0.994,"liftMed":0.533,"reachStepped":1.521,"reachNoStep":1.496,"tExtStepped":0.842}
+(본판 같은 흔듦: 레이피어 192-319 9/128 [64-191 은 10] · 긴칼 0/256 · 츠바이핸더 14/256 · AI 몸 12/128 · 느린 탭 1/128 · b_e1 레이피어 64-191 9/128)
+DONE
+
+[exited with code 0]
