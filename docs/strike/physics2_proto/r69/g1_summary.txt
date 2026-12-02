@@ -1,0 +1,21 @@
+fast rapier base: 22/128 done 5.5/5.5
+fast rapier c: 3/128 done 5.9/5.9
+fast rapier b13: 10/128 done 5.9/5.9
+fast longsword base: 0/128 done 6.0/6.0
+fast longsword c: 0/128 done 6.0/6.0
+fast longsword b13: 0/128 done 6.0/6.0
+fast zweihander base: 2/128 done 6.0/6.0
+fast zweihander c: 3/128 done 6.0/6.0
+fast zweihander b13: 6/128 done 5.8/5.8
+slow rapier base: 8/64 done 3.8/3.8
+slow rapier c: 1/64 done 4.0/4.0
+slow rapier b13: 2/64 done 4.0/4.0
+slow longsword base: 0/64 done 4.0/4.0
+slow longsword c: 0/64 done 4.0/4.0
+slow longsword b13: 0/64 done 4.0/4.0
+slow zweihander base: 0/64 done 4.0/4.0
+slow zweihander c: 0/64 done 4.0/4.0
+slow zweihander b13: 2/64 done 3.9/3.9
+DONE
+
+[exited with code 0]
