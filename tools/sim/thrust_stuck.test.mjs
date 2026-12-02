@@ -5,44 +5,30 @@
 //  node --test tools/sim/thrust_stuck.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CONFIG, newRound, DT } from './harness_m.mjs';
+import { CONFIG, newRound, THREE } from './harness_m.mjs';
 import { thrustDrive } from '../../src/skill.js';
-import { allNodeIds, kitFromNodes } from '../../src/skill_tree_data.js';
 
 const ST = CONFIG.STRIKE;
 const TH = CONFIG.THRUST;
 
-/** 사람 이탈리아 레이피어가 맞닿기 거리(1.72 m)에서 선 상대(칼 아래)를 탭 찌르기 한 번 — 1.2 s 동안 사람 칼 → 상대 몸 판정 · 가르는 칼 장부 */
-function tapScene() {
-  const hold = CONFIG.ARENA.startHold;
-  CONFIG.ARENA.startHold = 0;
+/** 지어낸 맞음 하나 (it_outbox.test.mjs '판정 자리'와 같은 꼴 — 판을 돌리지 않음): 사람 이탈리아 레이피어의 칼끝이 상대 가슴으로 칼 축 방향 v m/s · 가르는 길(passing)로 strike 한 번 */
+function forged(tap, v) {
+  const G = newRound({ walls: true, seed: 3, weapon: 'rapier', weapon2: 'longsword' });
   try {
-    const kit = kitFromNodes('italian', allNodeIds('italian'));
-    const G = newRound({ weapon: 'rapier', weapon2: 'longsword', seed: 1, gap: 1.72, walls: false, kit, onFighter(f) { if (f.index === 0) f.humanInput = true; } });
-    const P = G.player, E = G.enemy;
-    G.ai.update = () => E.move.set(0, 0);
-    for (let t = 0; t < 1.2 * CONFIG.TIME.k; t += DT) { P.move.set(0, 0); E.handOffset.set(0, -0.5); G.step(); }
-    const C = G.combat;
-    const hits = [];
-    const st = C.strike.bind(C);
-    C.strike = (pr, point, passing) => { const r = st(pr, point, passing); if (r && pr.w.fighter === P && pr.v.fighter === E) hits.push({ type: r.type, energy: r.energy, physE: r.physE, absorb: r.absorb, stuck: r.stuck, passing, itk: r.itThrust?.k ?? 1 }); return r; };
-    P.skill.thrust();
-    let spent = 0; // 다 쓴 박힘(끌림 · 붙잡는 시간 끝)이 장부에 남아 있던 스텝 수
-    let held = 0;
-    for (let i = 0; i < 1.2 * CONFIG.TIME.k / DT; i++) {
-      P.move.set(0, 0);
-      E.handOffset.set(0, -0.5);
-      G.step();
-      for (const c of C.cutting.values()) {
-        if (c.pr.w.fighter !== P || !c.applied || !c.stuck) continue;
-        if (c.stuckT > 0) held++;
-        else if (!(c.Eleft > 0)) spent++;
-      }
-    }
-    G.world.free();
-    return { hits, spent, held };
+    for (let i = 0; i < 3; i++) G.step();
+    const P = G.player, A = G.enemy;
+    P.cacheState();
+    A.cacheState();
+    P.skill.tap = tap;
+    const s = P.cache.sword;
+    s.w.set(0, 0, 0);
+    const ax = new THREE.Vector3(0, 1, 0).applyQuaternion(s.q);
+    s.v.copy(ax).multiplyScalar(v);
+    const pr = { w: { fighter: P, part: 'blade' }, v: { fighter: A, part: 'chest', kind: 'chest' } };
+    const tip = s.p.clone().addScaledVector(ax, P.weaponCfg.hiltLength + P.weaponCfg.bladeLength);
+    return G.combat.strike(pr, tip, true);
   } finally {
-    CONFIG.ARENA.startHold = hold;
+    G.world.free();
   }
 }
 
@@ -53,14 +39,26 @@ test('기본값: 다 쓴 박힘 풀기 켬(사장님 11/15 결정 \'3-1과 3-2�
 
 
 
-test('약화 배율(0.8) 찌르기는 physE = 판정 에너지 ÷ 0.8 · 박힘은 physE 로 셈', () => {
-  const r = tapScene();
-  const s = r.hits.filter((h) => h.itk < 1 && h.type === 'stab');
-  assert.ok(s.length > 0);
-  for (const h of s) {
-    assert.ok(Math.abs(h.physE - h.energy / 0.8) < 1e-9, `physE ${h.physE} energy ${h.energy}`);
-    if (h.passing) assert.equal(h.stuck, h.physE <= h.absorb, '박힘은 physE ≤ absorb');
+test('약화 배율(비껴서며 찌르기 0.5)은 상처에만: physE = 판정 에너지 ÷ 0.5 · 판정 문턱 · 박힘은 physE 로 셈 · 보통 찌르기는 배율 없음(physE 없음)', () => {
+  const K = CONFIG.IT_OUTBOX.inqMul;
+  assert.equal(K, 0.5);
+  // 보통 탭 찌르기: 배율 없음 (약화 배율 0.8 은 12/01 없앰) — physE 가 붙지 않고 박힘은 energy 로
+  for (const v of [6, 8]) {
+    const r = forged({}, v);
+    assert.ok(r && r.type === 'stab' && r.itThrust === undefined && r.physE === undefined, `보통 찌르기 ${v} m/s`);
+    assert.equal(r.stuck, r.energy <= r.absorb);
   }
+  // 느린 맞음: 판정 에너지는 문턱 밑이지만 배율 전 에너지는 문턱 위 — 판정이 남(무시되지 않음)
+  const lo = forged({ uniqTech: 'inquartata' }, 4);
+  assert.ok(lo, '판정 문턱은 physE 로 — 무시되지 않음');
+  assert.ok(lo.energy < ST.minEnergy && lo.physE >= ST.minEnergy, `energy ${lo.energy} physE ${lo.physE}`);
+  // 빠른 맞음: 판정 에너지로는 박힐 값(≤ absorb)이지만 배율 전 에너지가 넘음 — 안 박힘
+  const hi = forged({ uniqTech: 'inquartata' }, 8);
+  assert.ok(hi && hi.type === 'stab' && hi.itThrust.k === K);
+  assert.ok(hi.energy <= hi.absorb && hi.physE > hi.absorb, `energy ${hi.energy} physE ${hi.physE} absorb ${hi.absorb}`);
+  assert.equal(hi.stuck, false, '박힘은 physE ≤ absorb');
+  for (const r of [lo, hi]) assert.ok(Math.abs(r.physE - r.energy / K) < 1e-9, `physE ${r.physE} energy ${r.energy}`);
+  assert.ok(Math.abs(hi.physE - forged({}, 8).energy) < 1e-9, 'physE = 같은 맞음의 배율 없는 에너지');
 });
 
 

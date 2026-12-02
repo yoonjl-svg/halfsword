@@ -1110,10 +1110,8 @@ export const SECRET = {
   altibHitMul: 1, // 이베리아 알티바슈 포르트 (unique_assist.js altibHitMul — 사람 · AI · 전 비기 판 싱지르는 hit 'one' = 1) × 남은 기력 몫(SECRET.altib.staminaK)
 };
 
-// ── 이탈리아 아웃복싱(src/italian_outbox.js — 사람 · AI 같음): thrustMul · stop · edge · beat 는 따로 끔 · on 0 = 넷 모두 끔 [사장님 11/14]
+// ── 이탈리아 아웃복싱(src/italian_outbox.js — 사람 · AI 같음) [사장님 11/14] · 보통 찌르기 약화 배율(× 0.8)은 없앰 — 보통 찌르기는 × 1 (맞박자면 × 1.3) [사장님 12/01]
 export const IT_OUTBOX = {
-  // 1 찌르기 약하게: 보통 찌르기 판정 에너지 × (비기 리솔루토 · 비껴서며 찌르기 빼고) [사장님 11/14]
-  thrustMul: 0.8,
   // 2 맞박자 찌르기: 상대가 걸어 들어오는 중에 든 내 찌르기 × (1 + stop) · 칸 I12 · AI 는 늘 [사장님 11/14]
   stop: 0.3,
   // 3 칼 우위: I2 · I6 · I9 상처나 I8 헛누름 뒤 이 시간 동안 — 리솔루토 창은 칼 우위 동안만 [사장님 11/14]

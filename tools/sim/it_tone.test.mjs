@@ -53,7 +53,7 @@ test('AI 찌르기 몸 싣기: 사람과 같은 칸 값 (당김 · 몸 싣기)',
   }
 });
 
-test('비껴서며 찌르기 배율 IT_OUTBOX.inqMul (기본 0.5 — 사장님 11/16 결정 · 1 = 전 판): 사람 · AI 같게 판정 배율 — 0.5 · 0.8 · 맞박자와 곱 · 다른 찌르기는 thrustMul 그대로', async () => {
+test('비껴서며 찌르기 배율 IT_OUTBOX.inqMul (기본 0.5 — 사장님 11/16 결정 · 1 = 전 판): 사람 · AI 같게 판정 배율 — 0.5 · 0.8 · 맞박자와 곱(0.5 × 1.3 = 0.65) · 다른 찌르기는 이 배율을 안 받음(× 1 — 약화 배율 0.8 은 12/01 없앰)', async () => {
   const { itThrust } = await import('../../src/italian_outbox.js');
   const IO = CONFIG.IT_OUTBOX;
   assert.equal(IO.inqMul, 0.5);
@@ -73,6 +73,13 @@ test('비껴서며 찌르기 배율 IT_OUTBOX.inqMul (기본 0.5 — 사장님 1
     foe.gait.walking = true;
     foe.cache.parts.pelvis.v = V(-0.5, 0, 0);
     assert.ok(Math.abs(with_(IO, 'inqMul', 0.5, () => itThrust(me, foe).k) - 0.5 * (1 + IO.stop)) < 1e-12, '맞박자와 곱');
+    assert.ok(Math.abs(itThrust(me, foe).k - 0.65) < 1e-12, `${ai ? 'AI' : '사람'} 맞박자 × 0.65`);
+    // 다른 찌르기(보통 찌르기)는 inqMul 을 안 받음: 서 있는 상대면 배율 없음(null) · 걸어 들어오면 맞박자 1.3 만
+    if (ai) me.aiCtl.tech.name = 'thrust';
+    else (me.iai = null), (me.skill.tap = {});
+    assert.ok(Math.abs(with_(IO, 'inqMul', 0.8, () => itThrust(me, foe).k) - 1.3) < 1e-12, `${ai ? 'AI' : '사람'} 보통 찌르기 맞박자 × 1.3`);
+    foe.gait.walking = false;
+    assert.equal(with_(IO, 'inqMul', 0.8, () => itThrust(me, foe)), null, `${ai ? 'AI' : '사람'} 보통 찌르기 × 1`);
   }
 });
 
