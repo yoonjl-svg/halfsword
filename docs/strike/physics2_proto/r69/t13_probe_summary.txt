@@ -1,0 +1,14 @@
+fast b13 rapier: 9/128
+fast b13 longsword: 0/256
+fast b13 zweihander: 26/256
+slow b13 rapier: 7/128
+slow b13 longsword: 0/128
+slow b13 zweihander: 3/128
+slow base rapier: 1/64
+slow base longsword: 0/128
+slow base zweihander: 3/128
+ai b13 rapier: 13/128
+ai base rapier: 3/64
+PROBES_DONE
+
+[exited with code 0]
