@@ -39,7 +39,7 @@ import { fingerCutK } from './finger_cut.js'; // 손가락 긋기 판정 배율 
 import { strokeTechOf } from './unique_assist.js'; // 강화동작 이점 (10/21): 맞는 순간 지금 기술 이름
 import { bwTouch } from './burst_whiff.js'; // 뒤 박차기 헛침 경직 (11/19 — 닿음 셈: 칼이 몸에 닿으면 헛침이 깨짐 · 칼끼리는 재기만)
 import { perkOff, uniqueOff } from './skill_kit.js'; // 플레이어 스킬트리 몫 (10/21 — 흘려 받기 J3 · 강화동작 이점 = 심화 칸 G6 · I8 · C4 · 11/16 내려 찌르기 틈 파고들기 = 내려 찌르기 칸 I7 [사장님 11/16 결정 '다 너의 권고대로 하마'])
-import { itThrust, itOnStrike } from './italian_outbox.js'; // 이탈리아 아웃복싱 (11/14 — 사람 이탈리아 찌르기 판정 배율 · 맞박자 찌르기 · 칼 우위 — config IT_OUTBOX)
+import { itThrust, itOnStrike } from './italian_outbox.js'; // 이탈리아 아웃복싱 (11/14 — 비껴서며 찌르기 판정 배율 · 맞박자 찌르기 · 칼 우위 — config IT_OUTBOX)
 import { aiWoundKeep } from './ai_block_cut.js';
 import { ibBlockHit } from './ib_block_regen.js'; // 이베리아 막아 내면 기력 되찾음 (11/15 — 기다리는 공격의 칼날 상처면 못 막아 냄) // AI 막는 동안 피해 감소 (11/15 — 늘 켬)
 import { huntHit } from './cn_hunt.js'; // 동방 맹호은림 사냥 겹 (11/14 — 출혈 이점이 붙는 맞음에서 · 쌓는 몸만)
@@ -307,13 +307,13 @@ export class Combat {
     // 결정타 (10/9 23:5x — 유파 비기, AI·플레이어 공통): 비기 베기 동안 공격자 secretHit(SECRET.hitMul)를 상처 에너지에 곱한다. 물리(속도·질량)는 그대로, 판정만. 1 이면 그대로
     // (전 이어 그을수록 강해짐 stack — 10/21 · 11/19 지움: 칸 몫이 있는 몸엔 닿지 않던 AI 몫 · 사람 · AI 모두 B6 이어지는 흐름 ibFlowK)
     //  손가락 긋기 판정 배율 (11/06 — finger_cut.js · SKILL.fingerCut.hit · 기본 1 = 끔): 사람 손가락 긋기 동안 · 그 끝 recoverDelay 안의 닿음만 같은 자리에 × hit · 물리는 그대로
-    //  이탈리아 아웃복싱 (11/14 사장님 '찌르기 자체를 너프하자 … 걸어들어오는 상대를 카운터하면 +30%' — italian_outbox.js itThrust · config IT_OUTBOX): 사람 이탈리아 보통 찌르기 × thrustMul ·
-    //   걸어 들어오는 상대를 받아 찌름 × (1 + stop). 비기 배율과 같은 자리(판정 에너지) · 물리 그대로 · 사람 이탈리아가 아니면 null(× 1 — AI 판 그대로)
+    //  이탈리아 아웃복싱 (11/14 사장님 '찌르기 자체를 너프하자 … 걸어들어오는 상대를 카운터하면 +30%' — italian_outbox.js itThrust · config IT_OUTBOX): 이탈리아 몸(사람 · AI) 비껴서며 찌르기 × inqMul ·
+    //   걸어 들어오는 상대를 받아 찌름 × (1 + stop). 비기 배율과 같은 자리(판정 에너지) · 물리 그대로 · 그 밖이면 null(× 1). 보통 찌르기 약화 배율(0.8)은 없앰 (사장님 12/01)
     const itk = itThrust(att, pr.v.fighter);
     const hk = (att.secretHit ?? 1) * fingerCutK(att, 'hit') * (itk ? itk.k : 1);
     let energy = ephys * STRIKE.energyScale * hk;
     // 약화 배율은 상처에만 (11/15 사장님 '찌르기가 상대 몸에 박혀서 안 뽑히기도 … 공격이 종종 무시될 때도' — 사장님 11/16 '묶음 P' · 기록 docs/strike/thrust_stuck_2026-11-15.md):
-    //  1 보다 작은 판정 배율(이탈리아 보통 찌르기 IT_OUTBOX.thrustMul 0.8 · 리솔루토 SECRET.risolutoHitMul 0.5)은 상처(심각도 · 둔타 에너지)에만 걸고, 칼과 몸의 물리 —
+    //  1 보다 작은 판정 배율(이탈리아 비껴서며 찌르기 IT_OUTBOX.inqMul 0.5 · 리솔루토 SECRET.risolutoHitMul 0.5)은 상처(심각도 · 둔타 에너지)에만 걸고, 칼과 몸의 물리 —
     //  가름(pass) · 판정 문턱(STRIKE.minEnergy) · 박힘(absorb) · 가르는 끌림(afterStep Eleft) — 는 배율 전 에너지(physK 를 되곱함)로. 1 보다 큰 배율(비기 1.3 · 맞박자 등)은 그대로
     const physK = hk > 0 && hk < 1 ? 1 / hk : 1;
     let assisted = null; // 찌르기 팔 유효 질량 · 베기 걸음 운동량 · 칼날 자리 무게를 실었으면 싣기 전 값 (멍으로 바뀌면 되돌린다)

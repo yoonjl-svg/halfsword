@@ -1,7 +1,8 @@
 // ─────────────────────────────────────────────────────────────
 //  it_outbox.mjs — 이탈리아 아웃복싱 재기 (사장님 11/14 — config IT_OUTBOX · src/italian_outbox.js · 기록 docs/strike/it_outbox_2026-11-14.md)
 //   유파 밸런스 손가락 봇(school_balance.mjs fightOne — 사람 이탈리아 몸을 실제 입력 길로)으로 판 묶음(preset)마다 칸 × 씨앗을 돌린다. 게임 값은 이 프로세스 안에서만 바꾼다.
-//   판(preset): main_old = 지금 main · 전 봇 / main = 지금 main · 아웃복싱 봇(SB_IT_BOT=outbox) / m07 · m08 · m09 = 1 만 / stop = 2 만 / edge2 · edge3 = 3 만 / beat = 4 만 / all · all3 · all07 · all09 = 넷 모두
+//   판(preset): main_old = 지금 main · 전 봇 / main = 지금 main · 아웃복싱 봇(SB_IT_BOT=outbox) / stop = 2 만 / edge2 · edge3 = 3 만 / beat = 4 만 / all · all3 = 모두
+//    (m07 · m08 · m09 · all07 · all09 = 찌르기 약화 배율 갈래는 지움 — 그 배율(IT_OUTBOX 의 0.8 칸)이 12/01 사장님 결정으로 본판에서 없어져 덮어써도 판이 안 바뀜 · 남은 판은 모두 보통 찌르기 × 1 · '약한 찌르기 맞음' 열은 옛 기록을 다시 모을 때만 값이 있음)
 //   판마다 적음: 이김 · 짐 · 준 · 받은 심각도 · 리솔루토(비기) 낸 수 · 준 몫 · 칼 우위 켜진 수(갈래) · 비껴서며 찌르기 낸 수 · 맞음 · 박자 찌르기 길 · 맞박자(카운터) 맞음 ·
 //    비껴서며 찌르기 탭 진단(diag — 봇이 옆 탭을 냈는데 안 나간 까닭: 식힘 · 위협 없음 · 스틱 · 같은 위협 · 몸 바쁨 · 상대 · 지침)
 //  node tools/sim/it_outbox.mjs run --preset=all --cells=italian:rapier:longsword,... [--seeds=1-24] [--json=파일]
@@ -16,34 +17,29 @@ export const CELLS = ['italian:rapier:longsword', 'italian:rapier:rapier', 'ital
 export const PRESETS = {
   main_old: { bot: '', io: { on: 0 } },
   main: { bot: 'outbox', io: { on: 0 } },
-  m07: { bot: 'outbox', io: { on: 1, thrustMul: 0.7, stop: 0, edge: 0, beat: 0 } },
-  m08: { bot: 'outbox', io: { on: 1, thrustMul: 0.8, stop: 0, edge: 0, beat: 0 } },
-  m09: { bot: 'outbox', io: { on: 1, thrustMul: 0.9, stop: 0, edge: 0, beat: 0 } },
-  stop: { bot: 'outbox', io: { on: 1, thrustMul: 1, stop: 0.3, edge: 0, beat: 0 } },
-  edge2: { bot: 'outbox', io: { on: 1, thrustMul: 1, stop: 0, edge: 2.0, beat: 0 } },
-  edge3: { bot: 'outbox', io: { on: 1, thrustMul: 1, stop: 0, edge: 3.0, beat: 0 } },
-  beat: { bot: 'outbox', io: { on: 1, thrustMul: 1, stop: 0, edge: 0, beat: 0.4 } },
-  all: { bot: 'outbox', io: { on: 1, thrustMul: 0.8, stop: 0.3, edge: 2.0, beat: 0.4 } },
-  all3: { bot: 'outbox', io: { on: 1, thrustMul: 0.8, stop: 0.3, edge: 3.0, beat: 0.4 } },
-  all07: { bot: 'outbox', io: { on: 1, thrustMul: 0.7, stop: 0.3, edge: 2.0, beat: 0.4 } },
-  all09: { bot: 'outbox', io: { on: 1, thrustMul: 0.9, stop: 0.3, edge: 2.0, beat: 0.4 } },
+  stop: { bot: 'outbox', io: { on: 1, stop: 0.3, edge: 0, beat: 0 } },
+  edge2: { bot: 'outbox', io: { on: 1, stop: 0, edge: 2.0, beat: 0 } },
+  edge3: { bot: 'outbox', io: { on: 1, stop: 0, edge: 3.0, beat: 0 } },
+  beat: { bot: 'outbox', io: { on: 1, stop: 0, edge: 0, beat: 0.4 } },
+  all: { bot: 'outbox', io: { on: 1, stop: 0.3, edge: 2.0, beat: 0.4 } },
+  all3: { bot: 'outbox', io: { on: 1, stop: 0.3, edge: 3.0, beat: 0.4 } },
   // 11/14 사장님 '이탈리아 찌르기 0.8로 해. 우위 2초 권고대로. ai에도 적용.' — fin = 본판 값(사람 · AI 같게) · hum = 사람만(11/14 첫 판 · ai 0)
-  fin: { bot: 'outbox', io: { on: 1, thrustMul: 0.8, stop: 0.3, edge: 2.0, beat: 0.4, ai: 1 } },
-  hum: { bot: 'outbox', io: { on: 1, thrustMul: 0.8, stop: 0.3, edge: 2.0, beat: 0.4, ai: 0 } },
+  fin: { bot: 'outbox', io: { on: 1, stop: 0.3, edge: 2.0, beat: 0.4, ai: 1 } },
+  hum: { bot: 'outbox', io: { on: 1, stop: 0.3, edge: 2.0, beat: 0.4, ai: 0 } },
   // 11/14 사장님 '기본찌르기는 0.6 위에서 내려찌르기는 0.9' — 판금 상대(하인리히 차림 · SB_FOE_LOOK=plate): finP = 새 틈(레이피어 0.6 · 내려 찌르기 0.9) · finPold = 옛 틈(0.3 · 0.6)
-  finP: { bot: 'outbox', io: { on: 1, thrustMul: 0.8, stop: 0.3, edge: 2.0, beat: 0.4, ai: 1 }, plate: 1, gap: { rapier: 0.6, estoc: 0.6, imbro: 0.9 } },
-  finPold: { bot: 'outbox', io: { on: 1, thrustMul: 0.8, stop: 0.3, edge: 2.0, beat: 0.4, ai: 1 }, plate: 1, gap: { rapier: 0.3, estoc: 0.5, imbro: 0.6 } },
+  finP: { bot: 'outbox', io: { on: 1, stop: 0.3, edge: 2.0, beat: 0.4, ai: 1 }, plate: 1, gap: { rapier: 0.6, estoc: 0.6, imbro: 0.9 } },
+  finPold: { bot: 'outbox', io: { on: 1, stop: 0.3, edge: 2.0, beat: 0.4, ai: 1 }, plate: 1, gap: { rapier: 0.3, estoc: 0.5, imbro: 0.6 } },
   // 11/14 사장님 '리솔루토도 쓰게해' — AI 이탈리아 숙련 5(비기 문 AI_PROFICIENCY.secretAt): R = 리솔루토 열림(본판 aiOpenSchools 'italian') · R0 = 닫힘(이탈리아를 뺌 — 견줌)
   //  ai 칸(aiFight)은 prof = AI 이탈리아 숙련 · run 칸(손가락 봇)은 foeProf = 상대 AI 숙련(SB_FOE_PROF — 레이피어 거울)
-  aiR: { bot: 'outbox', io: { on: 1, thrustMul: 0.8, stop: 0.3, edge: 2.0, beat: 0.4, ai: 1 }, prof: 5, foeProf: 5, open: 1 },
-  aiR0: { bot: 'outbox', io: { on: 1, thrustMul: 0.8, stop: 0.3, edge: 2.0, beat: 0.4, ai: 1 }, prof: 5, foeProf: 5, open: 0 },
+  aiR: { bot: 'outbox', io: { on: 1, stop: 0.3, edge: 2.0, beat: 0.4, ai: 1 }, prof: 5, foeProf: 5, open: 1 },
+  aiR0: { bot: 'outbox', io: { on: 1, stop: 0.3, edge: 2.0, beat: 0.4, ai: 1 }, prof: 5, foeProf: 5, open: 0 },
   // 11/15 사장님 'ai도 되돌려' · '그냥 l9를 더 선호하게 하면 되잖아' (기록 docs/strike/it_ai_i9_2026-11-15.md — ai 칸만): AI 이탈리아 숙련 5 ·
   //  i9b1 = 개발 가지 머리 판(AI 박자 찌르기 켬 · 기울기 없음) · i9b0 = 박자 끔만 · i9inq = 박자 끔 + 비껴서며 찌르기 기울기(본판 값 AI_PLAN.it.inq)
-  i9b1: { bot: 'outbox', io: { on: 1, thrustMul: 0.8, stop: 0.3, edge: 2.0, beat: 0.4, ai: 1, beatAi: 1 }, prof: 5, inq: 0 },
-  i9b0: { bot: 'outbox', io: { on: 1, thrustMul: 0.8, stop: 0.3, edge: 2.0, beat: 0.4, ai: 1, beatAi: 0 }, prof: 5, inq: 0 },
-  i9inq: { bot: 'outbox', io: { on: 1, thrustMul: 0.8, stop: 0.3, edge: 2.0, beat: 0.4, ai: 1, beatAi: 0 }, prof: 5 },
+  i9b1: { bot: 'outbox', io: { on: 1, stop: 0.3, edge: 2.0, beat: 0.4, ai: 1, beatAi: 1 }, prof: 5, inq: 0 },
+  i9b0: { bot: 'outbox', io: { on: 1, stop: 0.3, edge: 2.0, beat: 0.4, ai: 1, beatAi: 0 }, prof: 5, inq: 0 },
+  i9inq: { bot: 'outbox', io: { on: 1, stop: 0.3, edge: 2.0, beat: 0.4, ai: 1, beatAi: 0 }, prof: 5 },
   // 11/15 둘째 (감독 — AI 비껴서며 찌르기 = 사람과 같은 운동학 칼 · UNIQUE_ASSIST.inqAi): i9old = 옛 칼(옆걸음 뒤 탭 찌르기 — 개발 가지 머리 판) · i9inq 는 본판 값(운동학 칼)
-  i9old: { bot: 'outbox', io: { on: 1, thrustMul: 0.8, stop: 0.3, edge: 2.0, beat: 0.4, ai: 1, beatAi: 0 }, prof: 5, inqAi: 0 },
+  i9old: { bot: 'outbox', io: { on: 1, stop: 0.3, edge: 2.0, beat: 0.4, ai: 1, beatAi: 0 }, prof: 5, inqAi: 0 },
 };
 const range = (s) => String(s).split(',').flatMap((p) => { const m = p.match(/^(\d+)-(\d+)$/); if (!m) return [+p]; const o = []; for (let i = +m[1]; i <= +m[2]; i++) o.push(i); return o; });
 const r3 = (x) => (x == null || !Number.isFinite(x) ? null : +x.toFixed(3));

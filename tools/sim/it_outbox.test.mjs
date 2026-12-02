@@ -1,6 +1,6 @@
 // 이탈리아 아웃복싱 시험 (사장님 11/14 '이탈리아는 아웃복싱 스타일이야 … 찌르기 자체를 너프 … 걸어들어오는 상대를 카운터하면 +30%. 제안 A와 B 좋아.' —
 //  config IT_OUTBOX · src/italian_outbox.js · 기록 docs/strike/it_outbox_2026-11-14.md):
-//   1 찌르기 배율(판정 에너지 × thrustMul — 비기 배율과 같은 자리) · 2 맞박자 찌르기 +30 % 조건(걸어 들어옴 · 몫 열쇠 itTempo) · 3 칼 우위 켜짐 · 리솔루토는 칼 우위 밖에선 창이 안 열림 ·
+//   1 찌르기 약화 배율은 없앰(12/01 사장님 결정 — 보통 찌르기 × 1) · 남은 판정 배율의 자리(비기 배율과 같은 자리) · 2 맞박자 찌르기 +30 % 조건(걸어 들어옴 · 몫 열쇠 itTempo) · 3 칼 우위 켜짐 · 리솔루토는 칼 우위 밖에선 창이 안 열림 ·
 //   4 박자 찌르기 조건(상대가 치기 시작한 0.4 s 안의 탭 — 스틱 옆 아니어도) · 스위치 끔이면 전 판 · 다른 유파 바이트 같음
 //  node --test tools/sim/it_outbox.test.mjs
 import test from 'node:test';
@@ -36,8 +36,8 @@ function fake({ kind = 'tap', foeV = [0, 0, 0], walking = true, school = 'italia
   return { me, foe };
 }
 
-test('기본값 (11/14 사장님 \'이탈리아 찌르기 0.8로 해. 우위 2초 권고대로. ai에도 적용. 콘트라템포 ok\'): 넷 모두 켬 · 찌르기 × 0.8 · 맞박자 +30 % · 칼 우위 2.0 s · 박자 0.4 s (실제 초 — 시간 사다리) · AI 에도 · 몫 열쇠 itTempo = 새 칸 I12 맞박자 찌르기', () => {
-  assert.equal(IO.thrustMul, 0.8);
+test('기본값 (11/14 사장님 \'우위 2초 권고대로. ai에도 적용. 콘트라템포 ok\' · 12/01 사장님 결정 — 찌르기 약화 배율 0.8 없앰): 약화 배율 칸이 config 에 없음 · 맞박자 +30 % · 칼 우위 2.0 s (실제 초 — 시간 사다리) · 몫 열쇠 itTempo = 칸 I12 맞박자 찌르기', () => {
+  assert.equal('thrustMul' in IO, false, '찌르기 약화 배율 칸 없음 (보통 찌르기 × 1)');
   assert.equal(IO.stop, 0.3);
   assert.ok(Math.abs(IO.edge - realS(2.0)) < 1e-12);
   assert.ok(KIT_KEYS.includes('itTempo'));
@@ -45,8 +45,51 @@ test('기본값 (11/14 사장님 \'이탈리아 찌르기 0.8로 해. 우위 2�
   assert.equal(kitFromNodes('italian', new Set(['I1'])).itTempo, false, 'I1 임시 이음은 걷음 (새 칸 I12)');
 });
 
+test('1 · 2 찌르기 판정 배율 (itThrust — 12/01 약화 배율 없앰): 보통 찌르기 = 배율 없음(null · × 1) · 걸어 들어오는 상대면 맞박자 × 1.3 · 비껴서며 찌르기 × 0.5 · 맞박자면 × 0.65 · 비기 · 베기 · 다른 유파 = null · 칸 I12 를 끈 사람은 맞박자 없음 · AI 는 늘', () => {
+  const IN = [-0.5, 0, 0]; // 상대(+x 1.8 m)가 내 쪽(−x)으로 0.5 m/s — 걸음 문턱 GAIT.walkMin 위
+  assert.ok(0.5 >= GAIT.walkMin);
+  const near = (x, y) => Math.abs(x - y) < 1e-12;
+  for (const kind of ['tap', 'imbro', 'cav', 'opp', 'stroke']) {
+    const st = fake({ kind });
+    assert.equal(itThrust(st.me, st.foe), null, `${kind} · 서 있는 상대 — 배율 없음`);
+    const w = fake({ kind, foeV: IN });
+    assert.equal(foeWalkingIn(w.me, w.foe), true);
+    const r = itThrust(w.me, w.foe);
+    assert.ok(r && near(r.k, 1.3) && r.stop === true && r.kind === itThrustKind(w.me), `${kind} · 맞박자 × 1.3 — ${JSON.stringify(r)}`);
+  }
+  const s0 = fake({ kind: 'special' });
+  assert.deepEqual(itThrust(s0.me, s0.foe), { k: 0.5, kind: 'special', stop: false }, '비껴서며 찌르기 × inqMul');
+  const s1 = fake({ kind: 'special', foeV: IN });
+  assert.ok(near(itThrust(s1.me, s1.foe).k, 0.65) && itThrust(s1.me, s1.foe).stop, '비껴서며 찌르기 맞박자 × 0.65');
+  for (const o of [{ kind: 'secret' }, { kind: 'cut' }, { kind: 'tap', school: 'german' }]) { const x = fake({ ...o, foeV: IN }); assert.equal(itThrust(x.me, x.foe), null, JSON.stringify(o)); }
+  // 걸어 들어옴 조건 (foeWalkingIn): 걷는 중이 아님 · 멀어짐 · 걸음 문턱 밑 · 넘어진 상대 · 본 상대가 아님 = 맞박자 없음
+  for (const o of [{ walking: false, foeV: IN }, { foeV: [0.5, 0, 0] }, { foeV: [-(GAIT.walkMin - 0.01), 0, 0] }]) { const x = fake(o); assert.equal(itThrust(x.me, x.foe), null, JSON.stringify(o)); }
+  const dn = fake({ foeV: IN });
+  dn.foe.state = 'down';
+  assert.equal(itThrust(dn.me, dn.foe), null, '넘어진 상대');
+  const ot = fake({ foeV: IN });
+  assert.equal(itThrust(ot.me, { ...ot.foe }), null, '본 상대(att.foe)가 아닌 몸');
+  withIO({ stop: 0 }, () => { const x = fake({ foeV: IN }); assert.equal(itThrust(x.me, x.foe), null, 'stop 0 = 맞박자 없음'); });
+  // 칸 I12 (몫 열쇠 itTempo): 연 사람은 받고 · 끈 사람은 × 1 그대로 · 칸이 없는 몸(AI)은 늘
+  const on = fake({ foeV: IN, kit: kitFromNodes('italian', new Set(['I1', 'I12'])) });
+  assert.ok(near(itThrust(on.me, on.foe).k, 1.3), '칸 I12 를 연 사람');
+  const no = fake({ foeV: IN, kit: kitFromNodes('italian', new Set(['I1'])) });
+  assert.equal(itThrust(no.me, no.foe), null, '칸 I12 를 끈 사람 — 보통 찌르기 × 1');
+  const noS = fake({ kind: 'special', foeV: IN, kit: kitFromNodes('italian', new Set(['I1'])) });
+  assert.deepEqual(itThrust(noS.me, noS.foe), { k: 0.5, kind: 'special', stop: false }, '칸 I12 를 끈 사람의 비껴서며 찌르기 — 0.5 그대로');
+  const aiOf = (ctl, foeV = [0, 0, 0]) => { const x = fake({ ai: true, kind: 'none', foeV }); x.me.aiCtl = { mode: 'attack', phase: 'strike', ...ctl }; return x; };
+  for (const [ctl, kind, k0] of [[{ tech: { kind: 'thrust', name: 'thrust' } }, 'ai', 1], [{ tech: { kind: 'thrust', name: 'thrust' }, passiveAtk: 'cavazione' }, 'cav', 1], [{ tech: { kind: 'thrust', name: 'inquartata' } }, 'special', 0.5]]) {
+    const st = aiOf(ctl);
+    assert.equal(itThrustKind(st.me), kind);
+    assert.equal(itThrust(st.me, st.foe)?.k ?? 1, k0, `AI ${kind} · 서 있는 상대`);
+    const w = aiOf(ctl, IN);
+    const r = itThrust(w.me, w.foe);
+    assert.ok(r && near(r.k, k0 * 1.3) && r.stop === true, `AI ${kind} · 맞박자 — 칸 없이 늘 · ${JSON.stringify(r)}`);
+  }
+});
 
-test('1 찌르기 배율 = 판정 에너지 자리 (combat.js analyze hk — 같은 칼 · 같은 맞음에서 에너지 × 0.8 · 물리 빠르기 그대로)', () => {
+
+test('판정 자리 (combat.js analyze hk — 같은 칼 · 같은 맞음): 보통 찌르기 = 배율 칸 없음 · 맞박자 = 에너지 × 1.3 (physE 없음) · 비껴서며 찌르기 = 에너지 × 0.5 · physE = 배율 전 에너지 · 물리 빠르기 그대로', () => {
   const G = newRound({ walls: true, seed: 3, weapon: 'rapier', weapon2: 'longsword' });
   try {
     for (let i = 0; i < 3; i++) G.step();
@@ -64,13 +107,32 @@ test('1 찌르기 배율 = 판정 에너지 자리 (combat.js analyze hk — 같
     const pr = { w: { fighter: P, part: 'blade' }, v: { fighter: A, part: 'chest', kind: 'chest' } }; // combat.js zoneOf 가 읽는 칸 (colliderInfo 와 같은 꼴)
     const tip = s.p.clone().addScaledVector(ax, P.weaponCfg.hiltLength + P.weaponCfg.bladeLength);
     const run = () => G.combat.analyze(pr, tip.clone(), s, c, true);
-    const off = withIO({ thrustMul: 1 }, run); // 배율 1 = 판정 그대로 (견줌 바탕)
-    const on = run();
-    assert.ok(off && on && off.energy > 0);
-    assert.ok(Math.abs(on.energy / off.energy - 0.8) < 1e-9, `에너지 비 ${on.energy / off.energy}`);
-    assert.equal(on.speed, off.speed, '물리 빠르기 그대로');
-    assert.equal(on.itThrust?.k, 0.8);
-    assert.equal(off.itThrust, undefined, '끔이면 결과 칸도 전과 같음');
+    const plain = run(); // 서 있는 상대 · 탭 찌르기 — 배율 없음(약화 배율 0.8 은 없앰)
+    assert.ok(plain && plain.energy > 0);
+    assert.equal(plain.itThrust, undefined, '보통 찌르기 — 결과에 배율 칸 없음');
+    assert.equal(plain.physE, undefined, '약화 배율이 없으면 physE 없음');
+    // 맞박자: 상대가 걷는 중 · 골반이 내 쪽으로 0.5 m/s (가슴 빠르기는 그대로 — 맞는 빠르기 같음)
+    const walk0 = A.gait.walking;
+    const pv = A.cache.parts.pelvis.v;
+    const pv0 = pv.clone();
+    const to = P.cache.parts.pelvis.p.clone().sub(A.cache.parts.pelvis.p).setY(0).normalize();
+    A.gait.walking = true;
+    pv.copy(to).multiplyScalar(0.5);
+    assert.equal(foeWalkingIn(P, A), true);
+    const tempo = run();
+    A.gait.walking = walk0;
+    pv.copy(pv0);
+    assert.ok(Math.abs(tempo.energy / plain.energy - 1.3) < 1e-9, `맞박자 에너지 비 ${tempo.energy / plain.energy}`);
+    assert.ok(Math.abs(tempo.itThrust.k - 1.3) < 1e-12 && tempo.itThrust.stop === true && tempo.itThrust.kind === 'tap');
+    assert.equal(tempo.physE, undefined, '1 보다 큰 배율은 물리도 그대로 (되돌림 없음)');
+    assert.equal(tempo.speed, plain.speed, '물리 빠르기 그대로');
+    // 비껴서며 찌르기(× inqMul 0.5): 상처 에너지만 반 · 물리는 배율 전 에너지(physE)
+    P.skill.tap = { uniqTech: 'inquartata' };
+    const inq = run();
+    assert.ok(Math.abs(inq.energy / plain.energy - 0.5) < 1e-9, `비껴서며 찌르기 에너지 비 ${inq.energy / plain.energy}`);
+    assert.deepEqual(inq.itThrust, { k: 0.5, kind: 'special', stop: false });
+    assert.ok(Math.abs(inq.physE - plain.energy) < 1e-9 * plain.energy, `physE ${inq.physE} = 배율 전 에너지 ${plain.energy}`);
+    assert.equal(inq.speed, plain.speed, '물리 빠르기 그대로');
   } finally {
     G.world.free();
   }
@@ -91,7 +153,13 @@ test('3 칼 우위: I2 · I6 · I9 가 상처를 내면 · I8 헛누름이 들�
   const t = fake({ kind: 'tap' });
   itOnStrike(t.me, t.foe, { severity: 0.5, itThrust: itThrust(t.me, t.foe) });
   assert.equal(itEdgeOn(t.me), false, '탭 찌르기는 안 켬');
-  assert.equal(t.me.itOut.thrustHits, 1);
+  assert.equal(itThrust(t.me, t.foe), null, '탭 찌르기 — 배율 없음 (갈래는 맞는 순간 다시 읽음)');
+  assert.equal('thrustHits' in t.me.itOut, false, '약해진 찌르기 셈 칸은 없앰');
+  assert.equal(t.me.itOut.stopHits, 0);
+  const w = fake({ kind: 'tap', foeV: [-0.5, 0, 0] });
+  itOnStrike(w.me, w.foe, { severity: 0.5, itThrust: itThrust(w.me, w.foe) });
+  assert.equal(w.me.itOut.stopHits, 1, '맞박자 맞음 셈');
+  assert.equal(itEdgeOn(w.me), false, '맞박자 탭 찌르기도 칼 우위는 안 켬');
   const n = fake({ kind: 'cav' });
   itOnStrike(n.me, n.foe, { severity: 0 });
   assert.equal(itEdgeOn(n.me), false, '상처 없음');

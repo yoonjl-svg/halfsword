@@ -5,7 +5,6 @@ tools/sim/ai_run.test.mjs	되살릴 과녁	② 셋 이상 판 AI 는 사람과 �
 tools/sim/burst_whiff.test.mjs	사장님 결정 기다림	① 칼이 나가는 동안 뒤 박차기 + 몸에 안 닿고 끝남 → 그 칼이 끝난 때부터 BURST_WHIFF.stiff 동안 굳음 ([사장님 11/19 승인] 시간 사다리 1.2 · 그 가운데 앞 0.6 끌려감)
 tools/sim/burst_whiff.test.mjs	되살릴 과녁	② 몸에 닿음(판정 문턱 밑 · 운동학 칼) · 그 몸이 센 맞힘 → 안 굳음 · 칼끼리 · 코등이 닿음(막기로 받아낸 칼)은 헛침 그대로 (11/19 몸에 안 닿으면 헛친 것)
 tools/sim/burst_whiff.test.mjs	되살릴 과녁	⑧ 걸음 장치: 사람 독일 몸이 서 있다가(두 발 땅) 뒤로 밀면 뗀 뒤 박찬 걸음이 그 칼에 표시 · 옆 박찬 걸음은 표시 안 함
-tools/sim/cavazione_tap.test.mjs	다시 못박음	① 내려 찌르기 닿게 (씨앗 1 · 서 있는 상대): 찌른 상처가 남
 tools/sim/close_latch.test.mjs	되살릴 과녁	② 탈진으로 풀린 누르기는 스틱을 한 번 놓아야 다시 (bargeEnd exhausted — 걸쇠처럼)
 tools/sim/de_dirty.test.mjs	되살릴 과녁	거리 제한 없음: 칼 거리(measure.contact) 근처에서 시작해도 서지 않음(잡기 없음 · 그 안으로 더 들어감) — 옛 간격 잡기(시뮬 몸)는 칼 거리에서 섬
 tools/sim/de_dirty.test.mjs	되살릴 과녁	실제 몸 — 1.0 m 안에서 밀면 밀치기가 남(옛 판 reach 0.77 은 아직 안 남) · 누르기에 들면 묶임 1.2 s: 스틱을 놓아도 안 끝남 → 묶임이 풀리면 끝 · 쿨타임 2.0 s 안 새 밀치기는 묶임 없음
@@ -36,5 +35,4 @@ tools/sim/run.test.mjs	사장님 결정 기다림	빠르기 (11/20 사장님 '�
 tools/sim/run.test.mjs	되살릴 과녁	판 안: 뒤 끝으로 밀면 뛰지 않고 상대를 본 채 뒷걸음 · 옆 끝으로 뛰면 걷는 끝보다 빠르고 · 놓으면 서고 나서 상대 쪽으로 돌아옴 · 넘어지지 않음
 tools/sim/schielhau_strike.test.mjs	다시 못박음	제비 베기 견줌 판 (10/25 20:3x — 재기 도구만): 정수리 내려베기 → 곧장 위로 한 벌이 제비 베기로 강화됨 · ghostDown 이면 아래 칼 맞음 없음 · 게임 값 그대로
 tools/sim/secret_sfx.test.mjs	되살릴 과녁	AI 모르트슐라크 (독일 숙련도 5 · mordTick → mordGo): 누르기 · 창 동안 0 · 낸 순간 한 번 · g2
-tools/sim/thrust_stuck.test.mjs	가름 전	약화 배율(0.8) 찌르기는 physE = 판정 에너지 ÷ 0.8 · 박힘은 physE 로 셈
 tools/sim/wrist_audit.test.mjs	되살릴 과녁	10/24 17:2x 뒤 탭 찌르기 (롱소드 황소 → 칼 내린 상대 · 1.5 ~ 2.3 m): 기본 찌름 판정 수 ≥ 전 판(돌림 · 교정 끔) · 머묾 손목 범위 안 — JOINTS.swivelThrust 0(17:2x 판)은 찌름 0

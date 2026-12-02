@@ -3,16 +3,16 @@
 //   '찌르기' 자체를 너프하자. 지금보다 약하게 하고 대신 타이밍을 맞춰서 걸어들어오는 상대를 카운터하면 +30%. 제안 A와 B 좋아.' — 값 config IT_OUTBOX ·
 //   설계안 docs/design/italian_point_control_2026-11-14.md · 기록 docs/strike/it_outbox_2026-11-14.md).
 //  이탈리아 몸(무기 유파 italian) — 사람 · AI 같게 (사장님 11/14 'ai에도 적용').
-//   AI 몫: 1 · 2 = AI 찌르기 기술(빼서 찌르기 패시브 = 칼끝 돌려 빼기 · 비껴서며 찌르기 = 특수) · 3 = AI 빼서 찌르기 · 비껴서며 찌르기가 상처를 내면 · 헛누름이 들면 칼 우위(AI 는 리솔루토가 없어 —
+//   AI 몫: 2 = AI 찌르기 기술(빼서 찌르기 패시브 = 칼끝 돌려 빼기 · 비껴서며 찌르기 = 특수) · 3 = AI 빼서 찌르기 · 비껴서며 찌르기가 상처를 내면 · 헛누름이 들면 칼 우위(AI 는 리솔루토가 없어 —
 //   SECRET.aiOpenSchools — 칼 우위는 빛 · 재기만)만)
-//   1 찌르기 약하게 — itThrust: 보통 찌르기(탭 찌르기 · 내려 찌르기 · 칼끝 돌려 빼기 · 그어 찌르기 · 막아찌르기)의 판정 에너지 × thrustMul.
-//      자리 = combat.js analyze 의 hk(비기 배율 secretHit — SECRET.risolutoHitMul 과 같은 자리 · 칼날 상처 · 둔타 모두 그 에너지에서 · 물리 빠르기 · 질량은 그대로).
-//      비기(리솔루토)는 빼고 · 특수 공격(비껴서며 찌르기)도 빼고(제 칼끝 빠르기 몫 specialShare 가 따로).
+//   1 찌르기 약하게(보통 찌르기 판정 에너지 × 0.8)는 없앰 (사장님 12/01 결정 · 12/02 이것만 먼저) — 보통 찌르기(탭 찌르기 · 내려 찌르기 · 칼끝 돌려 빼기 · 그어 찌르기 · 막아찌르기)는 판정 배율 없음(× 1).
+//      남은 판정 배율(itThrust)의 자리 = combat.js analyze 의 hk(비기 배율 secretHit — SECRET.risolutoHitMul 과 같은 자리 · 칼날 상처 · 둔타 모두 그 에너지에서 · 물리 빠르기 · 질량은 그대로).
+//      비껴서며 찌르기는 제 배율 inqMul · 비기(리솔루토)는 itThrust 밖(제 배율 SECRET.risolutoHitMul).
 //   2 맞박자 찌르기 — 같은 자리에 × (1 + stop): 찌르기가 드는 순간 상대가 내 쪽으로 걸어 들어오는 중(foeWalkingIn)이면. 몫 열쇠 itTempo(새 패시브 칸 대기 — 지금은 I1).
-//      보통 찌르기 = thrustMul × (1 + stop) (0.8 × 1.3 = 1.04) · 비껴서며 찌르기 = 1 × (1 + stop) (stopSpecial) · 비기 = 받지 않음.
+//      보통 찌르기 = 1 × (1 + stop) (= 1.3) · 비껴서며 찌르기 = inqMul × (1 + stop) (0.5 × 1.3 = 0.65) · 비기 = 받지 않음.
 //      원전: 카포 페로 『Gran Simulacro』(1610) 쓰임 10 「Del ferire di contratempo」(원판 30쪽) — 상대가 칼을 얻으러 오른발을 옮기는 바로 그 박자에 찌른다.
 //   3 칼 우위 (설계안 A) — itOnStrike · itEdgeGrant: I2 · I6 · I9 가 상처를 내면 · I8 헛누름이 들면 edge 초. 리솔루토 창은 칼 우위 동안만(itEdgeOk — secret.js risoTick).
-//  재기(판정엔 안 씀): 몸의 itOut { edge 켜진 수 · by 갈래 · stopHits 맞박자 맞음 · thrustHits 약해진 찌르기 맞음 · risoWait 칼 우위 없어 리솔루토 셈이 기다린 시간 }
+//  재기(판정엔 안 씀): 몸의 itOut { edge 켜진 수 · by 갈래 · stopHits 맞박자 맞음 · risoWait 칼 우위 없어 리솔루토 셈이 기다린 시간 }
 // ─────────────────────────────────────────────────────────────
 import * as THREE from 'three';
 import { IT_OUTBOX as IO, GAIT } from './config.js';
@@ -27,7 +27,7 @@ export function itBody(f) {
 
 /** 재기 칸 (사람 몸 — 판마다 새 몸) */
 export function itStats(f) {
-  return (f.itOut ??= { edge: 0, by: {}, stopHits: 0, thrustHits: 0, risoWait: 0 });
+  return (f.itOut ??= { edge: 0, by: {}, stopHits: 0, risoWait: 0 });
 }
 
 /**
@@ -42,7 +42,7 @@ export function itThrustKind(f) {
     if (!c || c.secretRun || f.stamina?.inSecret) return c?.secretRun ? 'secret' : null;
     if (f.iai?.tech === 'inquartata') return 'special'; // 11/15 AI 비껴서며 찌르기 = 사람과 같은 운동학 칼 (UNIQUE_ASSIST.inqAi — ai.js inqGo · 끄는 동안 · 공격 꼴이 바뀌어도)
     // 11/15 고침: 공격 · 찌르기 기술 줄을 탭 줄보다 먼저 — AI 레이피어 찌르기는 탭 길(ai.js startStrike → skill.thrust)이라 전엔 비껴서며 찌르기 · 빼서 찌르기도 'ai' 로 읽힘
-    //  (상처를 내도 칼 우위가 안 켜지고 비껴서며 찌르기에 × thrustMul — 11/14 결정 '사람 · AI 같게'와 어긋남 · 기록 docs/strike/it_ai_i9_2026-11-15.md §4)
+    //  (상처를 내도 칼 우위가 안 켜지고 비껴서며 찌르기에 보통 찌르기 배율이 걸림 — 11/14 결정 '사람 · AI 같게'와 어긋남 · 기록 docs/strike/it_ai_i9_2026-11-15.md §4)
     if (c.mode === 'attack' && (c.phase === 'strike' || c.phase === 'follow') && c.tech?.kind === 'thrust') return c.tech.name === 'inquartata' ? 'special' : c.passiveAtk === 'cavazione' ? 'cav' : 'ai'; // 빼서 찌르기 패시브(AI 칼끝 돌려 빼기 — 칼이 맞물린 뒤)
     if (sk?.tap) return 'ai'; // 기술 밖 탭 (쓰러진 상대 찍기 등)
     return null;
@@ -78,14 +78,14 @@ export function foeWalkingIn(me, foe) {
 }
 
 /**
- * 판정 배율 (combat.js analyze 의 hk — 비기 배율 secretHit 과 같은 자리 · 예측 길에서도 부름 · 읽기만): 견줌 대상이 아니거나 배율 1 이면 null(전 판 그대로).
- *  → { k, kind, stop } — k = (보통 찌르기면 thrustMul) × (맞박자면 1 + stop)
+ * 판정 배율 (combat.js analyze 의 hk — 비기 배율 secretHit 과 같은 자리 · 예측 길에서도 부름 · 읽기만): 견줌 대상이 아니거나 배율 1 이면 null(× 1).
+ *  → { k, kind, stop } — k = (비껴서며 찌르기면 inqMul · 보통 찌르기는 1) × (맞박자면 1 + stop). 보통 찌르기는 맞박자일 때만 객체(k 1.3), 아니면 null
  */
 export function itThrust(att, vic) {
   if (!itBody(att)) return null;
   const kind = itThrustKind(att);
   if (!kind || kind === 'secret') return null;
-  let k = kind === 'special' ? IO.inqMul ?? 1 : IO.thrustMul; // 비껴서며 찌르기 배율 (11/15 시제품 — IT_OUTBOX.inqMul · 기본 1 = 그대로 · 사람 · AI 같게)
+  let k = kind === 'special' ? IO.inqMul ?? 1 : 1; // 비껴서며 찌르기 배율 (IT_OUTBOX.inqMul · 사람 · AI 같게) · 보통 찌르기는 배율 없음
   const stop = IO.stop > 0 && !kitOff(att, 'itTempo') && vic === att.foe && foeWalkingIn(att, vic);
   if (stop) k *= 1 + IO.stop;
   return k === 1 && !stop ? null : { k, kind, stop };
@@ -114,14 +114,13 @@ export function itEdgeGrant(f, why) {
 
 /**
  * 맞음이 상처로 들어감 (combat.js strike — applyWound 뒤 · 사람 이탈리아만 · AI 판은 곧장 돌아감): 재기 · 칼 우위(I2 · I6 · I9 가 상처를 냄).
- *  r.itThrust = analyze 가 붙인 배율 (없으면 지금 갈래를 다시 읽음)
+ *  r.itThrust = analyze 가 붙인 배율 (없으면 — 맞박자 아닌 보통 찌르기 등 — 지금 갈래를 다시 읽음)
  */
 export function itOnStrike(att, vic, r) {
   if (!itBody(att) || vic !== att.foe) return;
   const S = itStats(att);
   if (!(r.severity > 0)) return;
   if (r.itThrust?.stop) S.stopHits++;
-  if (r.itThrust && r.itThrust.kind !== 'special') S.thrustHits++;
   const kind = r.itThrust?.kind ?? itThrustKind(att);
   if (kind === 'cav' || kind === 'opp' || kind === 'special') itEdgeGrant(att, kind);
 }
