@@ -1,0 +1,182 @@
+diff --git a/src/gait.js b/src/gait.js
+index 5e90790f..d693445a 100644
+--- a/src/gait.js
++++ b/src/gait.js
+@@ -1127,6 +1127,7 @@ export class Gait {
+       const keep0 = this.settles; // (발을 떼지 않고 기다리게 되면 아래 고르기가 바꾼 셈을 되돌린다 — liftOk)
+       const keep1 = this.pairOpen;
+       const keep2 = this.drawPending;
++      let afloat = false; // 딛은 것으로 적힌 발이 실제로는 떠 있다(아래 air) — 그 발부터 딛는다
+       // 다리가 닿지 않을 만큼 벌어진 발은 먼저 옮긴다
+       for (const k of ['F', 'B']) {
+         const l = L[k];
+@@ -1137,6 +1138,7 @@ export class Gait {
+         const air = l.soleY > GAIT.airFoot && (this.slow > 0.5 || (l.toeY > GAIT.airFoot * 0.75 && (l.N || 0) < 0.05 * this.Mg));
+         const rm = f.secretStance?.reach ?? this.P.reachMax; // 비기 자세(런지·발도)는 넓게 벌린 발을 그대로 둔다 (secretStance.reach). 유파 칸 reachMax(10/10 일본 낮은 자세 — 골반이 낮으면 다리가 옆으로 더 닿는다), 없으면 GAIT 그대로
+         if (hx * hx + hz * hz > rm * rm || air) next = next || k;
++        if (air) afloat = true;
+       }
+       // 받아 딛기: 캡처 점이 받침 다각형 밖(다리 구동이 지난 스텝에 잰 거리 capDist)이면 기다리지 않고 바로 한 발을 그 자리로 옮긴다 — 몸을 붙드는 밖 힘이 없으니 발이 받아야 한다
+       //  걷는 중에는 캡처 점이 늘 딛은 발 앞에 있다(그래서 걷는다) — 걷는 걸음 고르기를 그대로 쓰고, 발을 떼기 앞서 기다리는 것(liftOk)만 건너뛴다
+@@ -1145,7 +1147,30 @@ export class Gait {
+       let first = false; // 서 있다가 떼는 첫 걷는 걸음 (떼기 앞서 무게를 남을 발 쪽으로 옮긴다 — 아래)
+       const stepping = (this.lastTDKind === 'walk' || this.lastTDKind === 'catch') && this.sinceTD < sT * 1.5;
+       //  (조종이 걸으라고 하지 않는데 균형 걸음 몫(stumble)만으로 '걷는 중'이 된 때도 받아 딛기로 — 걷는 걸음 박자 · 번갈아 딛기로는 늦다)
+-      if (!next && out && !walkNow) {
++      // 걷다 낸 런지는 뒷발이 지나 딛는다 (r68 · docs/strike/physics2_proto/r68/pack2.md) [확인 전 12/02]
++      //  까닭: 런지 발이 떠 있는 동안(req.duration) 몸은 남은 발 하나 위에서 거꾸로 선 진자로 넘어간다. 걷던 몸은 남을 뒷발이 이미 무게중심 뒤에 있어 캡처 점이 달아나고 앞발 런지의 디딜 자리도 지나친다(lungeFit 거짓).
++      //   아래 예전 차례는 그때 뒷발을 먼저 모아 디뎌(gather) 찌르기가 그만큼 늦고, 두 발이 나란하면(다른 발이 0.1 m 넘게 낫지 않다) 묻지 않고 앞발을 떼어 가끔 넘어진다.
++      //  하는 것: 앞으로 가던 몸(앞 빠르기 > GAIT.startV — '이미 가고 있는 몸')이 두 발 디딤에서 앞으로 내딛는 런지를 뗄 차례에, 앞발 런지를 지금 못 받고(뒷발 위에서 걸음 시간을 버틴 캡처 점이 뒷발에서 GAIT.reqSpan 넘게 달아나고 lungeFit 거짓)
++      //   앞발이 무게중심 앞에 있으며(몸이 그 위로 넘어오며 느려진다) 그 위에서 걸음 시간을 버틸 수 있으면 → 앞발을 딛은 채 뒷발이 바로 지나 딛는 런지(pass · req.swap): 걷던 빠르기를 런지에 싣는다.
++      //   닿지 않아 먼저 옮길 뒷발 · 받아 디딜 차례도 이 걸음이 맡는다(런지가 곧 받아 딛는 걸음 — 아래 !pass). 닿지 않는 발이 앞발이거나 딛은 발이 실제로는 떠 있으면(afloat) 예전 차례 그대로.
++      //   선 몸(GAIT.startV 아래) · 발을 정해 준 걸음(req.leg) · 뒤로 딛는 런지는 이 가지에 오지 않는다. 가름은 몸 빠르기와 발 자리뿐(무기 · 조종하는 쪽으로 가르지 않는다).
++      //  플레이어가 느끼는 것: 걷다 낸 찌르기가 0.25 ~ 0.3 s 빨리 뻗고 늘 런지가 따라 나온다 · 레이피어로 걷다 찌를 때 넘어짐이 줄어든다 · 런지 뒤 앞뒤 발이 바뀐다.
++      //  잰 값(안 본 흔듦 64 ~ 191 · 10 s 동안 스틱을 민 채 1.6 s 마다 찌르기 탭 · 넘어진 판 · 예전 → 지금): 레이피어 10 → 3 (/128) · AI 가 모는 몸 3 → 2 (/64) · 2.4 s 마다 0 → 0 (/64) · 긴칼 0 → 0 (/64) · 츠바이핸더 7 → 10 (/128 · 못 가름).
++      //   탭부터 다 뻗을 때까지 레이피어 0.83 → 0.58 s · 츠바이핸더 0.86 → 0.55 s. 닿는 거리 레이피어 1.89 → 1.83 m · 츠바이핸더 1.21 → 1.28 m. 런지 발이 뜨는 탭 88 → 100 % (레이피어).
++      //   AI 싸움 576 판 넘어짐 · 무기끼리 288 판 죽은 수는 예전과 가릴 수 없이 같음(거의 같은 시험 판으로 잼).
++      //  새 값 없음(GAIT.startV · GAIT.reqSpan — 있는 값).
++      let pass = false;
++      if (this.req && this.req.kind === 'lunge' && this.req.fwd > 0 && !this.req.leg && L.F.stance && L.B.stance && !afloat && this.vf.x * fwd.x + this.vf.z * fwd.z > GAIT.startV) {
++        const fk = this.frontLeg(fwd);
++        const fl = L[fk];
++        const rl = L[fk === 'F' ? 'B' : 'F'];
++        const away = next !== fk && this.capAt(rl, this.req.duration, want) && Math.hypot(_cap.x - rl.pinC.x, _cap.z - rl.pinC.z) > GAIT.reqSpan && !this.lungeFit(fl, rl, want, fwd, rgt);
++        if (away && (f.com.x - fl.pinC.x) * fwd.x + (f.com.z - fl.pinC.z) * fwd.z < 0 && this.capAt(fl, this.req.duration, want)) {
++          pass = true;
++          next = null;
++        }
++      }
++      if (!next && out && !walkNow && !pass) {
+         next = this.catchLeg(GAIT.catchT, want, fwd, rgt);
+         if (next) {
+           kind = 'catch';
+@@ -1162,7 +1187,10 @@ export class Gait {
+         //  다른 발로 바꾼다 — 앞발을 내딛는 걸음(lunge)은 뒷발이 지나 딛는 걸음(pass)으로, 거꾸로도 같다(디딜 자리는 target 의 req 가지가 바꾼 꼴로 정한다).
+         //  잰 값(1 m/s 로 걷다 앞발을 막 디딘 때 온 lunge 0.6 m · 0.4 s): 무게중심은 이미 뒷발 앞 0.38 m — 앞발을 떼면 거꾸로 선 진자가 0.4 s 에 2 m/s 까지 넘어가고 골반이 0.92 → 0.72 m 로 떨어진다(세 무기 0/8).
+         this.req.swap = false;
+-        if (!pick && L.F.stance && L.B.stance && (this.req.kind === 'lunge' || this.req.kind === 'pass')) {
++        if (pass) {
++          next = next === 'F' ? 'B' : 'F'; // (위 '걷다 낸 런지는 뒷발이 지나 딛는다': 딛은 앞발 위에서 뒷발이 지나 딛는다)
++          this.req.swap = true;
++        } else if (!pick && L.F.stance && L.B.stance && (this.req.kind === 'lunge' || this.req.kind === 'pass')) {
+           const o1 = L[next === 'F' ? 'B' : 'F'];
+           if (this.capAt(o1, this.req.duration, want)) {
+             const s1 = Math.hypot(_cap.x - o1.pinC.x, _cap.z - o1.pinC.z);
+diff --git a/tools/sim/walk_thrust.test.mjs b/tools/sim/walk_thrust.test.mjs
+new file mode 100644
+index 00000000..99808283
+--- /dev/null
++++ b/tools/sim/walk_thrust.test.mjs
+@@ -0,0 +1,112 @@
++// 걷다 낸 찌르기의 런지 걸음 시험 (r68 · src/gait.js update ③ '걷다 낸 런지는 뒷발이 지나 딛는다' · docs/strike/physics2_proto/r68/pack2.md):
++//   사람 몸이 스틱을 민 채 걷다가 찌르기 탭(skill.thrust — 게임이 부탁하는 런지 걸음 그대로)을 내면
++//   ① 런지 걸음이 모아 딛기(gather) 없이 곧바로, 앞발을 딛은 채 뒷발이 지나 딛는 걸음(req.swap)으로 뜬다 ② 그 판에서 안 넘어진다 ③ 선 몸(스틱 0)의 탭은 예전처럼 앞발 런지.
++//  걷는 판 = 재는 도구 docs/strike/physics2_proto/r67/probe4.mjs 의 레이피어 흔듦 3 과 같은 판(씨앗 100 + 3 · 2.33 s 선 뒤 스틱을 끝까지 밀고 1.4 s 뒤부터 1.6 s 마다 탭 · 10 s).
++//   첫 탭을 ± 0.13 s 옮겨도 ① 은 같다(잰 값 · 12/02). 이 몸 하나만 도는 판은 씨앗을 바꿔도 같은 판이다 — 판을 가르는 것은 선 시간과 탭 때.
++//  작게 · 빠르게: 판 둘(12 s + 4 s).  node --test tools/sim/walk_thrust.test.mjs
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { newRound, DT } from './harness_m.mjs';
++
++const V = 3; // 흔듦(probe4 --variants=3-3)
++const TAP0 = 168; // 스틱을 민 뒤 첫 탭까지(스텝 — 1.4 s)
++const EVERY = 192; // 탭 사이(스텝 — 1.6 s)
++
++class Still {
++  constructor(me) {
++    this.me = me;
++    this.stats = {};
++  }
++  update() {
++    this.me.move.set(0, 0);
++    this.me.stickX = 0;
++    this.me.stickY = 0;
++  }
++}
++
++/**
++ * 사람 몸 하나(상대는 60 m 밖에 가만히): stand s 선 뒤 스틱을 앞으로 sy 만큼 민 채 secs s. tapAt(스틱을 민 뒤 스텝 번호)이 참인 스텝마다 찌르기 탭.
++ *  → { taps: [{ ok 탭을 받았나 · v 탭한 때 앞 빠르기 · steps: 그 탭 뒤 런지 걸음이 뜰 때까지 뜬 기술 걸음 [{ kind 'gather'|'req' · leg 'front'|'rear'(떼기 바로 앞의 앞뒤) · swap · req · after s }] }] · fell 넘어진 때(s) | null }
++ *  넘어짐 = probe4 와 같은 뜻(서 있음이 아님 · 골반 0.5 m 아래 0.25 s · 가슴 기울기 60° 넘게 0.25 s)
++ */
++function plate({ stand, sy, secs, tapAt }) {
++  const G = newRound({ walls: false, weapon: 'rapier', seed: 100 + V, AIClass: Still, gap: 3 });
++  const P = G.player;
++  const L = P.gait.legs;
++  for (const { rb } of G.enemy.meshes) {
++    const t = rb.translation();
++    rb.setTranslation({ x: t.x + 60, y: t.y, z: t.z }, true);
++  }
++  P.humanInput = true;
++  const stick = (y) => {
++    P.move.set(0, y);
++    P.stickX = 0;
++    P.stickY = y;
++  };
++  for (let i = 0; i < Math.round(stand / DT); i++) {
++    stick(0);
++    G.step();
++  }
++  if (P.stamina) P.stamina.value = 100;
++  const out = { taps: [], fell: null };
++  let cur = null;
++  let lowFor = 0;
++  let tiltFor = 0;
++  for (let i = 0; i < Math.round(secs / DT) && out.fell == null; i++) {
++    stick(sy);
++    P.runReach = 0;
++    const fw = P.forward();
++    if (tapAt(i)) {
++      const cv = P.comVel ?? P.bodies.pelvis.linvel();
++      cur = { at: i, ok: !!P.skill.thrust(), v: cv.x * fw.x + cv.z * fw.z, steps: [], done: false };
++      out.taps.push(cur);
++    }
++    const front = P.gait.frontLeg(fw);
++    const was = { F: L.F.stance, B: L.B.stance };
++    G.step();
++    for (const k of ['F', 'B']) {
++      const l = L[k];
++      if (!cur || cur.done || !was[k] || l.stance || (l.kind !== 'req' && l.kind !== 'gather')) continue;
++      cur.steps.push({ kind: l.kind, leg: k === front ? 'front' : 'rear', swap: !!P.gait.req?.swap, req: P.gait.req?.kind, after: (i - cur.at) * DT });
++      if (l.kind === 'req') cur.done = true;
++    }
++    lowFor = P.bodies.pelvis.translation().y < 0.5 ? lowFor + DT : 0;
++    tiltFor = P.tiltDeg() > 60 ? tiltFor + DT : 0;
++    if (P.state !== 'stand' || lowFor > 0.25 || tiltFor > 0.25) out.fell = i * DT;
++  }
++  G.world.free();
++  return out;
++}
++
++let walked = null;
++const walk = () => (walked ??= plate({ stand: 2.0 + 0.11 * V, sy: 1, secs: 10, tapAt: (i) => i >= TAP0 && (i - TAP0) % EVERY === 0 }));
++const show = (t) => t.steps.map((s) => `${s.kind} ${s.leg}${s.swap ? ' swap' : ''} +${s.after.toFixed(2)} s`).join(' → ') || '걸음 없음';
++
++test('① 걷다 낸 찌르기 탭: 런지 걸음이 모아 딛기 없이 곧바로, 뒷발이 지나 딛는 걸음(req.swap)으로 뜬다', () => {
++  const t = walk().taps[0];
++  assert.ok(t.ok, '탭을 받음');
++  assert.ok(t.v > 0.8, `걷던 몸 — 탭한 때 앞 빠르기 ${t.v.toFixed(2)} m/s`);
++  assert.equal(t.steps.length, 1, `탭 뒤 기술 걸음은 런지 하나(모아 딛기 없음) — ${show(t)}`);
++  const s = t.steps[0];
++  assert.equal(s.kind, 'req', show(t));
++  assert.equal(s.req, 'lunge', '부탁은 런지 그대로');
++  assert.equal(s.leg, 'rear', `뒷발이 뜬다 — ${show(t)}`);
++  assert.ok(s.swap, '지나 딛는 꼴(req.swap)');
++  assert.ok(s.after < 0.4, `탭 뒤 0.4 s 안에 뜬다 — ${s.after.toFixed(2)} s`);
++});
++
++test('② 그 판(10 s 걷는 동안 1.6 s 마다 탭)에서 넘어지지 않는다', () => {
++  const r = walk();
++  assert.equal(r.fell, null, `넘어진 때 ${r.fell} s`);
++  assert.equal(r.taps.length, 6, '탭 여섯');
++});
++
++test('③ 선 몸(스틱 0)의 찌르기 탭은 예전처럼 앞발 런지(발 안 바꿈)', () => {
++  const r = plate({ stand: 2.2, sy: 0, secs: 1.8, tapAt: (i) => i === 0 });
++  const t = r.taps[0];
++  assert.ok(t.ok, '탭을 받음');
++  assert.ok(Math.abs(t.v) < 0.1, `선 몸 — 앞 빠르기 ${t.v.toFixed(2)} m/s`);
++  assert.equal(t.steps.length, 1, show(t));
++  assert.deepEqual({ kind: t.steps[0].kind, req: t.steps[0].req, leg: t.steps[0].leg, swap: t.steps[0].swap }, { kind: 'req', req: 'lunge', leg: 'front', swap: false }, show(t));
++  assert.equal(r.fell, null, `넘어진 때 ${r.fell} s`);
++});
