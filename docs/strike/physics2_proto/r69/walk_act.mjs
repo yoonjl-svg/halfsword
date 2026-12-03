@@ -137,7 +137,7 @@ for (let v = v0; v <= v1; v++) {
   const dirName = DIRS[args.dir] ? String(args.dir) : DIRN[v % 3];
   let fell = false, tFall = null, lowFor = 0, tiltFor = 0, asked = 0, done = 0, vTop = 0, vs = 0, vn = 0, k = -1, tAsk = null, lab = '';
   let cur = null, Q = [], last = null, tapPrev = false, pomPrev = false, fastPrev = false, I = zero();
-  const X = { ok: 0, thr: 0, pom: 0, swings0: sk.swings, digs0: g.digs, shoves0: P.shoves, bursts: 0, gapMin: Infinity, foeDown: null, keeps: 0, runs: 0, stamMin: 100, stuckT: 0, lowS: 0, lowN: 0, back: 0, latS: 0, latN: 0, d06S: 0, d06N: 0, d12S: 0, d12N: 0 };
+  const X = { ok: 0, thr: 0, pom: 0, swings0: sk.swings, digs0: g.digs, shoves0: P.shoves, bursts: 0, gapMin: Infinity, foeDown: null, keeps: 0, runs: 0, stamMin: 100, stuckT: 0, lowS: 0, lowN: 0, back: 0, latS: 0, latN: 0, d06S: 0, d06N: 0, d12S: 0, d12N: 0, lagS: 0, lagN: 0, lagMax: 0 };
   let rph = 'walk0', rt = 0; // 뛰기 동작 차례: walk0 → press → run → (halt) → walk → press …
   let sph = null, st0 = 0; // 서기 동작 차례: stand → go
   const open = (t) => ({ t0: t, pre: mF(), low: Infinity, lat: -Infinity, h0: P.heading, turn: 0, sw: [0, 0, 0], guardN: 0, thr: 0, pom: 0, digs0: g.digs, fast: 0, ran: false, ranOff: false, exitT: null, side: 0, p0: null, r0: null, d06: null, d12: null });
@@ -168,7 +168,7 @@ for (let v = v0; v <= v1; v++) {
       if (rph === 'walk' && t >= rt + period) { judge(cur); cur = open(t); asked++; tAsk = t; lab = 'press'; rph = 'press'; rt = t; }
       if (rph === 'press') {
         I.reach = 1;
-        if (P.run?.on) { rph = 'run'; rt = t; cur.ran = true; X.runs++; tAsk = t; lab = 'run'; }
+        if (P.run?.on) { X.lagS += t - rt; X.lagN++; X.lagMax = Math.max(X.lagMax, t - rt); rph = 'run'; rt = t; cur.ran = true; X.runs++; tAsk = t; lab = 'run'; } // (runLag = 스틱을 끝까지 민 때부터 뛰기가 켜질 때까지 s — 12/03 덧붙임)
         else if (t - rt > RUN.hold + 1.0) { rph = 'walk'; rt = t; lab = 'norun'; }
       } else if (rph === 'run') {
         I.reach = 1;
@@ -251,7 +251,7 @@ for (let v = v0; v <= v1; v++) {
   judge(cur);
   if (act === 'bump') { asked = 1; done = P.shoves - X.shoves0 > 0 || X.stuckT > 0.3 || G.clashes > 0 ? 1 : 0; }
   out.push({ v, fell, tFall, sinceAsk: fell && tAsk != null ? +(tFall - tAsk).toFixed(2) : null, lab, asked, done, vTop: +vTop.toFixed(2), vMean: +(vs / (vn || 1)).toFixed(2), ...(DRAG ? { dir: dirName } : {}),
-    ok: X.ok, thr: X.thr, pom: X.pom, lockDrop: P.closeLog?.lockAtk ?? 0, swings: sk.swings - X.swings0, shoves: P.shoves - X.shoves0, digs: g.digs - X.digs0, bursts: X.bursts, runs: X.runs, keeps: X.keeps, gapMin: r2(X.gapMin), stuckT: r2(X.stuckT), clashes: G.clashes, foeDown: X.foeDown, stamMin: r2(X.stamMin), vLow: X.lowN ? r2(X.lowS / X.lowN) : null, back: X.back, latTop: X.latN ? r2(X.latS / X.latN) : null, lat06: X.d06N ? r2(X.d06S / X.d06N) : null, lat12: X.d12N ? r2(X.d12S / X.d12N) : null });
+    ok: X.ok, thr: X.thr, pom: X.pom, lockDrop: P.closeLog?.lockAtk ?? 0, swings: sk.swings - X.swings0, shoves: P.shoves - X.shoves0, digs: g.digs - X.digs0, bursts: X.bursts, runs: X.runs, keeps: X.keeps, gapMin: r2(X.gapMin), stuckT: r2(X.stuckT), clashes: G.clashes, foeDown: X.foeDown, stamMin: r2(X.stamMin), vLow: X.lowN ? r2(X.lowS / X.lowN) : null, back: X.back, latTop: X.latN ? r2(X.latS / X.latN) : null, lat06: X.d06N ? r2(X.d06S / X.d06N) : null, lat12: X.d12N ? r2(X.d12S / X.d12N) : null, runLag: X.lagN ? +(X.lagS / X.lagN).toFixed(3) : null, runLagMax: X.lagN ? r2(X.lagMax) : null });
   if (args.rows) console.log(JSON.stringify(out[out.length - 1]));
   try { G.world.free(); } catch { /* */ }
 }
@@ -265,7 +265,7 @@ const fd = out.filter((r) => r.foeDown != null).length;
 if (fd) note.push(!NEAR && 1.5 + far > 29.5 ? `허수아비가 땅(±30 m) 밖 — 끝없이 떨어짐(probe4 꼴 · 찌르기가 아래를 겨눔)` : `허수아비가 선 자세를 잃은 흔듦 ${fd}`);
 if (RUNACT && avg('runs') < 1) note.push('뛰기가 흔듦마다 한 번 밑 — --secs 를 늘릴 것');
 const EXTRA = { thrust: ['ok', 'thr'], thrustnear: ['ok', 'thr', 'pom', 'lockDrop', 'shoves', 'gapMin'], cut: ['swings', 'stamMin'], cutcombo: ['swings', 'stamMin'], cutnear: ['swings', 'pom', 'lockDrop', 'shoves', 'gapMin'], bump: ['shoves', 'stuckT', 'clashes', 'gapMin'], stop: ['vLow', 'digs', 'bursts'], reverse: ['vLow', 'back', 'bursts'], side: ['latTop', 'lat06', 'lat12', 'bursts'],
-  turn: ['keeps', 'gapMin'], dig: ['digs', 'bursts'], backburst: ['bursts'], runwalk: ['runs', 'stamMin'], runthrust: ['runs', 'thr', 'stamMin'], runstop: ['runs', 'vLow', 'stamMin'], block: [] };
+  turn: ['keeps', 'gapMin'], dig: ['digs', 'bursts'], backburst: ['bursts'], runwalk: ['runs', 'stamMin', 'runLag', 'runLagMax'], runthrust: ['runs', 'thr', 'stamMin', 'runLag', 'runLagMax'], runstop: ['runs', 'vLow', 'stamMin', 'runLag', 'runLagMax'], block: [] };
 const ex = Object.fromEntries((EXTRA[act] ?? []).map((q) => [q, avg(q)]));
 const byDir = DRAG ? Object.fromEntries(DIRN.map((d) => { const rs = out.filter((r) => r.dir === d); return [d, `${rs.filter((r) => r.fell).length}/${rs.length}`]; })) : undefined;
 console.log(JSON.stringify({ act, weapon, stick: [sx, sy], period, setup: P4 ? 'p4' : 'game', far: NEAR ? null : far, autoGuard, falls: out.length - okr.length, n: out.length, fallsAt: out.filter((r) => r.fell).map((r) => `${r.v}@${r.tFall}(+${r.sinceAsk}${r.lab ? ' ' + r.lab : ''})`).join(' '),
