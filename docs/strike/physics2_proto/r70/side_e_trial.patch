@@ -1,0 +1,37 @@
+--- a/src/gait.js
++++ b/src/gait.js
+@@ -633,6 +633,7 @@
+         this.fastAccent = FAST_ACCENT; // 박찬 발 디딤 발소리 강조(× 1.3 · × 1.06 — 빠른 걸음과 같은 값 · 10/15 15:2x)
+         this.fastDir = B.side ? 0 : B.fore;
+         this.fastSide = B.side;
++        this.fastDash = !!B.dash; // 걷다 건 옆 박차기인가 (시험 E)
+         this.rhyTrail = !!PR;
+         this.burstStep = true; // 부른 쪽(update ③)이 이 걸음의 발을 burstLeg 로 적는다
+         this.kickStep = !B.side; // 뒤 박차기 (옆 박차기는 아님)
+@@ -723,7 +724,7 @@
+     }
+     const ux = wx / w;
+     const uz = wz / w;
+-    const W = w * k; // 박찬 목표 빠르기 (스틱 쪽 — 앞뒤 몫만이면 그 목표 쪽)
++    const W = Math.min(w * k, this.legVRun()); // 박찬 목표 빠르기 — 다리 빠르기 한도까지 (시험 E)
+     const va = v.x * ux + v.z * uz;
+     const a = GAIT.maxAccel * GAIT.burstAccel;
+     const s = Math.sign(W - va);
+@@ -745,7 +746,7 @@
+   sideDash(side) {
+     const f = this.f;
+     if (!side || !this.P.burstSide || f.feetHeld || f.finish?.amt > 0.5 || this.burstBrake || this.burst || this.fastK > 1) return false;
+-    this.burst = { fore: 0, side: Math.sign(side), lat: 1 };
++    this.burst = { fore: 0, side: Math.sign(side), lat: 1, dash: true };
+     return true;
+   }
+ 
+@@ -2052,7 +2053,7 @@
+     } else {
+       // 몸이 닿을 때 있을 곳 + 속도 × (딛는 시간의 절반) (Raibert). 속도가 원하는 것보다 빠르면 더 멀리 딛어 받는다
+       //  (첫 걸음 박차기 발이면 몸 빠르기·디딜 때 자리를 박찬 가속으로 내다본다 — burstAhead)
+-      const bl = l === this.burstLeg && !this.kickNow(); // 옛 식(박찬 가속으로 내다봄)으로 딛는 박찬 발 — 독일 박찬 걸음(파고들기 · 뒤 박차기)은 아니다: 몸을 미는 밖 힘이 없어 12.8 m/s² 로 내다본 자리는 몸보다 멀리 앞이라 몸이 그 발에 걸려 선다(잰 값: 파고들기 두 걸음 뒤 0.27 m/s). 캡처 점 디딤으로 걸음마다 빨라진다
++      const bl = l === this.burstLeg && !this.kickNow() && !!this.fastDash; // 옛 식(박찬 가속으로 내다봄)으로 딛는 박찬 발 — 독일 박찬 걸음(파고들기 · 뒤 박차기)은 아니다: 몸을 미는 밖 힘이 없어 12.8 m/s² 로 내다본 자리는 몸보다 멀리 앞이라 몸이 그 발에 걸려 선다(잰 값: 파고들기 두 걸음 뒤 0.27 m/s). 캡처 점 디딤으로 걸음마다 빨라진다
+       const v = bl ? this.burstAhead(p, want, remain, fwd) : this.vf;
+       const Tst = this.fly ? this.flyTc : this.sT * (1 + (this.rk > 0 ? this.dsF : this.P.dsFrac)); // 뛰는 걸음은 두 발 디딤 몫 RUN.dsFrac 섞음 (11/18) · 날며 뛰기는 한 발 디딤 Tc (11/20)
+       let px = bl ? v.px : p.x + v.x * remain;
