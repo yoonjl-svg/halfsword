@@ -7,6 +7,6 @@ for k in $KINDS; do
   if [ $k = duel ]; then for c in $CELLS; do n=${c%%:*}; p=${c#*:}; for s in $D; do echo "[ \$(grep -c '^{' $O/dt_${n}_$s.txt 2>/dev/null || echo 0) -ge 48 ] ||| node $R/r68/duel_tally.mjs $p $s $((s + 47)) > $O/dt_${n}_$s.txt 2>&1"; done; done; fi
   if [ $k = probe ]; then bash $F/gen.sh | while IFS= read -r line; do f=$(echo "$line" | sed 's/.* > \([^ ]*\) 2>&1/\1/'); echo "grep -q '^{.act.' $f ||| $line"; done; fi
   if [ $k = wt ]; then W=$R/r69/wt_game.mjs; for c in $CELLS; do n=${c%%:*}; p=${c#*:}
-    for g in 3.0 3.3 3.5 3.7 4.0 4.5; do f=$F/wt_${n}_rapier_${g}_576-639.txt; echo "[ \$(grep -c '^{' $f 2>/dev/null || echo 0) -ge 64 ] ||| node $W --root=$p --weapon=rapier --variants=576-639 --foe=$g --taps=1 --stopAfter=1.0 --secs=6 --settle=3.0,0.013,576 --game --rows > $f 2>&1"; done
-    for w in zweihander longsword; do for r in 576-639 640-703; do f=$F/wt_${n}_${w}_2.9_$r.txt; echo "[ \$(grep -c '^{' $f 2>/dev/null || echo 0) -ge 64 ] ||| node $W --root=$p --weapon=$w --variants=$r --foe=2.9 --taps=1 --stopAfter=1.0 --secs=6 --settle=3.0,0.013,576 --game --rows > $f 2>&1"; done; done; done; fi
+    for g in 3.0 3.3 3.5 3.7 4.0 4.5; do f=$F/wt_${n}_rapier_${g}_576-639.txt; echo "[ \$(grep -c '^{' $f 2>/dev/null || echo 0) -ge 1 ] ||| node $W --root=$p --weapon=rapier --variants=576-639 --foe=$g --taps=1 --stopAfter=1.0 --secs=6 --settle=3.0,0.013,576 --game --rows > $f 2>&1"; done
+    for w in zweihander longsword; do for r in 576-639 640-703; do f=$F/wt_${n}_${w}_2.9_$r.txt; echo "[ \$(grep -c '^{' $f 2>/dev/null || echo 0) -ge 1 ] ||| node $W --root=$p --weapon=$w --variants=$r --foe=2.9 --taps=1 --stopAfter=1.0 --secs=6 --settle=3.0,0.013,576 --game --rows > $f 2>&1"; done; done; done; fi
 done

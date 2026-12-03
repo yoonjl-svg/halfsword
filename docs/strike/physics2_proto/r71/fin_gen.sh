@@ -18,8 +18,10 @@ for w in rapier zweihander longsword; do
   job stop $w --act=stop --hold=1.2 --period=2.4
   job reverse $w --act=reverse --hold=1.8 --period=4.5
 done
-job dig longsword --act=dig --period=3.2
-job backburst longsword --act=backburst --period=3.2
+for w in longsword rapier zweihander; do # (12/03 밤: 처음에는 긴칼만 쟀다 — 규칙이 무기마다 256 판이라 셋 다)
+  job dig $w --act=dig --period=3.2
+  job backburst $w --act=backburst --period=3.2
+done
 for w in rapier zweihander longsword; do
   job thrust $w --act=thrust
   job cut $w --act=cut
@@ -27,5 +29,5 @@ for w in rapier zweihander longsword; do
   job block $w --act=block
   job thrustnear $w --act=thrustnear --secs=5
   job cutnear $w --act=cutnear --secs=5
-  [ $w = rapier ] || job bump $w --act=bump --secs=5
+  job bump $w --act=bump --secs=5 # (12/03 밤: 처음에는 레이피어를 뺐다 — 셋 다)
 done
