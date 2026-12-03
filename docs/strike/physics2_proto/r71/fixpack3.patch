@@ -1,0 +1,557 @@
+diff --git a/src/gait.js b/src/gait.js
+index 5e90790..ec048d5 100644
+--- a/src/gait.js
++++ b/src/gait.js
+@@ -227,10 +227,11 @@ export class Gait {
+     //  holdEnd = 마지막 잡기가 풀린 까닭('time' · 'stick' · 'state' — 읽기만 하는 표시)
+     this.hold = this.holdBrake = this.holdEnd = null;
+     // 첫 걸음 박차기(10/15): burst = 서 있다가 뒤·옆으로 걷기 시작한 순간 걸고(update) 첫 걸음을 뗄 때 쓴다(fastBegin) — { fore, side 스틱 방향 부호 · lat 옆 몫 비율 } ·
+-    //  burstLeg = 그 걸음의 발(디딜 자리를 박찬 가속으로 내다봄 — burstAhead) · burstBrake = 박찬 쪽 단위 벡터(몸이 따라잡을 때까지 가속 한도 그대로 — 세게 멈춤)
++    //  burstLeg = 그 걸음의 발(박찬 발 — 디딜 자리의 길은 target 이 가름: 캡처 점 디딤 또는 박찬 가속으로 내다봄 burstAhead) · burstBrake = 박찬 쪽 단위 벡터(몸이 따라잡을 때까지 가속 한도 그대로 — 세게 멈춤)
+     this.burst = this.burstLeg = this.burstBrake = null;
+     this.lungeBrake = null; // 안다레 리솔루토 런지 걸음 몸 가속 (아래 req.accel)
+     this.fastFore = false; // 첫 걸음 박차기 비스듬히 뒤(이베리아 아님): 몸 빠르기의 앞뒤 몫만 × fastK — fastBegin 이 정함
++    this.fastDash = false; // 이 박찬 걸음이 움직이는 몸에 건 옆 박차기(sideDash)인가 — fastBegin 이 걸음마다 정함 · 박찬 발(burstLeg)이 떠 있는 동안만 읽는다 (target · burstAhead)
+     // 물러서기 걸음 수 한도 (10/31 — 걸음 칸 backCap · 이탈리아 backMul 'flat'): backN = 이어 물러선 뒤 디딤 수(backStep) · backIdle = 걸음이 끝난 뒤 지난 시간 ·
+     //  backWf · backWl = 이번 스텝 가려는 속도(뒤 느려짐 없애기 전)의 앞뒤 몫(부호) · 옆 몫(크기) — 칸 없으면 늘 0
+     this.backN = 0;
+@@ -546,6 +547,8 @@ export class Gait {
+     this.chaseStep = false; // 이 걸음이 간격 잡기 빠른 디딤인가 — 아래 C 가지만 켬 (잡기 걸기 holdTick 이 읽음)
+     this.digStep = false; // 이 걸음이 파고들기 박찬 앞 걸음인가 — 아래 박차기 가지의 dig 만 켬 (11/14)
+     this.kickStep = false; // 이 걸음이 독일 박찬 걸음(파고들기 · 뒤 박차기)인가 — 아래 박차기 가지가 켬 (kickNow)
++    this.fastDash = false; // 이 걸음이 움직이는 몸에 건 옆 박차기(sideDash)의 박찬 걸음인가 — 아래 박차기 가지가 켬. 걸음마다 여기서 다시 정하므로 지난 박차기의 값이 다음 박찬 발로 새지 않는다
++    //  (박찬 발 burstLeg 는 이 함수가 burstStep 을 켠 바로 그 걸음에만 서고 디디면 지워진다 — update ③ · touchdown. 발이 떠 있는 동안에는 이 함수를 부르지 않는다)
+     const foot = !!RH; // 박자 걸음 디딤 셈 — 짝걸음 따라붙는 발·catch 도 센다
+     this.fastTimeOnly = false; // 박자 걸음 보폭 박자(10/15 22:1x · 22:5x 이탈리아): 빠른 몫은 발 박자 ×mul · 몸 빠르기 ×speedMul
+     if (Math.abs(wf) > vLat && (PR && !foot ? kind === 'walk' && this.pairStep === 'lead' : kind === 'walk' || (kind === 'catch' && this.walking))) {
+@@ -633,6 +636,7 @@ export class Gait {
+         this.fastAccent = FAST_ACCENT; // 박찬 발 디딤 발소리 강조(× 1.3 · × 1.06 — 빠른 걸음과 같은 값 · 10/15 15:2x)
+         this.fastDir = B.side ? 0 : B.fore;
+         this.fastSide = B.side;
++        this.fastDash = !!B.dash; // 움직이는 몸에 건 옆 박차기(sideDash)인가 — 선 채로 건 옆 박차기(update 의 걷기 시작 박차기)와는 박찬 발이 먼 쪽 발일 때의 길 · 내다보는 목표의 한도가 다르다 (target · burstAhead)
+         this.rhyTrail = !!PR;
+         this.burstStep = true; // 부른 쪽(update ③)이 이 걸음의 발을 burstLeg 로 적는다
+         this.kickStep = !B.side; // 뒤 박차기 (옆 박차기는 아님)
+@@ -696,9 +700,17 @@ export class Gait {
+   }
+ 
+   /**
+-   * 첫 걸음 박차기 발(burstLeg)의 디딜 자리 셈(target): 남은 시간 remain 동안 몸이 가려는 속도 × fastK 쪽으로 박찬 가속 한도(maxAccel × burstAccel)로 빨라진다(느려진다)고 보고
+-   *  디딜 때의 몸 자리(px·pz)와 몸 빠르기(x·z)를 내다본다 — 지금 빠르기(vf)로만 보면 아직 거의 서 있는 몸이라 발이 몸 밑에 짧게 떨어지고, 박찬 몸이 그 발을 지나친다
+-   *  (놓으면 '가만히 서기' 무게중심 되돌림이 몸을 도로 끌어온다). 박찬 쪽과 수직인 몫은 지금 빠르기 그대로. 디딜 자리 식(Raibert)은 그대로 이 값을 쓴다
++   * 박찬 발(burstLeg) 디딜 자리의 '옛 내다보기' (target 이 부름): 남은 시간 remain 동안 몸이 가려는 속도 × fastK 쪽으로 박찬 가속 한도(maxAccel × burstAccel = 12.8 m/s²)로 빨라진다(느려진다)고 보고
++   *  디딜 때의 몸 자리(px·pz)와 몸 빠르기(x·z)를 내다본다. 박찬 쪽과 수직인 몫은 지금 빠르기 그대로. 디딜 자리 식(Raibert)은 그대로 이 값을 쓴다.
++   *  12.8 m/s² 는 몸을 밖에서 밀어 주던 때의 값이다 — 지금은 미는 힘이 없어 몸은 다리가 내는 만큼만 빨라진다. 그래서 이 셈으로 딛는 박찬 발은 target 이 가른다(그 가지의 bl):
++   *   · 독일 박찬 걸음(파고들기 · 뒤 박차기)은 이 셈을 쓰지 않는다 — 캡처 점 디딤 (target). 박찬 걸음 가운데 빠른 걸음이 끝난(스틱 뒤집힘 · 멈춤 — fastK 1) 독일 박찬 발은 전과 같이 이 셈(한도 없음).
++   *   · 선 채로 건 옆 박차기(update 의 걷기 시작 박차기): 가는 쪽 발이 박찬 발이면 이 셈 그대로(전과 같은 값 · 한도 없음) · 먼 쪽 발이 박찬 발이면 이 셈을 쓰지 않는다 — 캡처 점 디딤 (target 에 까닭과 잰 값).
++   *   · 움직이는 몸에 건 옆 박차기(sideDash — fastDash)는 어느 발이든 이 셈으로 딛되 목표 빠르기를 다리 빠르기 한도(legVRun)까지만 본다 — 움직이는 몸은 제 빠르기로 내다보되 다리가 못 따라갈 빠르기는 내다보지 않는다.
++   *     한도는 update 의 '가려는 속도 자르기'가 이 걸음에 거는 값과 같다: 옆 박차기는 독일 박찬 걸음이 아니라(kickNow 거짓) 박찬 배율(digV ÷ moveSpeed)은 붙지 않고 legVRun 그대로다.
++   *     한도가 없으면 목표는 가려는 속도 × fastK(옆으로 1.5 m/s · 앞으로 걷다 누르면 조종 속도가 아직 앞이라 2.4 ~ 2.9 m/s)인데 몸은 걷는 한도(1.1 m/s)까지만 간다.
++   *   · 유파 걸음 follow 가지의 박찬 발(동방 AI 의 앞 박찬 걸음 — ai_plan_cn.js)도 전과 같은 값이다(한도 없음 — 이 고침이 재지 않은 길).
++   *  잰 값(츠바이핸더 걷다 옆으로 꺾기 · 흔듦 64 ~ 191 · 128 판 · 한도만): 넘어진 판 7 → 7 · 누른 뒤 1.2 s 에 옆으로 간 거리 0.320 → 0.320 m (걷는 한도 1.1). 걷는 한도를 1.2 로 올린 칸에서는 한도를 알려 주면 17 → 12 판.
++   *  플레이어가 느끼는 것: 걷다 옆을 눌러 박찰 때 옆으로 가는 거리는 그대로이고, 걷는 한도를 올려도 박찬 발이 몸이 못 갈 만큼 멀리 나가 넘어지는 일이 덜 는다 [확인 전 12/03]
+    */
+   burstAhead(p, want, remain, fwd) {
+     const v = this.vf;
+@@ -723,7 +735,7 @@ export class Gait {
+     }
+     const ux = wx / w;
+     const uz = wz / w;
+-    const W = w * k; // 박찬 목표 빠르기 (스틱 쪽 — 앞뒤 몫만이면 그 목표 쪽)
++    const W = this.fastDash ? Math.min(w * k, this.legVRun()) : w * k; // 박찬 목표 빠르기 (스틱 쪽 — 앞뒤 몫만이면 그 목표 쪽) · 걷다 건 옆 박차기는 다리 빠르기 한도까지 (위)
+     const va = v.x * ux + v.z * uz;
+     const a = GAIT.maxAccel * GAIT.burstAccel;
+     const s = Math.sign(W - va);
+@@ -741,11 +753,14 @@ export class Gait {
+   /**
+    * 옆 박차기 명령 (10/21 SIDE_DASH — 시험): 걷는 중에도 다음에 떼는 걸음을 옆 박찬 걸음으로(update 의 걷기 시작 박차기와 같은 this.burst — fastBegin 이 쓴다).
+    *  옆 박차기는 유파 걸음 칸 burstSide(이베리아)만(10/15 사장님 결정) · 판 시작 정지 · 마무리 · 박찬 뒤 세게 멈춤 · 이미 박찬 걸음 중이면 무시. 걸었으면 true
++   *  dash = 움직이는 몸에 건 박차기라는 표시(사람이 걷다 · 비틀거리다 누른 옆 — update · AI 가 건 옆 박차기 — ai_plan_ib.js: 누가 몰든 이 함수로 건 것은 모두) — fastBegin 이 그 걸음의 fastDash 로 옮긴다:
++   *   이 박찬 발은 어느 발이든 옛 내다보기(burstAhead · 목표는 다리 한도까지)로 딛는다. 선 채로 건 옆 박차기(update 의 걷기 시작 박차기 — 표시 없음)는 가는 쪽 발만 옛 내다보기(한도 없음 — 전과 같은 값)이고
++   *   먼 쪽 발은 캡처 점 디딤이다 (target). 골반이 burstStandV(0.3 m/s)보다 느린 선 사람 몸이 옆을 누르면 걷기 시작 박차기가 먼저 걸려 이 함수는 걸지 않는다(update) — 걷지 않아도 그보다 빠르게 움직이는 몸(막 멈춘 · 찌르기 · 베기 바로 뒤)의 누름은 이 함수로 온다
+    */
+   sideDash(side) {
+     const f = this.f;
+     if (!side || !this.P.burstSide || f.feetHeld || f.finish?.amt > 0.5 || this.burstBrake || this.burst || this.fastK > 1) return false;
+-    this.burst = { fore: 0, side: Math.sign(side), lat: 1 };
++    this.burst = { fore: 0, side: Math.sign(side), lat: 1, dash: true };
+     return true;
+   }
+ 
+@@ -1333,7 +1348,7 @@ export class Gait {
+         if (urgent && GAIT.catchLift > l.lift) l.lift = GAIT.catchLift;
+         if (this.fly && kind === 'walk') this.flyStep(l); // 날며 뛰기 (11/20)
+         if (this.burstStep) {
+-          // 첫 걸음 박차기를 쓴 걸음: 그 발(디딜 자리를 박찬 가속으로 내다봄 — target) · 박찬 쪽(세게 멈춤 — 아래 burstBrake)
++          // 박차기를 쓴 걸음: 그 발(박찬 발 — 디딜 자리의 길은 target 이 가름) · 박찬 쪽(세게 멈춤 — 아래 burstBrake)
+           this.burstStep = false;
+           this.burstLeg = l;
+           if (this.fastFore) {
+@@ -2013,7 +2028,8 @@ export class Gait {
+       // (받아 딛기 · 돌려 딛기는 유파 걸음이어도 아래 캡처 점 디딤으로: 펜싱 자세 자리(캡처 점에서 앞뒤 ± 0.29 m)에 한 발만 옮기면 캡처 점이 두 발을 잇는 줄 밖에 남는다 —
+       //  잰 값(싸움 · 레이피어): 옆으로 0.35 m/s 로 넘어가는 몸을 받아 디딘 앞발이 캡처 점 앞 0.29 m 에 떨어져 캡처 점은 받침 밖 0.11 m 그대로, 받아 딛기 네 번에 두 발이 1.24 m 까지 벌어지며 넘어짐)
+       // follow(유파 걸음): 몸이 닿을 곳(아래 walk 가지와 같은 Raibert 몫)을 가운데로 펜싱 자세 자리에 딛는다 — 걷는 동안에도 앞발이 앞, 두 발이 서로 지나가지 않는다
+-      //  (첫 걸음 박차기 발이면 몸 빠르기·디딜 때 자리를 박찬 가속으로 내다본다 — burstAhead)
++      //  (박찬 발이면 몸 빠르기·디딜 때 자리를 박찬 가속으로 내다본다 — burstAhead. 이 가지로 오는 박찬 발은 동방 AI 의 앞 박찬 걸음(ai_plan_cn.js)뿐이다 [읽은]:
++      //   옆 박차기의 이베리아는 유파 걸음 칸에 follow 가 없고, 파고들기 · 뒤 박차기의 독일은 유파 걸음 칸이 없어 둘 다 아래 가지로 간다. 아래 가지의 옆 박차기 고침은 이 가지를 바꾸지 않는다 — 전과 같은 값)
+       //  고른 짝걸음(P.pair.even)은 뗄 때의 꼴(l.fol · l.pairOn)로 끝까지 — 걸음 가운데 빠르기가 followVmax 를 넘나들어 follow ↔ 지나 딛기가 바뀌면 디딜 자리가 펜싱 자세 몫(±0.2 m)만큼
+       //  한 번에 당겨져 앞발이 몸 밑에 떨어지고(몸이 앞발을 지나침) 붙잡기 반사가 켜진다(가까이 앞으로 짧게 톡 — gait_even_feel NT)
+       const v = l === this.burstLeg ? this.burstAhead(p, want, remain, fwd) : this.vf;
+@@ -2051,8 +2067,23 @@ export class Gait {
+       }
+     } else {
+       // 몸이 닿을 때 있을 곳 + 속도 × (딛는 시간의 절반) (Raibert). 속도가 원하는 것보다 빠르면 더 멀리 딛어 받는다
+-      //  (첫 걸음 박차기 발이면 몸 빠르기·디딜 때 자리를 박찬 가속으로 내다본다 — burstAhead)
+-      const bl = l === this.burstLeg && !this.kickNow(); // 옛 식(박찬 가속으로 내다봄)으로 딛는 박찬 발 — 독일 박찬 걸음(파고들기 · 뒤 박차기)은 아니다: 몸을 미는 밖 힘이 없어 12.8 m/s² 로 내다본 자리는 몸보다 멀리 앞이라 몸이 그 발에 걸려 선다(잰 값: 파고들기 두 걸음 뒤 0.27 m/s). 캡처 점 디딤으로 걸음마다 빨라진다
++      //  박찬 발(burstLeg)의 길 — 옛 내다보기(burstAhead: 몸 빠르기·디딜 때 자리를 박찬 가속 12.8 m/s² 로 내다봄 — 몸을 밖에서 밀어 주던 때의 값) 또는 아래 캡처 점 디딤:
++      //   · 독일 박찬 걸음(파고들기 · 뒤 박차기 — kickNow)은 캡처 점 디딤: 몸을 미는 밖 힘이 없어 12.8 m/s² 로 내다본 자리는 몸보다 멀리 앞이라 몸이 그 발에 걸려 선다(잰 값: 파고들기 두 걸음 뒤 0.27 m/s). 캡처 점 디딤으로 걸음마다 빨라진다
++      //   · 선 채로 건 옆 박차기(이베리아 · update 의 걷기 시작 박차기 — fastSide 이고 fastDash 아님)는 박찬 발이 어느 쪽 발이냐로 가른다:
++      //      가는 쪽 발(l.side 가 박찬 쪽)이면 옛 내다보기 그대로(전과 같은 값 — 자리 잡고 선 몸의 박차기는 늘 이 발이다: 64 판 64 번).
++      //      (막 멈춘 · 돌아선 · 밀린 몸의 첫 박차기는 먼 쪽 발이 될 수 있다 — 가는 쪽 발이 방금 디뎠으면 다른 발부터 떼므로: 뒤로 걷다 0.8 s 뒤 47 / 96 판 · 돌아선 1.0 s 안 95 / 96 · 밀린 0.4 s 뒤 17 / 32. 그때는 캡처 점 길로 바뀌되
++      //       누른 뒤 1.2 s 거리는 전과 같다(0.368 → 0.358 · 0.427 → 0.436 m) · 밀린 몸은 더 가고 덜 넘어진다(0.231 → 0.401 m · 넘어짐 2 → 0 / 17) [잰 12/03 · 흔듦 192 ~ 287])
++      //      먼 쪽 발(박찬 쪽의 반대쪽 발 — 앞선 박차기로 벌어진 자세 · 받아 딛던 몸에서 다시 박찰 때 선다)이면 캡처 점 디딤. 옛 내다보기는 이 발을 '몸이 가 있을 자리' 밑으로 가져오는데 몸은 그만큼 안 갔으므로
++      //      두 발이 모두 캡처 점의 가는 쪽에 놓이고(잰 한 판: 캡처 점 +0.05 · 이 발 +0.18 · 다른 발 +0.34 m), 이어 가는 쪽 발을 떼면 몸이 반대쪽으로 넘어간다(−0.8 m/s → 넘어짐). 아래 좌우 규칙(캡처 점은 새로 딛는 발의 안쪽에)을 이 발에도 지키는 것이다.
++      //      잰 값(츠바이핸더 선 채 좌우로 번갈아 옆 박차기 · 1.6 s 마다 · 본판 → 이 꼴): 넘어진 판 16 → 0 / 64 (흔듦 0 ~ 63 · 대본 탐침) · 23 → 3 / 128 (흔듦 64 ~ 191 · walk_act) [잰 12/03].
++      //      자리 잡고 선 몸의 한 번 박차기는 본판과 글자까지 같다(64 판 — 넘어짐 0 · 누른 뒤 1.2 s 에 옆으로 0.48 m). 안 고쳐진 것: 앞다리를 다친 몸(다리 건강 0.5)의 번갈아 박차기 4 → 4 / 32 (흔듦 0 ~ 31 — 192 ~ 223 에서는 0 → 0) · 티소나의 번갈아 박차기 17 → 10 / 96 (남은 것은 셋째 누름이 움직이는 몸에 걸려 sideDash 길로 간 판 — 츠바이핸더는 같은 흔듦에서 17 → 1 / 64) ·
++      //      한 번 박차기 뒤의 비틀거림(스틱을 놓은 뒤에 옆 빠르기가 1.1 m/s 까지 오르고 두 발이 1 m 쯤 벌어졌다 받아 딛는다 — 64 판에 62 판. 1.2 s 거리 0.48 m 가운데 0.18 m 쯤은 이 비틀거림에서 나온다) [잰 12/03].
++      //     (선 채 박찬 발을 모두 캡처 점으로 딛는 꼴도 재 보았다 — 그 비틀거림이 없어지고 번갈아 박차기 넘어짐은 23 → 0 / 128 · 다친 다리 4 → 0 / 32 이지만 한 번 박차기 거리가 0.48 → 0.30 m(짧게 0.3 s 누르면 0.22 → 0.06 m)로 줄고
++      //      박찬 뒤 상대에게서 멀어지지 않아 이어 오는 찌르기에 맞는다(대본 레이피어: 맞은 판 1 → 41 / 64). 거리와 비틀거림은 한 몸이라 어느 쪽을 고를지는 정할 거리 — 이 꼴은 한 번 박차기를 본판대로 둔다)
++      //   · 움직이는 몸에 건 옆 박차기(sideDash — fastDash)는 어느 발이든 옛 내다보기(목표만 다리 한도까지 — burstAhead): 이 발까지 캡처 점 디딤으로 바꾸면 걷다 옆으로 꺾을 때 옆으로 가는 거리가 31 % 줄고(0.320 → 0.220 m) 넘어진 판은 7 → 8 로 얻는 것이 없다
++      //   · 박찬 걸음 가운데 빠른 걸음이 끝난(스틱 뒤집힘 · 멈춤 — fastK 1) 독일 박찬 발은 전과 같이 옛 내다보기(배율 1 · 한도 없음)
++      //  플레이어가 느끼는 것: 츠바이핸더로 선 채 옆을 한 번 눌러 박차는 걸음은 그대로(거리 · 박찬 뒤 비틀거림 모두 전과 같다). 멀쩡한 몸으로 좌우로 잇달아 박찰 때 셋째쯤에 넘어지던 것이 크게 준다(네 ~ 여섯 판에 한 판 → 마흔 판에 한 판쯤). 걷다 옆을 눌러 박차는 걸음 · 긴칼의 파고들기 · 뒤 박차기는 그대로 [확인 전 12/03]
++      const bl = l === this.burstLeg && !this.kickNow() && (!this.fastSide || this.fastDash || l.side * this.fastSide > 0); // 옛 내다보기로 딛는 박찬 발인가 (위 — 선 채로 건 옆 박차기의 먼 쪽 발만 새로 빠짐)
+       const v = bl ? this.burstAhead(p, want, remain, fwd) : this.vf;
+       const Tst = this.fly ? this.flyTc : this.sT * (1 + (this.rk > 0 ? this.dsF : this.P.dsFrac)); // 뛰는 걸음은 두 발 디딤 몫 RUN.dsFrac 섞음 (11/18) · 날며 뛰기는 한 발 디딤 Tc (11/20)
+       let px = bl ? v.px : p.x + v.x * remain;
+@@ -2065,11 +2096,11 @@ export class Gait {
+       //  좌우는 걸음 너비 ÷ (e^(ω·T) + 1) 만큼 바깥에 발바닥 가운데를 둔다. 몸이 밀리면 캡처 점이 먼저 움직이므로 발이 그쪽으로 따라간다(몸을 붙드는 밖 힘이 없으니 발이 받아야 한다).
+       //  좌우 규칙: 디딜 때 캡처 점은 새로 딛는 발의 안쪽(다른 발 쪽)에 있어야 한다 — 바깥에 있으면 다음 발(반대쪽 발)은 다리를 꼬지 않고는 받을 수 없다.
+       //   그래서 '못 미치는 몫'의 좌우 성분이 이 발 쪽을 향하면(옆으로 갈 때 가는 쪽 발) 그 성분은 버린다 — 가는 쪽 발은 캡처 점 바로 바깥에 딛고, 따라오는 발이 간격을 좁힌다.
+-      //  날며 뛰기 · 첫 걸음 박차기 발은 위 옛 식 그대로(그 걸음들은 다시 맞추지 않음)
++      //  날며 뛰기 · 옛 내다보기로 딛는 박찬 발(위 bl)은 위 옛 식 그대로(그 걸음들은 다시 맞추지 않음)
+       let sole = false; // 아래 자리가 발바닥 가운데 기준인가 (캡처 점 디딤) — 발목 자리로 옮김
+       if (!this.fly && !bl && this.capAt(other.stance ? other : null, remain, want)) {
+         const E = Math.exp(this.capW * Math.max(0.2, this.sT));
+-        this.stepVel(want, l === this.burstLeg ? GAIT.kickDv : GAIT.capDv); // 독일 박찬 발은 한 걸음에 더 크게 빨라진다 (GAIT.kickDv)
++        this.stepVel(want, l === this.burstLeg ? GAIT.kickDv : GAIT.capDv); // 캡처 점으로 딛는 박찬 발(독일 박찬 걸음 · 선 채로 건 옆 박차기의 먼 쪽 발)은 한 걸음에 더 크게 빨라진다 (GAIT.kickDv — 전부터 있던 가름 그대로)
+         px = _capC.x;
+         pz = _capC.z;
+         l.capX = _cap.x; // 내다본 디딜 때의 캡처 점 · 무게중심 · 속도 (재는 도구가 실제와 견준다)
+@@ -2112,7 +2143,7 @@ export class Gait {
+       }
+       l.capIx = out.x; // 캡처 점이 바라는 자리 (아래 닿는 거리 · 다리 꼬임 막기로 잘리기 전) → l.capMiss (target 끝)
+       l.capIz = out.z;
+-      l.capIdeal = sole; // (옛 식으로 정한 첫 걸음 박차기 · 날며 뛰기 발은 아래 캡처 점 지킴을 받는다)
++      l.capIdeal = sole; // (옛 식으로 정한 박찬 발(위 bl) · 날며 뛰기 발은 아래 캡처 점 지킴을 받는다)
+       l.cross = false;
+       if (this.P.crossSide || this.P.arcYaw) {
+         // 이베리아 둥근 걸음(10/10 유파 걸음 ⑤ — 몬탄테 둥근 걸음 [원전 2차]): 옆으로 돌 때(옆 몫이 크면) 발끝을 도는 쪽으로 틀어 딛고(arcYaw),
+diff --git a/src/run.js b/src/run.js
+index b4f0609..3b79ecc 100644
+--- a/src/run.js
++++ b/src/run.js
+@@ -101,13 +101,20 @@ export function runStep(f, dt) {
+     // 들어가기 (11/21 사장님 '끝까지 밀고 2초 이상 유지하면 뛰기 시작.'): 스틱을 끝(RUN.stickIn)까지 민 채 RUN.hold(실제 2 s) 넘게 버티면 뜀 — 그동안은 걷기.
+     //  버티는 셈(R.hold)은 뛸 수 있을 때만 — 앞 쪽 · 기력 RUN.startAt 이상 · 서 있음 · 다시 걺 · 공격 · 막기 아님 (하나라도 깨지면 처음부터).
+     //  스틱이 RUN.stickOut 안으로 돌아오거나 · 버티기 시작한 스틱 방향에서 RUN.holdTurn(rad) 넘게 돌면 처음부터 (그 자리에서 새로 셈)
++    //  빠른 걸음(gait.fastK > 1 — 이탈리아 박자 걸음의 빠른 디딤 · 박찬 걸음)이 걸린 스텝에는 켜지 않는다 — 버틴 셈은 그대로 두고 그 걸음이 끝난 스텝(다음 걸음을 떼며 fastK 가 1 로 돌아온 때)에 켠다.
++    //   까닭: 뛰는 동안은 박자 걸음을 세지 않지만(gait.js update — 빠른 디딤이 뛰는 빠르기에 또 곱해지므로) 이미 걸린 빠른 디딤의 배율은 그 걸음이 끝날 때까지 남아, 뛰기 첫 걸음에 겹친다 [읽은].
++    //   잰 값(레이피어 걷기 ↔ 뛰기 · 흔듦 64 ~ 191 · 128 판): 넘어진 판 4 → 0. 뛰기가 켜지는 때(끝까지 민 때부터)는 2.20 s → 평균 2.27 s · 가장 늦은 누름 2.53 s (흔듦 0 ~ 63 · 64 판에서는 평균 2.28 s · 가장 늦은 누름 2.61 s).
++    //   기다리는 몫은 걸린 빠른 디딤 몫이 끝날 때까지다 — 레이피어 걷기의 빠른 디딤 몫은 1.33 s 마다 0.42 s 씩 이어진다(걷기 시작 첫 몫만 0.47 s) [잰 12/03 · 한 판]: 멀쩡한 몸은 길어야 0.42 s · 평균 0.07 s.
++    //   다리를 다친 몸(다리 건강 0.5)은 길어야 0.44 s · AI 가 모는 몸은 평균 0.13 s · 길어야 0.41 s [잰 12/03 · 반박 쪽 값]. 끝내 안 켜진 누름은 없다(192 누름).
++    //   플레이어가 느끼는 것: 레이피어로 끝까지 민 채 버티면 뛰기가 평균 0.07 s(길면 0.44 s) 늦게 켜지고 그 첫 걸음에 넘어지지 않는다 — 스틱 테두리(main.js)는 버틴 셈으로 차므로 다 찬 뒤 그만큼 안 뛰는 틈이 보일 수 있다.
++    //    그 스텝에 빠른 걸음이 안 걸린 몸(긴칼 · 츠바이핸더로 곧게 밀 때)은 켜지는 때가 그대로 [확인 전 12/03]
+     const ang = Math.atan2(sx, sy);
+     const ok = front && R.armed && v >= RUN.startAt && !brk && !busy && canRun(f);
+     if (R.hold > 0 && (!ok || reach < RUN.stickOut || Math.abs(wrap(ang - R.ha)) > RUN.holdTurn)) R.hold = 0;
+     if (ok && (R.hold > 0 || reach >= RUN.stickIn)) {
+       if (!(R.hold > 0)) R.ha = ang;
+       R.hold += dt;
+-      if (R.hold >= RUN.hold - 1e-9) { // (스텝 dt 를 거듭 더한 셈의 끝자리 어긋남 — 1e-9)
++      if (R.hold >= RUN.hold - 1e-9 && !(f.gait.fastK > 1)) { // (스텝 dt 를 거듭 더한 셈의 끝자리 어긋남 — 1e-9) · 빠른 걸음이 걸린 스텝은 건너뜀(위 — ok 이면 f.gait 는 있다: canRun)
+         R.on = true;
+         R.end = null;
+         R.runs++;
+diff --git a/tools/sim/run_burst_foot.test.mjs b/tools/sim/run_burst_foot.test.mjs
+new file mode 100644
+index 0000000..1317fe3
+--- /dev/null
++++ b/tools/sim/run_burst_foot.test.mjs
+@@ -0,0 +1,377 @@
++// 뛰기 시작 · 박찬 발 디딜 자리 시험 (12/03 '빠르게 걸어도 서 있는 다리' 고침 묶음 — src/run.js runStep · src/gait.js fastBegin · burstAhead · target):
++//  ① 뛰기는 빠른 걸음(gait.fastK > 1)이 걸린 스텝에는 켜지지 않고 그 걸음이 끝난 스텝에 켜진다 — 빠른 걸음이 안 걸린 몸은 켜지는 스텝이 전과 같다.
++//  ② 박찬 발(burstLeg)의 길: 선 채로 건 옆 박차기(이베리아)는 가는 쪽 발이면 전과 같은 옛 내다보기(burstAhead · 한도 없음) · 먼 쪽 발이면 캡처 점 디딤 ·
++//     움직이는 몸에 건 옆 박차기(sideDash)는 어느 발이든 옛 내다보기이되 목표 빠르기는 다리 한도(legVRun)까지 ·
++//     독일 박찬 걸음(파고들기 · 뒤 박차기)은 전과 같은 길(걸린 동안 캡처 점 디딤 · 빠른 걸음이 끝난 뒤는 한도 없는 옛 내다보기).
++//  넘어진 판 수가 아니라 기제를 묻는다: 박찬 발의 target 부름마다 '옛 내다보기를 불렀나 · 그 값이 어느 식과 같은가'를 직접 본다(본판의 숫자를 박지 않음).
++//  node --test tools/sim/run_burst_foot.test.mjs
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { CONFIG, newRound, DT, THREE } from './harness_m.mjs';
++import { runStep } from '../../src/run.js';
++
++const { RUN, GAIT } = CONFIG;
++const N_HOLD = Math.ceil(RUN.hold / DT - 1e-9); // 끝까지 민 첫 스텝부터 세어 뛰기가 켜지는 스텝 (run.js: 버틴 셈 ≥ RUN.hold − 1e-9)
++const STEP_T = 0.45; // 걸음 하나 (s) — 빠른 걸음을 기다리는 몫의 선 [확인 전 12/03]
++
++// ── ① 뛰기 시작 (판 없이 runStep 만) ──
++/** runStep 만 부르는 몸 (tools/sim/run.test.mjs 의 mock 과 같은 칸) — gait.fastK 를 시험이 정한다 */
++function mock(fastK, ai = false) {
++  return {
++    humanInput: !ai, aiControlled: ai, // 누가 몰든 같은 길이어야 한다 (사람 / AI 가름 없음)
++    alive: true, state: 'stand', feetHeld: false, heading: 0, legHealth: 1, weapon: {}, swordArt: { tradition: 'german' },
++    gait: { active: true, P: GAIT, ...(fastK === undefined ? {} : { fastK }) }, skill: {}, faceTarget: { x: 10, y: 1, z: 0 },
++    stamina: { value: 100, exhausted: false, attacking: false, guarding: false, infinite: false },
++    bodies: { pelvis: { translation: () => ({ x: 0, y: 0.9, z: 0 }), linvel: () => ({ x: 0, y: 0, z: 0 }) } },
++    move: new THREE.Vector2(), stickX: 0, stickY: 1, runReach: 0, wearsPlate: () => false,
++  };
++}
++const press = (f) => { f.runReach = 1; f.move.set(f.stickX, f.stickY); runStep(f, DT); return f.run.on; };
++
++test('뛰기 시작: 빠른 걸음이 걸린 스텝에는 켜지지 않고(버틴 셈은 그대로) 그 걸음이 끝난 스텝에 곧바로 켜진다 — 배율이 얼마든(1 보다 크면) · 누가 몰든', () => {
++  // 배율: 이탈리아 빠른 디딤 1.78 · 독일 박찬 걸음(digV ÷ moveSpeed = 1.375) · 1 을 조금 넘는 값
++  for (const k of [1.78, GAIT.digV / GAIT.moveSpeed, 1.02]) {
++    for (const ai of [false, true]) {
++      const f = mock(k, ai), who = `fastK ${k.toFixed(3)} · ${ai ? 'AI 가 모는 몸' : '사람 몸'}`;
++      for (let i = 1; i <= N_HOLD + 30; i++) assert.equal(press(f), false, `${who}: 빠른 걸음이 걸린 스텝 ${i} (버틴 셈이 찬 스텝 = ${N_HOLD}) 에는 걷기`);
++      assert.ok(f.run.hold >= RUN.hold - 1e-9, `${who}: 기다리는 동안 버틴 셈은 지워지지 않는다`);
++      f.gait.fastK = 1;
++      assert.equal(press(f), true, `${who}: 빠른 걸음이 끝난 첫 스텝에 켜진다`);
++      assert.equal(f.run.runs, 1);
++      assert.equal(f.run.hold, 0);
++    }
++  }
++});
++
++test('뛰기 시작: 빠른 걸음이 안 걸린 몸은 전과 같은 스텝에 켜진다 (버틴 셈이 찬 바로 그 스텝 — fastK 1 · fastK 칸이 없는 몸 · 누가 몰든)', () => {
++  for (const k of [1, undefined]) {
++    for (const ai of [false, true]) {
++      const f = mock(k, ai);
++      for (let i = 1; i < N_HOLD; i++) assert.equal(press(f), false, `스텝 ${i} 는 걷기`);
++      assert.equal(press(f), true, `스텝 ${N_HOLD} 에 켜진다 (fastK ${k} · ${ai ? 'AI' : '사람'})`);
++    }
++  }
++});
++
++// ── 판 (사람 입력이 모는 몸 하나 · 상대는 멀리 가만히) ──
++class Still { constructor(me) { this.me = me; this.stats = {}; } update() { this.me.move.set(0, 0); this.me.stickX = 0; this.me.stickY = 0; } }
++function round(weapon, seed = 11) {
++  const G = newRound({ walls: false, weapon, seed, AIClass: Still, gap: 3 });
++  for (const { rb } of G.enemy.meshes) { const t = rb.translation(); rb.setTranslation({ x: t.x + 25, y: t.y, z: t.z }, true); }
++  const P = G.player;
++  P.humanInput = true;
++  const go = (secs, mx, my, reach = 0, each) => {
++    const n = Math.round(secs / DT);
++    for (let i = 0; i < n; i++) { P.move.set(mx, my); P.stickX = mx; P.stickY = my; P.runReach = reach; G.step(); if (each?.(i) === false) break; }
++  };
++  go(1.5, 0, 0); // 서서 자리 잡기
++  return { G, P, g: P.gait, go };
++}
++
++/** 끝까지 민 채 뛰기가 켜질 때까지 → { n 켜진 스텝(누른 첫 스텝 = 1) · kOn 켜진 스텝에 runStep 이 본 fastK · kHold 버틴 셈이 찬 스텝에 본 fastK · first 버틴 셈이 찬 뒤 fastK 가 1 로 보인 첫 스텝 } */
++function pressUntilRun(R) {
++  const { P, g } = R;
++  const o = { n: null, kOn: null, kHold: null, first: null };
++  let i = 0, k = g.fastK; // 다음 스텝의 runStep 이 볼 값 = 지난 스텝 걸음 셈이 남긴 fastK (fighter.step: runStep 이 걸음 셈보다 먼저)
++  R.go(RUN.hold + 1.2, 0, 1, 1, () => {
++    i++;
++    const seen = k;
++    k = g.fastK;
++    if (i === N_HOLD) o.kHold = seen;
++    if (i >= N_HOLD && o.first == null && !(seen > 1)) o.first = i;
++    if (P.run?.on) { o.n = i; o.kOn = seen; return false; }
++  });
++  return o;
++}
++
++test('뛰기 시작 (판 · 레이피어 — 이탈리아 박자 걸음): 버틴 셈이 빠른 디딤 가운데 차면 그 디딤이 끝난 첫 스텝에 켜진다 · 기다리는 몫은 걸음 하나 안', () => {
++  const R = round('rapier');
++  R.go(1.2, 0, 1);
++  const got = [];
++  for (let c = 0; c < 2; c++) {
++    got.push(pressUntilRun(R));
++    R.go(1.0, 0, 1, 0); // 걷기로 (버틴 셈 · 뛰기 지움)
++  }
++  R.G.world.free();
++  for (const [c, o] of got.entries()) {
++    assert.notEqual(o.n, null, `누름 ${c}: 뛰기가 켜져야`);
++    assert.ok(!(o.kOn > 1), `누름 ${c}: 뛰기가 켜진 스텝에 빠른 걸음이 걸려 있음 (fastK ${o.kOn} · 스텝 ${o.n} · 버틴 셈이 찬 스텝 ${N_HOLD})`);
++    assert.equal(o.n, o.first, `누름 ${c}: 버틴 셈이 찬 뒤 빠른 걸음이 안 걸린 첫 스텝에 켜져야`);
++    assert.ok((o.n - N_HOLD) * DT <= STEP_T + 1e-9, `누름 ${c}: 기다린 몫 ${((o.n - N_HOLD) * DT).toFixed(3)} s 가 걸음 하나(${STEP_T} s) 안`);
++  }
++  assert.ok(got.some((o) => o.kHold > 1), '이 판에는 버틴 셈이 빠른 디딤 가운데 차는 누름이 있어야 한다 (없으면 이 시험은 고침을 못 본다 — 흔듦 · 걷는 길이를 바꿀 것)');
++  assert.ok(got.some((o) => o.n > N_HOLD), '그 누름은 기다렸다가 켜진다');
++});
++
++test('뛰기 시작 (판 · 긴칼 — 박자 걸음 없음): 켜지는 스텝이 전과 같다 (버틴 셈이 찬 바로 그 스텝)', () => {
++  const R = round('longsword');
++  R.go(1.2, 0, 1); // 걷기 시작의 파고들기(박찬 걸음 둘)는 여기서 끝난다
++  const o = pressUntilRun(R);
++  R.G.world.free();
++  assert.ok(!(o.kHold > 1), '버틴 셈이 찬 스텝에 빠른 걸음 없음');
++  assert.equal(o.n, N_HOLD);
++});
++
++// ── ② 박찬 발의 길 ──
++/** 옛 내다보기 식 (gait.js burstAhead 와 같은 셈 · cap = 목표 빠르기 한도 — 없으면 Infinity). c = 부를 때의 값 */
++function aheadRef(c, cap) {
++  let wx = c.want.x, wz = c.want.z, k = c.k;
++  if (c.fore) { const wfo = wx * c.fwd.x + wz * c.fwd.z; wx += c.fwd.x * wfo * (k - 1); wz += c.fwd.z * wfo * (k - 1); k = 1; }
++  const w = Math.hypot(wx, wz);
++  if (w < 1e-6) return { x: c.vx, z: c.vz, px: c.p.x + c.vx * c.remain, pz: c.p.z + c.vz * c.remain, raw: 0 };
++  const ux = wx / w, uz = wz / w, raw = w * k, W = Math.min(raw, cap);
++  const va = c.vx * ux + c.vz * uz, a = GAIT.maxAccel * GAIT.burstAccel, s = Math.sign(W - va);
++  const tr = Math.min(c.remain, Math.abs(W - va) / a);
++  const d = va * tr + 0.5 * s * a * tr * tr + W * (c.remain - tr);
++  const vEnd = va + s * a * tr;
++  return { x: c.vx + (vEnd - va) * ux, z: c.vz + (vEnd - va) * uz, px: c.p.x + (c.vx - va * ux) * c.remain + ux * d, pz: c.p.z + (c.vz - va * uz) * c.remain + uz * d, raw, along: vEnd, va };
++}
++const same = (o, r) => Math.abs(o.x - r.x) < 1e-12 && Math.abs(o.z - r.z) < 1e-12 && Math.abs(o.px - r.px) < 1e-12 && Math.abs(o.pz - r.pz) < 1e-12;
++
++/** 박찬 발의 target 부름을 적는다 → rec[] { kick 독일 박찬 걸음이 걸렸나 · side · dash · follow · call 옛 내다보기를 불렀으면 그때의 값과 돌려준 값 · cap 캡처 점 디딤인가 · reach 골반 ~ 디딜 자리 · lv 다리 한도 ·
++ *   lead 박찬 발이 가는 쪽 발인가(l.side 가 박찬 쪽) · k 그때의 fastK · dv 그 부름이 stepVel 에 넘긴 걸음 몫(캡처 점 디딤일 때) · tag 시험이 붙이는 표 } */
++function watch(R) {
++  const { P, g } = R;
++  const rec = [];
++  let call = null, dv = null;
++  const ahead = g.burstAhead, target = g.target, stepVel = g.stepVel;
++  rec.tag = null;
++  g.stepVel = function (want, d) { dv = d; return stepVel.call(this, want, d); };
++  g.burstAhead = function (p, want, remain, fwd) {
++    const c = { p: { x: p.x, z: p.z }, want: { x: want.x, z: want.z }, fwd: { x: fwd.x, z: fwd.z }, remain, vx: this.vf.x, vz: this.vf.z, k: this.fastK, fore: this.fastFore };
++    const o = ahead.call(this, p, want, remain, fwd);
++    call = { c, o: { x: o.x, z: o.z, px: o.px, pz: o.pz } };
++    return o;
++  };
++  g.target = function (l, want, fwd, rgt, remain) {
++    const burst = l === this.burstLeg, kick = this.kickNow();
++    call = null;
++    dv = null;
++    target.call(this, l, want, fwd, rgt, remain);
++    rec.last = { want: { x: want.x, z: want.z }, fwd: { x: fwd.x, z: fwd.z }, rgt: { x: rgt.x, z: rgt.z } }; // 걸음 셈이 쓰는 방향 값 (바로 부르는 시험이 빌려 씀)
++    if (!burst) return;
++    const p = P.bodies.pelvis.translation();
++    rec.push({ kick, side: this.fastSide, dash: this.fastDash, follow: this.follow, call, cap: l.capIdeal, reach: Math.hypot(l.p1.x - p.x, l.p1.z - p.z), lv: this.legVRun(), lead: l.side * this.fastSide > 0, k: this.fastK, dv, tag: rec.tag });
++  };
++  return rec;
++}
++
++const SETTLE = 0.6; // 판 시작 정지가 풀릴 때까지 더 서 있는 시간 (s) — round() 의 1.5 s 에 더함 [확인 전 12/03]
++
++test('선 채로 건 옆 박차기 (츠바이핸더 — 이베리아) · 자리 잡고 선 몸의 한 번 박차기: 박찬 발은 가는 쪽 발이고 전과 같은 옛 내다보기(한도 없음)로 딛는다 — 곧게 옆 · 비스듬히 뒤옆', () => {
++  for (const [mx, my] of [[1, 0], [-1, 0], [1, -0.7]]) {
++    const R = round('zweihander');
++    const rec = watch(R);
++    R.go(SETTLE, 0, 0);
++    R.go(0.8, mx, my);
++    const st = R.P.state;
++    R.G.world.free();
++    const who = `스틱 ${mx},${my}`;
++    assert.ok(rec.length >= 5, `${who}: 옆 박찬 발이 떠야 (target 부름 ${rec.length})`);
++    for (const [i, r] of rec.entries()) {
++      assert.equal(r.side, Math.sign(mx), `${who}: 옆 박차기`);
++      assert.equal(r.kick, false, `${who} 부름 ${i}: 옆 박찬 발은 독일 박찬 걸음(kickStep)이 아니다 — 걷는 한도에 박찬 배율이 붙지 않는다`);
++      assert.equal(r.follow, false, '이베리아는 유파 걸음 follow 가지로 가지 않는다');
++      assert.ok(!r.dash, `${who}: 선 채로 건 박차기에는 움직이는 몸 표시(fastDash)가 없다`); // (본판에는 이 칸이 없다 — 이 시험은 본판에서도 통과한다: 한 번 박차기의 길은 전과 같다)
++      assert.equal(r.lead, true, `${who} 부름 ${i}: 자리 잡고 선 몸의 박찬 발은 가는 쪽 발`);
++      assert.notEqual(r.call, null, `${who} 부름 ${i}: 가는 쪽 박찬 발은 옛 내다보기(burstAhead)로 딛는다 — 한 번 박차기의 거리를 지키는 길`);
++      assert.equal(r.cap, false);
++      const ref = aheadRef(r.call.c, Infinity);
++      assert.ok(same(r.call.o, ref), `${who} 부름 ${i}: 내다본 값이 전의 식(한도 없음 · 목표 ${ref.raw.toFixed(3)} m/s)과 다름`);
++    }
++    assert.ok(rec.some((r) => aheadRef(r.call.c, Infinity).raw > r.lv + 0.1), `${who}: 한도 없는 목표가 다리 한도를 넘는 부름이 있어야 한다 (없으면 '한도 없음'을 못 본다)`);
++    assert.equal(st, 'stand');
++  }
++});
++
++test('선 채로 좌우로 잇달아 건 옆 박차기 (판): 먼 쪽 발이 박찬 발이 되면 옛 내다보기를 부르지 않고 캡처 점 디딤(걸음 몫 kickDv)으로 · 가는 쪽 발이면 전과 같은 옛 내다보기', () => {
++  const R = round('zweihander');
++  const rec = watch(R);
++  R.go(SETTLE, 0, 0);
++  for (let k = 0; k < 6; k++) {
++    rec.tag = k;
++    R.go(0.6, k % 2 ? -1 : 1, 0);
++    R.go(1.0, 0, 0);
++    if (R.P.state !== 'stand') break;
++  }
++  const st = R.P.state;
++  R.G.world.free();
++  assert.equal(st, 'stand', '이 판은 넘어지지 않는다');
++  let nFar = 0, nLead = 0;
++  for (const [i, r] of rec.entries()) {
++    assert.notEqual(r.side, 0, '옆 박차기');
++    assert.equal(r.kick, false, `부름 ${i}(번 ${r.tag}): 옆 박찬 발은 가는 쪽이든 먼 쪽이든 독일 박찬 걸음(kickStep)이 아니다 — 캡처 점으로 딛는 먼 쪽 발에도 박찬 배율이 붙지 않는다`);
++    assert.equal(r.follow, false);
++    if (r.dash) { assert.notEqual(r.call, null, `부름 ${i}(번 ${r.tag}): 움직이는 몸에 건 박찬 발은 옛 내다보기`); continue; }
++    if (r.lead) {
++      nLead++;
++      assert.notEqual(r.call, null, `부름 ${i}(번 ${r.tag}): 가는 쪽 박찬 발은 옛 내다보기`);
++      assert.ok(same(r.call.o, aheadRef(r.call.c, Infinity)), `부름 ${i}(번 ${r.tag}): 가는 쪽 박찬 발의 내다본 값이 전의 식(한도 없음)과 다름`);
++      continue;
++    }
++    nFar++;
++    assert.equal(r.call, null, `부름 ${i}(번 ${r.tag} · fastK ${r.k}): 선 채로 건 옆 박차기의 먼 쪽 박찬 발이 옛 내다보기(burstAhead)를 불렀다`);
++    assert.equal(r.cap, true, `부름 ${i}(번 ${r.tag}): 캡처 점 디딤`);
++    assert.equal(r.dv, GAIT.kickDv, `부름 ${i}(번 ${r.tag}): 캡처 점으로 딛는 박찬 발의 걸음 몫은 GAIT.kickDv`);
++    assert.ok(r.reach <= R.g.P.maxReach + 1e-9, `부름 ${i}: 디딜 자리가 골반에서 ${r.reach.toFixed(3)} m (다리가 닿는 거리 ${R.g.P.maxReach})`);
++  }
++  assert.ok(nLead >= 5 && nFar >= 5, `이 판에는 가는 쪽 박찬 발(${nLead})과 먼 쪽 박찬 발(${nFar}) 부름이 모두 있어야 한다 (없으면 이 시험은 고침을 못 본다 — 쉬는 길이 · 번 수를 바꿀 것)`);
++});
++
++// (판에서는 옆 박찬 발이 떠 있는 0.22 s 안에 스틱을 뒤집거나 놓아도 빠른 걸음이 끝나지 않는다 — 조종 속도가 천천히 바뀌므로 [잰 12/03 · 위 판을 그렇게 고쳐 돌려 0 번]. 그 길은 아래에서 target 을 바로 불러 본다)
++test('박찬 발의 길 가름 (target 을 바로 부름 — 츠바이핸더 선 몸): 옛 내다보기를 부르는 것은 가는 쪽 발이거나 움직이는 몸 표시가 있을 때뿐 — 배율 · 빠른 걸음이 끝났는지와 상관없이', () => {
++  const R = round('zweihander');
++  const rec = watch(R);
++  R.go(SETTLE, 0, 0);
++  const g = R.g;
++  R.go(0.3, 0, 1); // 앞으로 한 걸음 — 걸음 셈이 쓰는 방향 값을 얻는다 (rec.last)
++  R.go(1.5, 0, 0); // 다시 두 발로 선다
++  for (let i = 0; i < 30 && !(g.legs.F.stance && g.legs.B.stance); i++) R.go(0.1, 0, 0);
++  const V = rec.last;
++  assert.ok(V && g.legs.F.stance && g.legs.B.stance && R.P.state === 'stand', '두 발로 선 몸이어야');
++  const out = [];
++  let calls = 0, dv = null;
++  const ahead = g.burstAhead, stepVel = g.stepVel;
++  g.burstAhead = function (...a) { calls++; return ahead.apply(this, a); };
++  g.stepVel = function (want, d) { dv = d; return stepVel.call(this, want, d); };
++  const kS = GAIT.burstSideV / (GAIT.moveSpeed * GAIT.sideFactor * (g.P.sideMul || 1)); // 곧게 옆 박찬 배율 (fastBegin 과 같은 셈)
++  for (const l of [g.legs.F, g.legs.B]) {
++    for (const fs of [1, -1]) {
++      for (const dash of [false, true]) {
++        for (const k of [kS, 2.4, 1]) {
++          g.burst = null; g.kickStep = false; g.burstLeg = l; g.fastSide = fs; g.fastDash = dash; g.fastK = k; g.fastFore = false;
++          l.kind = 'walk';
++          calls = 0; dv = null;
++          const want = new THREE.Vector3(V.rgt.x * fs * 1.0, 0, V.rgt.z * fs * 1.0);
++          g.target(l, want, new THREE.Vector3(V.fwd.x, 0, V.fwd.z), new THREE.Vector3(V.rgt.x, 0, V.rgt.z), GAIT.burstT);
++          out.push({ leg: l.k, lead: l.side * fs > 0, dash, k, called: calls > 0, cap: l.capIdeal, dv });
++        }
++      }
++    }
++  }
++  g.burstLeg = null;
++  R.G.world.free();
++  assert.equal(out.length, 24);
++  for (const o of out) {
++    const who = `발 ${o.leg} · ${o.lead ? '가는 쪽' : '먼 쪽'} · 표시 ${o.dash} · fastK ${o.k.toFixed(2)}`;
++    assert.equal(o.called, o.lead || o.dash, `${who}: 옛 내다보기를 ${o.called ? '불렀다' : '안 불렀다'}`);
++    if (!o.called) {
++      assert.equal(o.cap, true, `${who}: 캡처 점 디딤`);
++      assert.equal(o.dv, GAIT.kickDv, `${who}: 걸음 몫은 GAIT.kickDv`);
++    } else assert.equal(o.cap, false, `${who}: 옛 내다보기로 딛는 발은 캡처 점 디딤이 아니다`);
++  }
++});
++
++test('걷다 건 옆 박차기 (츠바이핸더 · sideDash): 박찬 발은 옛 내다보기로 딛되 내다보는 목표 빠르기가 다리 한도(legVRun)를 넘지 않는다', () => {
++  const R = round('zweihander');
++  const rec = watch(R);
++  R.go(1.5, 0, 1); // 앞으로 걷다가
++  assert.equal(rec.length, 0, '앞으로 걷는 동안에는 박찬 발 없음');
++  R.go(0.8, 1, 0); // 옆을 누름
++  R.G.world.free();
++  assert.ok(rec.length >= 5, `옆 박찬 발이 떠야 (target 부름 ${rec.length})`);
++  let over = 0;
++  for (const [i, r] of rec.entries()) {
++    assert.notEqual(r.side, 0, '옆 박차기');
++    assert.equal(r.kick, false, '옆 박차기는 독일 박찬 걸음이 아니다 — 박찬 배율(digV ÷ moveSpeed)이 한도에 붙지 않는다');
++    assert.equal(r.follow, false);
++    assert.notEqual(r.call, null, `부름 ${i}: 걷다 건 옆 박차기의 박찬 발은 옛 내다보기(burstAhead)로 딛는다`);
++    assert.equal(r.cap, false);
++    const ref = aheadRef(r.call.c, r.lv);
++    assert.ok(same(r.call.o, ref), `부름 ${i}: 내다본 값이 '목표 빠르기를 다리 한도 ${r.lv} 까지'로 센 값과 다름 (한도 없는 목표 ${ref.raw.toFixed(3)} m/s)`);
++    assert.ok(ref.along <= Math.max(r.lv, ref.va) + 1e-9, `부름 ${i}: 박찬 쪽으로 내다본 빠르기 ${ref.along.toFixed(3)} 가 한도 ${r.lv} (와 지금 빠르기 ${ref.va.toFixed(3)}) 를 넘음`);
++    if (ref.raw > r.lv + 0.1) over++;
++    assert.equal(r.dash, true, '움직이는 몸에 건 박차기 표시(fastDash)');
++  }
++  assert.ok(over > 0, '이 판에는 한도 없는 목표가 다리 한도를 넘는 부름이 있어야 한다 (없으면 한도를 못 본다)');
++});
++
++test('옆 박차기 명령(sideDash)은 누가 몰든 · 몸이 느려도 움직이는 몸 표시(dash)를 단다 — 사람 / AI 가름 없음', () => {
++  for (const ai of [false, true]) {
++    const R = round('zweihander');
++    R.go(SETTLE, 0, 0);
++    R.P.humanInput = !ai;
++    R.P.aiControlled = ai;
++    const slow = Math.hypot(R.g.vf.x, R.g.vf.z);
++    const ok = R.g.sideDash(1), B = R.g.burst;
++    R.G.world.free();
++    assert.ok(slow < GAIT.burstStandV, '이 판의 몸은 서 있다 (골반 빠르기가 burstStandV 아래)');
++    assert.equal(ok, true, `${ai ? 'AI 가 모는 몸' : '사람 몸'}: 옆 박차기가 걸려야`);
++    assert.equal(B?.dash, true, `${ai ? 'AI 가 모는 몸' : '사람 몸'}: 건 박차기에 표시가 있어야`);
++    assert.equal(B.side, 1);
++  }
++});
++
++/** 긴칼 판 둘(한 번만 돌림): ㉮ 선 채 앞으로 밀어 파고들기 — 처음에 fastDash 를 일부러 켜 둔다 · ㉯ 선 채 뒤로 밀어 뒤 박차기, 박찬 발이 뜬 세 스텝 뒤 스틱을 앞으로 뒤집음(빠른 걸음이 끝난 박찬 발) */
++let LS = null;
++function longswordRounds() {
++  if (LS) return LS;
++  const A = round('longsword');
++  const recA = watch(A);
++  A.g.fastDash = true; // 지난 박차기가 남긴 값인 것처럼
++  let dashAtDig = null;
++  A.go(1.2, 0, 1, 0, () => { if (dashAtDig == null && A.g.burstLeg) dashAtDig = A.g.fastDash; });
++  const digs = A.g.digs;
++  A.G.world.free();
++  const B = round('longsword');
++  const recB = watch(B);
++  let flip = null;
++  B.go(1.0, 0, -1, 0, (i) => { if (B.g.burstLeg) { flip = i + 3; return false; } });
++  if (flip != null) { B.go(2 * DT, 0, -1); B.go(0.6, 0, 1); }
++  B.G.world.free();
++  return (LS = { rec: [...recA, ...recB], nDig: recA.length, digs, dashAtDig, flip });
++}
++
++test('독일 박찬 걸음 (긴칼 파고들기 · 뒤 박차기)은 전과 같은 길: 걸린 동안은 캡처 점 디딤 · 빠른 걸음이 끝난 박찬 발은 한도 없는 옛 내다보기', () => {
++  const { rec, nDig, digs, flip } = longswordRounds();
++  assert.ok(digs >= 1 && nDig >= 5, `파고들기 박찬 발이 떠야 (digs ${digs} · target 부름 ${nDig})`);
++  assert.notEqual(flip, null, '뒤 박찬 발이 떠야');
++  let kicks = 0, old = 0, over = 0;
++  for (const [i, r] of rec.entries()) {
++    assert.equal(r.side, 0, '독일 박찬 걸음은 옆 박차기가 아니다');
++    assert.equal(r.follow, false, '독일은 유파 걸음 follow 가지로 가지 않는다');
++    // 전부터의 가름 그대로: 옛 내다보기를 부르는 것은 '박찬 발이고 독일 박찬 걸음이 걸려 있지 않을 때'
++    assert.equal(r.call != null, !r.kick, `부름 ${i}: 옛 내다보기를 ${r.call ? '불렀다' : '안 불렀다'} · 독일 박찬 걸음이 ${r.kick ? '걸려 있다' : '끝났다'}`);
++    if (r.kick) { kicks++; assert.equal(r.cap, true, `부름 ${i}: 걸린 동안은 캡처 점 디딤`); continue; }
++    old++;
++    const ref = aheadRef(r.call.c, Infinity);
++    assert.ok(same(r.call.o, ref), `부름 ${i}: 빠른 걸음이 끝난 독일 박찬 발의 내다본 값이 전의 식(한도 없음 · 목표 ${ref.raw.toFixed(3)} m/s)과 다름`);
++    if (ref.raw > r.lv + 0.1) over++;
++  }
++  assert.ok(kicks >= nDig && rec.slice(0, nDig).every((r) => r.kick), '파고들기 박찬 발은 처음부터 끝까지 걸린 채');
++  assert.ok(old >= 3 && over >= 1, `스틱을 뒤집은 뒤의 박찬 발 부름이 있어야 하고(${old}) 그 가운데 목표가 다리 한도를 넘는 부름이 있어야 한다(${over}) — 없으면 '한도 없음'을 못 본다`);
++});
++
++test('걷다 건 박차기 표시(fastDash)는 걸음마다 다시 정해진다 — 지난 값이 다음 박찬 발(파고들기)로 새지 않는다', () => {
++  const { dashAtDig } = longswordRounds();
++  assert.equal(dashAtDig, false, '파고들기 박찬 발이 뜬 때 fastDash 는 꺼져 있어야');
++});
++
++test('옛 내다보기의 한도는 움직이는 몸에 건 옆 박차기에만 걸린다 (burstAhead 를 바로 부름): 표시가 꺼지면 전의 식 · 켜지면 다리 한도(legVRun)까지 — 독일 박찬 배율은 붙지 않음 · 빠른 걸음이 끝난 뒤에도 · 뛰는 한도가 서 있으면 그 값', () => {
++  const R = round('zweihander');
++  const g = R.g;
++  const lv = g.legVRun();
++  const c = { p: { x: 0.3, z: -0.2 }, want: { x: 0.2, z: 1.2 }, fwd: { x: 1, z: 0 }, remain: GAIT.burstT, vx: 0.1, vz: 0.3, k: 1.5, fore: false };
++  g.vf.x = c.vx; g.vf.z = c.vz; g.fastFore = false; g.burst = null; g.kickStep = false;
++  const ask = (dash, q = c) => { g.fastDash = dash; g.fastK = q.k; const o = g.burstAhead(q.p, q.want, q.remain, q.fwd); return { x: o.x, z: o.z, px: o.px, pz: o.pz }; };
++  const free = aheadRef(c, Infinity), cut = aheadRef(c, lv);
++  const a0 = ask(false), a1 = ask(true);
++  // 빠른 걸음이 끝난(fastK 1) 발: 가려는 속도가 한도보다 크면 그때도 한도까지
++  const c1 = { ...c, want: { x: 0.3, z: 1.6 }, k: 1 };
++  const free1 = aheadRef(c1, Infinity), cut1 = aheadRef(c1, lv);
++  const b0 = ask(false, c1), b1 = ask(true, c1);
++  // 뛰는 걸음의 한도(runV)가 서 있으면 그 값이 한도 (legVRun — update 의 자르기와 같은 값)
++  g.runV = lv * 1.2;
++  const lvRun = g.legVRun(), r1 = ask(true), cutRun = aheadRef(c, lvRun);
++  g.runV = null;
++  R.G.world.free();
++  assert.ok(free.raw > lv * (GAIT.digV / GAIT.moveSpeed) + 0.1, `이 물음의 목표(${free.raw.toFixed(3)})는 다리 한도 × 박찬 배율(${(lv * GAIT.digV / GAIT.moveSpeed).toFixed(3)})보다도 커야 한다`);
++  assert.ok(same(a0, free), '표시가 꺼진 박찬 발: 전의 식 그대로(한도 없음)');
++  assert.ok(same(a1, cut), `표시가 켜진 박찬 발: 목표를 다리 한도 ${lv} 까지`);
++  assert.ok(!same(cut, free));
++  assert.ok(free1.raw > lv + 0.1 && !same(cut1, free1), '빠른 걸음이 끝난 물음도 목표가 한도를 넘어야 한다');
++  assert.ok(same(b0, free1), '빠른 걸음이 끝난 발 · 표시 꺼짐: 전의 식 그대로');
++  assert.ok(same(b1, cut1), '빠른 걸음이 끝난 발 · 표시 켜짐: 그때도 다리 한도까지');
++  assert.equal(lvRun, lv * 1.2, '뛰는 한도가 서 있으면 legVRun 은 그 값');
++  assert.ok(same(r1, cutRun) && !same(cutRun, cut), '한도는 legVRun (뛰는 한도가 서 있으면 그 값)');
++});
