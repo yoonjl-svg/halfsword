@@ -1,0 +1,20 @@
+27
+backburst_w12f_longsword: 0/32 done 1.91/3.00
+dig_w12f_longsword: 0/32 done 2.53/3.00
+runstop_base_rapier: 0/64 done 2.00/2.64
+runstop_f11_rapier: 0/64 done 2.00/2.64
+runstop_w12_rapier: 3/64 done 1.91/2.59
+runstop_w12f_rapier: 0/64 done 2.00/2.64
+runwalk_f11_rapier: 0/128 done 2.00/3.00
+runwalk_w12f_longsword: 0/32 done 2.00/3.00
+runwalk_w12f_rapier: 0/128 done 2.00/3.00
+runwalk_w12f_zweihander: 0/32 done 2.00/3.00
+side_f11_zweihander: 8/128 done 4.79/5.69
+side_w12f_longsword: 0/32 done 4.56/6.00
+side_w12f_rapier: 0/32 done 4.72/6.00
+side_w12f_zweihander: 11/128 done 4.93/5.82
+thrust_w12f_rapier: 8/64 done 5.73/5.73
+(같은 흔듦 64-191: 걷기↔뛰기 레이피어 본판 4 · 한도 1.2 는 19 /128 | 옆으로 꺾기 츠바이핸더 본판 7 · 한도 1.2 는 17 /128 | 64-95: 뛰다 서기 레이피어 본판 0 · 1.2 는 1 /32 · 파고들기 · 뒤 박차기 0 · 걷기↔뛰기 긴칼 · 츠바이핸더 0 | 찌르기 레이피어 64-127: 1.2 는 18/128 의 절반쯤)
+DONE
+
+[exited with code 0]

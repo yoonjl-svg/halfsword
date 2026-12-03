@@ -12,7 +12,7 @@ for o in $OFFS; do for c in ${CELLS:-base:$S/r67/lead_b a2:$S/r68/a2}; do
 done; done
 for s in $DSEEDS; do for c in ${CELLS:-base:$S/r67/lead_b a2:$S/r68/a2}; do
   n=${c%%:*}; p=${c#*:}
-  [ -s $O/dt_${n}_$s.txt ] && continue
+  [ -s $O/dt_${n}_$s.txt ] && [ "$(grep -c '^{' $O/dt_${n}_$s.txt)" -ge 48 ] && continue   # (끊겨 덜 쓰인 파일은 다시 돌린다)
   L+=("node $D/duel_tally.mjs $p $s $((s + 47)) > $O/dt_${n}_$s.txt 2>&1")
 done; done
 printf '%s\n' "${L[@]}" | xargs -P ${PAR:-4} -d '\n' -I{} bash -c 'nice -n 10 bash -c "{}"'
