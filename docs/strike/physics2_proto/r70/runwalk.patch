@@ -1,0 +1,11 @@
+--- a/src/run.js
++++ b/src/run.js
+@@ -107,7 +107,7 @@
+     if (ok && (R.hold > 0 || reach >= RUN.stickIn)) {
+       if (!(R.hold > 0)) R.ha = ang;
+       R.hold += dt;
+-      if (R.hold >= RUN.hold - 1e-9) { // (스텝 dt 를 거듭 더한 셈의 끝자리 어긋남 — 1e-9)
++      if (R.hold >= RUN.hold - 1e-9 && !(f.gait.fastK > 1)) { // (스텝 dt 를 거듭 더한 셈의 끝자리 어긋남 — 1e-9) · 빠른 걸음이 걸린 동안은 그 걸음이 끝난 뒤 뜀
+         R.on = true;
+         R.end = null;
+         R.runs++;
