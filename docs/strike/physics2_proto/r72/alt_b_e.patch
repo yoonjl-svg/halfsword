@@ -1,0 +1,80 @@
+diff -ru r68L/p3/src/fighter.js r72w/B/cells/fixE/src/fighter.js
+--- r68L/p3/src/fighter.js	2026-12-02 11:18:09.000000000 +0000
++++ r72w/B/cells/fixE/src/fighter.js	2026-12-04 06:07:22.622613095 +0000
+@@ -1660,7 +1660,14 @@
+       if (this.state !== 'stand' || !foeUp || !g?.active) end = 'state';
+       else if (sk.swinging && !keepAtk) end = 'swing';
+       else if (sk.tap && !keepAtk) end = 'thrust';
+-      else if (b.phase === 'step' && g.req !== b.req) {
++      else if (b.phase === 'step' && g.req === b.req && !((!g.legs.F.stance && g.legs.F.kind === 'req') || (!g.legs.B.stance && g.legs.B.kind === 'req'))) {
++        // 걸음 길이는 발을 뗄 때의 남은 거리로 (r72): 부탁한 뒤에도 몸은 걸어 들어간다(모아 딛기 · 준비 걸음 0.2 ~ 0.8 s) — 런지 발을 떼기 전까지 다시 자른다. 0 이면 걸음 없이 누르기(아래 L 0 과 같은 길)
++        b.req.fwd = Math.min(b.req.fwd, Math.max(0, d - 0.55));
++        if (!(b.req.fwd > 0)) {
++          g.req = null;
++          b.phase = 'press';
++        }
++      } else if (b.phase === 'step' && g.req !== b.req) {
+         // req 다리 착지는 touchdown 이 req 를 지운다 (gait.js touchdown). 오래돼 버려진 요청(기존 req.age > 1 s)이나
+         //  다른 요청이 덮어쓴 것이면 밀치기 끝 (발 없는 팔 밀기는 없다)
+         if (g.req || b.req.age > 1) end = 'dropped';
+diff -ru r68L/p3/src/gait.js r72w/B/cells/fixE/src/gait.js
+--- r68L/p3/src/gait.js	2026-12-03 09:52:45.162549239 +0000
++++ r72w/B/cells/fixE/src/gait.js	2026-12-04 06:27:55.398607473 +0000
+@@ -1084,6 +1084,15 @@
+       const st = swing === L.F ? L.B : L.F;
+       if (st.stance) hurry = Math.max(hurry, GAIT.reachHurry * clamp((st.heel - GAIT.heelHurry) / 0.12, 0, 1));
+     }
++    // 뜬 런지 발도 같은 물음 (r72): 발이 뜬 뒤 몸이 옆 · 뒤로 밀리면(디딜 때의 캡처 점이 '남은 발 → 디딜 자리' 줄에서 발 반 길이 넘게) 그 발을 받아 딛기로 바꾼다 —
++    //  받아 딛기는 닿을 때까지 디딜 자리를 캡처 점으로 고치고 서둘러 딛는다(아래). 부탁은 거둔다(밀치기는 누르기로 넘어감 · 찌르기 · 찍기의 팔은 그대로)
++    if (swing && swing.kind === 'req' && this.req?.kind === 'lunge' && this.req.fwd > 0) {
++      const o = swing === L.F ? L.B : L.F;
++      if (o.stance && this.capAt(o, Math.max(0, swing.T - swing.t), want) && this.sideOf(o, swing.p1.x, swing.p1.z) > SOLE_A) {
++        swing.kind = 'catch';
++        this.req = null;
++      }
++    }
+     if (swing) {
+       swing.t += dt * (swing.kind === 'req' || swing.kind === 'gather' ? 1 : 1 + hurry);
+       const u = swing.t / swing.T;
+@@ -1333,6 +1342,18 @@
+           }
+         }
+       }
++      // 앞으로 내딛는 런지 부탁도 옆 · 뒤는 묻는다 (r72): 앞뒤 줄은 lungeFit 이 봤지만, 휘두른 · 찍은 · 막힌 몸이 옆이나 뒤로 가는 중이면 런지 발의 디딜 자리(뗀 자리 + fwd)는 캡처 점을 못 받는다 —
++      //  위 준비 걸음과 같은 셈 · 같은 문턱(발 반 길이 SOLE_A · 다른 발이 0.1 넘게 나을 때)으로 다른 발을 먼저 캡처 점에 딛는다. 부탁은 남아 그 발을 디딘 뒤 다시 묻는다.
++      //  잰 값(1 m 안으로 걸어 들어가며 공격 입력 · 128 판 · 5 s · ① ② 함께): 넘어짐 츠바이핸더 베기 42 → 3 · 레이피어 찌르기 56 → 8 · 레이피어 베기 30 → 10
++      if (next && !urgent && kind === 'req' && this.req.kind === 'lunge' && this.req.fwd > 0 && L.F.stance && L.B.stance && f.com) {
++        const ok = next === 'F' ? 'B' : 'F';
++        const miss = this.lungeSide(L[next], L[ok], Tstep, want, fwd, rgt);
++        if (miss > SOLE_A && this.liftMiss(L[ok], L[next], 'catch', GAIT.catchT, want, fwd, rgt) < miss - 0.1) {
++          next = ok;
++          kind = 'catch';
++          Tstep = GAIT.catchT;
++        }
++      }
+       if (ready) this.missPrev = Infinity;
+       if (next) this.liftHold = 0;
+       if (next) {
+@@ -1817,6 +1838,22 @@
+    * 발 l 을 kind 걸음으로 T 초 떼었다 디딘 때(남을 발 o 위에서 버틴 뒤), 내다본 캡처 점이 새 받침 줄(남을 발바닥 가운데 ~ 디딜 발바닥 가운데)에서 벗어나는 거리(m).
+    *  디딜 자리는 실제 걸음과 같은 셈(preview = begin + target — 캡처 점 지킴 · 닿는 거리 · 다리 꼬임 막기까지)으로 본다. 0 에 가까우면 디딘 뒤 설 수 있다.
+    */
++  /** 캡처 점(_cap — capAt 이 막 셈한 값)이 '남을 발 o → 자리 (x, z)' 반직선에서 벗어난 거리: 옆 · 뒤만 (앞으로 지나친 몫은 안 셈 — 런지는 lungeFit 이 봄) */
++  sideOf(o, x, z) {
++    const ex = x - o.pinC.x;
++    const ez = z - o.pinC.z;
++    const e2 = ex * ex + ez * ez;
++    const t = e2 > 1e-6 ? Math.max(0, ((_cap.x - o.pinC.x) * ex + (_cap.z - o.pinC.z) * ez) / e2) : 0;
++    return Math.hypot(_cap.x - (o.pinC.x + ex * t), _cap.z - (o.pinC.z + ez * t));
++  }
++
++  /** 앞으로 내딛는 런지 발 l 을 떼면 옆 · 뒤로 벗어나는 몫 (liftMiss 와 같은 내다봄) */
++  lungeSide(l, o, T, want, fwd, rgt) {
++    if (!this.capAt(o, T, want)) return 0;
++    this.preview(l, 'req', T, want, fwd, rgt);
++    return this.sideOf(o, _pv.x, _pv.z);
++  }
++
+   liftMiss(l, o, kind, T, want, fwd, rgt) {
+     if (!this.capAt(o, T, want)) return 0;
+     this.preview(l, kind, T, want, fwd, rgt); // (target 이 같은 남을 발 · 같은 시간으로 캡처 점을 다시 내다봤으면 _cap 은 그 값)

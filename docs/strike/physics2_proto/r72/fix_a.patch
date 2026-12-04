@@ -1,0 +1,48 @@
+--- a/src/gait.js
++++ b/src/gait.js
+@@ -1086,6 +1086,19 @@
+     }
+     if (swing) {
+       swing.t += dt * (swing.kind === 'req' || swing.kind === 'gather' ? 1 : 1 + hurry);
++      // 떠 있는 런지 발이 몸을 못 받게 됐으면(디딜 때의 캡처 점이 받침 줄 — 딛은 발 ~ 디딜 자리 — 에서 옆 · 뒤로 발 반 길이 넘게 벗어남 · 디딜 자리를 지나친 것은 빼고)
++      //  부탁을 거두고 받아 딛는 발로 바꾼다 — 런지 발은 제 줄로만 가서 옆 · 뒤로 밀리는 몸을 못 받고, 한 발로 선 시간만 길어진다
++      if (swing.kind === 'req' && this.req && this.req.kind === 'lunge' && this.req.fwd > 0) {
++        const st = swing === L.F ? L.B : L.F;
++        if (st.stance && this.capAt(st, Math.max(0, swing.T - swing.t), want)) {
++          const ex = swing.p1.x - st.pinC.x, ez = swing.p1.z - st.pinC.z, e2 = ex * ex + ez * ez;
++          const tt = e2 > 1e-6 ? clamp(((_cap.x - st.pinC.x) * ex + (_cap.z - st.pinC.z) * ez) / e2, 0, 1) : 0;
++          if (tt < 1 && Math.hypot(_cap.x - (st.pinC.x + ex * tt), _cap.z - (st.pinC.z + ez * tt)) > SOLE_A) {
++            swing.kind = 'catch';
++            this.req = null;
++          }
++        }
++      }
+       const u = swing.t / swing.T;
+       // (캡처 점으로 정하는 걸음 — 걷는 걸음 · 옮겨 딛기 — 은 닿을 때까지 디딜 자리를 고친다: 캡처 점은 e^(ω·t) 로 달아나므로 일찍 못박은 자리는 닿을 때 이미 틀린다)
+       if (u < GAIT.retarget || swing.kind === 'walk' || swing.kind === 'catch') this.target(swing, want, fwd, rgt, Math.max(0, swing.T - swing.t));
+@@ -1314,11 +1327,14 @@
+       let ready = true;
+       const going = kind === 'walk' && stepping; // 걷는 중의 번갈아 딛기: 기다리지 않는다(가는 몸을 세워 두면 몸만 달아난다) — 준비 걸음만 묻는다. 뛰기 · 빠른 걸음 · 박차기는 묻지 않음
+       //  (합친 판 · r5_merge §4) 앞으로 내딛는 런지 부탁은 묻지 않는다 — 위의 발 고르기(lungeFit · 모아 딛기 gather — E2)가 이미 '이 자세로 받을 수 있는가'를 셈했다. 두 번 물으면 받을 수 있다고 본 런지를 기다리게 하거나 준비 걸음으로 바꾼다
+-      if (next && !urgent && ((kind === 'req' && !(this.req.kind === 'lunge' && this.req.fwd > 0)) || kind === 'walk') && !(going && (this.fly || this.burst || this.fastK > 1)) && L.F.stance && L.B.stance && f.com) {
++      //  다만 옆 · 뒤로 벗어난 몫은 런지 부탁에도 묻는다(lungeFit 은 디딜 자리를 앞으로 지나친 것만 본다): 디딜 때의 캡처 점이 받침 줄(남을 발 ~ 디딜 자리)에서 발 반 길이 넘게 벗어나 있고 디딜 자리 끝을 지나친 것이 아니면
++      //  — 막혀 옆 · 뒤로 밀리는 몸 — 기다리지 않고 다른 발을 먼저 캡처 점에 딛는다(아래 준비 걸음 · 부탁은 남아 디딘 뒤 다시 묻는다). 런지 발은 제 줄로만 딛어 그 흐름을 못 받는다
++      const fl = kind === 'req' && this.req.kind === 'lunge' && this.req.fwd > 0;
++      if (next && !urgent && (kind === 'req' || kind === 'walk') && !(going && (this.fly || this.burst || this.fastK > 1)) && L.F.stance && L.B.stance && f.com) {
+         const ok = next === 'F' ? 'B' : 'F';
+         const miss = this.liftMiss(L[next], L[ok], kind, Tstep, want, fwd, rgt);
+-        if (miss > SOLE_A) {
+-          if (!going && Math.hypot(f.comVel.x, f.comVel.z) < GAIT.startV && this.liftHold < GAIT.liftWait && miss <= this.missPrev + GAIT.capGuard) { // 기다림은 느린 몸(GAIT.startV 아래 — 걷기 첫 발의 무게 옮김과 같은 문턱)만: 이미 가는 몸(기술 걸음을 디딘 바로 뒤 · 밀려 가는 몸)은 세워 두면 달아난다
++        if (miss > SOLE_A && (!fl || this.missT < 1)) {
++          if (!fl && !going && Math.hypot(f.comVel.x, f.comVel.z) < GAIT.startV && this.liftHold < GAIT.liftWait && miss <= this.missPrev + GAIT.capGuard) { // 기다림은 느린 몸(GAIT.startV 아래 — 걷기 첫 발의 무게 옮김과 같은 문턱)만: 이미 가는 몸(기술 걸음을 디딘 바로 뒤 · 밀려 가는 몸)은 세워 두면 달아난다
+             this.missPrev = Math.min(this.missPrev, miss); // (가장 작았던 값보다 발 반 너비 넘게 다시 커지면 기다려도 소용없다)
+             this.liftHold += dt;
+             this.pend = next;
+@@ -1824,6 +1840,7 @@
+     const ez = _pv.z - o.pinC.z;
+     const e2 = ex * ex + ez * ez;
+     const t = e2 > 1e-6 ? clamp(((_cap.x - o.pinC.x) * ex + (_cap.z - o.pinC.z) * ez) / e2, 0, 1) : 0;
++    this.missT = t; // 캡처 점이 받침 줄의 어디에 내려지나 (0 = 남을 발 끝 · 1 = 디딜 자리 끝 — 1 이면 디딜 자리를 지나침)
+     return Math.hypot(_cap.x - (o.pinC.x + ex * t), _cap.z - (o.pinC.z + ez * t));
+   }
+ 
