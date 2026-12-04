@@ -227,10 +227,11 @@ export class Gait {
     //  holdEnd = 마지막 잡기가 풀린 까닭('time' · 'stick' · 'state' — 읽기만 하는 표시)
     this.hold = this.holdBrake = this.holdEnd = null;
     // 첫 걸음 박차기(10/15): burst = 서 있다가 뒤·옆으로 걷기 시작한 순간 걸고(update) 첫 걸음을 뗄 때 쓴다(fastBegin) — { fore, side 스틱 방향 부호 · lat 옆 몫 비율 } ·
-    //  burstLeg = 그 걸음의 발(디딜 자리를 박찬 가속으로 내다봄 — burstAhead) · burstBrake = 박찬 쪽 단위 벡터(몸이 따라잡을 때까지 가속 한도 그대로 — 세게 멈춤)
+    //  burstLeg = 그 걸음의 발(박찬 발 — 디딜 자리의 길은 target 이 가름: 캡처 점 디딤 또는 박찬 가속으로 내다봄 burstAhead) · burstBrake = 박찬 쪽 단위 벡터(몸이 따라잡을 때까지 가속 한도 그대로 — 세게 멈춤)
     this.burst = this.burstLeg = this.burstBrake = null;
     this.lungeBrake = null; // 안다레 리솔루토 런지 걸음 몸 가속 (아래 req.accel)
     this.fastFore = false; // 첫 걸음 박차기 비스듬히 뒤(이베리아 아님): 몸 빠르기의 앞뒤 몫만 × fastK — fastBegin 이 정함
+    this.fastDash = false; // 이 박찬 걸음이 움직이는 몸에 건 옆 박차기(sideDash)인가 — fastBegin 이 걸음마다 정함 · 박찬 발(burstLeg)이 떠 있는 동안만 읽는다 (target · burstAhead)
     // 물러서기 걸음 수 한도 (10/31 — 걸음 칸 backCap · 이탈리아 backMul 'flat'): backN = 이어 물러선 뒤 디딤 수(backStep) · backIdle = 걸음이 끝난 뒤 지난 시간 ·
     //  backWf · backWl = 이번 스텝 가려는 속도(뒤 느려짐 없애기 전)의 앞뒤 몫(부호) · 옆 몫(크기) — 칸 없으면 늘 0
     this.backN = 0;
@@ -546,6 +547,8 @@ export class Gait {
     this.chaseStep = false; // 이 걸음이 간격 잡기 빠른 디딤인가 — 아래 C 가지만 켬 (잡기 걸기 holdTick 이 읽음)
     this.digStep = false; // 이 걸음이 파고들기 박찬 앞 걸음인가 — 아래 박차기 가지의 dig 만 켬 (11/14)
     this.kickStep = false; // 이 걸음이 독일 박찬 걸음(파고들기 · 뒤 박차기)인가 — 아래 박차기 가지가 켬 (kickNow)
+    this.fastDash = false; // 이 걸음이 움직이는 몸에 건 옆 박차기(sideDash)의 박찬 걸음인가 — 아래 박차기 가지가 켬. 걸음마다 여기서 다시 정하므로 지난 박차기의 값이 다음 박찬 발로 새지 않는다
+    //  (박찬 발 burstLeg 는 이 함수가 burstStep 을 켠 바로 그 걸음에만 서고 디디면 지워진다 — update ③ · touchdown. 발이 떠 있는 동안에는 이 함수를 부르지 않는다)
     const foot = !!RH; // 박자 걸음 디딤 셈 — 짝걸음 따라붙는 발·catch 도 센다
     this.fastTimeOnly = false; // 박자 걸음 보폭 박자(10/15 22:1x · 22:5x 이탈리아): 빠른 몫은 발 박자 ×mul · 몸 빠르기 ×speedMul
     if (Math.abs(wf) > vLat && (PR && !foot ? kind === 'walk' && this.pairStep === 'lead' : kind === 'walk' || (kind === 'catch' && this.walking))) {
@@ -633,6 +636,7 @@ export class Gait {
         this.fastAccent = FAST_ACCENT; // 박찬 발 디딤 발소리 강조(× 1.3 · × 1.06 — 빠른 걸음과 같은 값 · 10/15 15:2x)
         this.fastDir = B.side ? 0 : B.fore;
         this.fastSide = B.side;
+        this.fastDash = !!B.dash; // 움직이는 몸에 건 옆 박차기(sideDash)인가 — 선 채로 건 옆 박차기(update 의 걷기 시작 박차기)와는 박찬 발이 먼 쪽 발일 때의 길 · 내다보는 목표의 한도가 다르다 (target · burstAhead)
         this.rhyTrail = !!PR;
         this.burstStep = true; // 부른 쪽(update ③)이 이 걸음의 발을 burstLeg 로 적는다
         this.kickStep = !B.side; // 뒤 박차기 (옆 박차기는 아님)
@@ -696,9 +700,17 @@ export class Gait {
   }
 
   /**
-   * 첫 걸음 박차기 발(burstLeg)의 디딜 자리 셈(target): 남은 시간 remain 동안 몸이 가려는 속도 × fastK 쪽으로 박찬 가속 한도(maxAccel × burstAccel)로 빨라진다(느려진다)고 보고
-   *  디딜 때의 몸 자리(px·pz)와 몸 빠르기(x·z)를 내다본다 — 지금 빠르기(vf)로만 보면 아직 거의 서 있는 몸이라 발이 몸 밑에 짧게 떨어지고, 박찬 몸이 그 발을 지나친다
-   *  (놓으면 '가만히 서기' 무게중심 되돌림이 몸을 도로 끌어온다). 박찬 쪽과 수직인 몫은 지금 빠르기 그대로. 디딜 자리 식(Raibert)은 그대로 이 값을 쓴다
+   * 박찬 발(burstLeg) 디딜 자리의 '옛 내다보기' (target 이 부름): 남은 시간 remain 동안 몸이 가려는 속도 × fastK 쪽으로 박찬 가속 한도(maxAccel × burstAccel = 12.8 m/s²)로 빨라진다(느려진다)고 보고
+   *  디딜 때의 몸 자리(px·pz)와 몸 빠르기(x·z)를 내다본다. 박찬 쪽과 수직인 몫은 지금 빠르기 그대로. 디딜 자리 식(Raibert)은 그대로 이 값을 쓴다.
+   *  12.8 m/s² 는 몸을 밖에서 밀어 주던 때의 값이다 — 지금은 미는 힘이 없어 몸은 다리가 내는 만큼만 빨라진다. 그래서 이 셈으로 딛는 박찬 발은 target 이 가른다(그 가지의 bl):
+   *   · 독일 박찬 걸음(파고들기 · 뒤 박차기)은 이 셈을 쓰지 않는다 — 캡처 점 디딤 (target). 박찬 걸음 가운데 빠른 걸음이 끝난(스틱 뒤집힘 · 멈춤 — fastK 1) 독일 박찬 발은 전과 같이 이 셈(한도 없음).
+   *   · 선 채로 건 옆 박차기(update 의 걷기 시작 박차기): 가는 쪽 발이 박찬 발이면 이 셈 그대로(전과 같은 값 · 한도 없음) · 먼 쪽 발이 박찬 발이면 이 셈을 쓰지 않는다 — 캡처 점 디딤 (target 에 까닭과 잰 값).
+   *   · 움직이는 몸에 건 옆 박차기(sideDash — fastDash)는 어느 발이든 이 셈으로 딛되 목표 빠르기를 다리 빠르기 한도(legVRun)까지만 본다 — 움직이는 몸은 제 빠르기로 내다보되 다리가 못 따라갈 빠르기는 내다보지 않는다.
+   *     한도는 update 의 '가려는 속도 자르기'가 이 걸음에 거는 값과 같다: 옆 박차기는 독일 박찬 걸음이 아니라(kickNow 거짓) 박찬 배율(digV ÷ moveSpeed)은 붙지 않고 legVRun 그대로다.
+   *     한도가 없으면 목표는 가려는 속도 × fastK(옆으로 1.5 m/s · 앞으로 걷다 누르면 조종 속도가 아직 앞이라 2.4 ~ 2.9 m/s)인데 몸은 걷는 한도(1.1 m/s)까지만 간다.
+   *   · 유파 걸음 follow 가지의 박찬 발(동방 AI 의 앞 박찬 걸음 — ai_plan_cn.js)도 전과 같은 값이다(한도 없음 — 이 고침이 재지 않은 길).
+   *  잰 값(츠바이핸더 걷다 옆으로 꺾기 · 흔듦 64 ~ 191 · 128 판 · 한도만): 넘어진 판 7 → 7 · 누른 뒤 1.2 s 에 옆으로 간 거리 0.320 → 0.320 m (걷는 한도 1.1). 걷는 한도를 1.2 로 올린 칸에서는 한도를 알려 주면 17 → 12 판.
+   *  플레이어가 느끼는 것: 걷다 옆을 눌러 박찰 때 옆으로 가는 거리는 그대로이고, 걷는 한도를 올려도 박찬 발이 몸이 못 갈 만큼 멀리 나가 넘어지는 일이 덜 는다 [확인 전 12/03]
    */
   burstAhead(p, want, remain, fwd) {
     const v = this.vf;
@@ -723,7 +735,7 @@ export class Gait {
     }
     const ux = wx / w;
     const uz = wz / w;
-    const W = w * k; // 박찬 목표 빠르기 (스틱 쪽 — 앞뒤 몫만이면 그 목표 쪽)
+    const W = this.fastDash ? Math.min(w * k, this.legVRun()) : w * k; // 박찬 목표 빠르기 (스틱 쪽 — 앞뒤 몫만이면 그 목표 쪽) · 걷다 건 옆 박차기는 다리 빠르기 한도까지 (위)
     const va = v.x * ux + v.z * uz;
     const a = GAIT.maxAccel * GAIT.burstAccel;
     const s = Math.sign(W - va);
@@ -741,11 +753,14 @@ export class Gait {
   /**
    * 옆 박차기 명령 (10/21 SIDE_DASH — 시험): 걷는 중에도 다음에 떼는 걸음을 옆 박찬 걸음으로(update 의 걷기 시작 박차기와 같은 this.burst — fastBegin 이 쓴다).
    *  옆 박차기는 유파 걸음 칸 burstSide(이베리아)만(10/15 사장님 결정) · 판 시작 정지 · 마무리 · 박찬 뒤 세게 멈춤 · 이미 박찬 걸음 중이면 무시. 걸었으면 true
+   *  dash = 움직이는 몸에 건 박차기라는 표시(사람이 걷다 · 비틀거리다 누른 옆 — update · AI 가 건 옆 박차기 — ai_plan_ib.js: 누가 몰든 이 함수로 건 것은 모두) — fastBegin 이 그 걸음의 fastDash 로 옮긴다:
+   *   이 박찬 발은 어느 발이든 옛 내다보기(burstAhead · 목표는 다리 한도까지)로 딛는다. 선 채로 건 옆 박차기(update 의 걷기 시작 박차기 — 표시 없음)는 가는 쪽 발만 옛 내다보기(한도 없음 — 전과 같은 값)이고
+   *   먼 쪽 발은 캡처 점 디딤이다 (target). 골반이 burstStandV(0.3 m/s)보다 느린 선 사람 몸이 옆을 누르면 걷기 시작 박차기가 먼저 걸려 이 함수는 걸지 않는다(update) — 걷지 않아도 그보다 빠르게 움직이는 몸(막 멈춘 · 찌르기 · 베기 바로 뒤)의 누름은 이 함수로 온다
    */
   sideDash(side) {
     const f = this.f;
     if (!side || !this.P.burstSide || f.feetHeld || f.finish?.amt > 0.5 || this.burstBrake || this.burst || this.fastK > 1) return false;
-    this.burst = { fore: 0, side: Math.sign(side), lat: 1 };
+    this.burst = { fore: 0, side: Math.sign(side), lat: 1, dash: true };
     return true;
   }
 
@@ -1333,7 +1348,7 @@ export class Gait {
         if (urgent && GAIT.catchLift > l.lift) l.lift = GAIT.catchLift;
         if (this.fly && kind === 'walk') this.flyStep(l); // 날며 뛰기 (11/20)
         if (this.burstStep) {
-          // 첫 걸음 박차기를 쓴 걸음: 그 발(디딜 자리를 박찬 가속으로 내다봄 — target) · 박찬 쪽(세게 멈춤 — 아래 burstBrake)
+          // 박차기를 쓴 걸음: 그 발(박찬 발 — 디딜 자리의 길은 target 이 가름) · 박찬 쪽(세게 멈춤 — 아래 burstBrake)
           this.burstStep = false;
           this.burstLeg = l;
           if (this.fastFore) {
@@ -2013,7 +2028,8 @@ export class Gait {
       // (받아 딛기 · 돌려 딛기는 유파 걸음이어도 아래 캡처 점 디딤으로: 펜싱 자세 자리(캡처 점에서 앞뒤 ± 0.29 m)에 한 발만 옮기면 캡처 점이 두 발을 잇는 줄 밖에 남는다 —
       //  잰 값(싸움 · 레이피어): 옆으로 0.35 m/s 로 넘어가는 몸을 받아 디딘 앞발이 캡처 점 앞 0.29 m 에 떨어져 캡처 점은 받침 밖 0.11 m 그대로, 받아 딛기 네 번에 두 발이 1.24 m 까지 벌어지며 넘어짐)
       // follow(유파 걸음): 몸이 닿을 곳(아래 walk 가지와 같은 Raibert 몫)을 가운데로 펜싱 자세 자리에 딛는다 — 걷는 동안에도 앞발이 앞, 두 발이 서로 지나가지 않는다
-      //  (첫 걸음 박차기 발이면 몸 빠르기·디딜 때 자리를 박찬 가속으로 내다본다 — burstAhead)
+      //  (박찬 발이면 몸 빠르기·디딜 때 자리를 박찬 가속으로 내다본다 — burstAhead. 이 가지로 오는 박찬 발은 동방 AI 의 앞 박찬 걸음(ai_plan_cn.js)뿐이다 [읽은]:
+      //   옆 박차기의 이베리아는 유파 걸음 칸에 follow 가 없고, 파고들기 · 뒤 박차기의 독일은 유파 걸음 칸이 없어 둘 다 아래 가지로 간다. 아래 가지의 옆 박차기 고침은 이 가지를 바꾸지 않는다 — 전과 같은 값)
       //  고른 짝걸음(P.pair.even)은 뗄 때의 꼴(l.fol · l.pairOn)로 끝까지 — 걸음 가운데 빠르기가 followVmax 를 넘나들어 follow ↔ 지나 딛기가 바뀌면 디딜 자리가 펜싱 자세 몫(±0.2 m)만큼
       //  한 번에 당겨져 앞발이 몸 밑에 떨어지고(몸이 앞발을 지나침) 붙잡기 반사가 켜진다(가까이 앞으로 짧게 톡 — gait_even_feel NT)
       const v = l === this.burstLeg ? this.burstAhead(p, want, remain, fwd) : this.vf;
@@ -2051,8 +2067,23 @@ export class Gait {
       }
     } else {
       // 몸이 닿을 때 있을 곳 + 속도 × (딛는 시간의 절반) (Raibert). 속도가 원하는 것보다 빠르면 더 멀리 딛어 받는다
-      //  (첫 걸음 박차기 발이면 몸 빠르기·디딜 때 자리를 박찬 가속으로 내다본다 — burstAhead)
-      const bl = l === this.burstLeg && !this.kickNow(); // 옛 식(박찬 가속으로 내다봄)으로 딛는 박찬 발 — 독일 박찬 걸음(파고들기 · 뒤 박차기)은 아니다: 몸을 미는 밖 힘이 없어 12.8 m/s² 로 내다본 자리는 몸보다 멀리 앞이라 몸이 그 발에 걸려 선다(잰 값: 파고들기 두 걸음 뒤 0.27 m/s). 캡처 점 디딤으로 걸음마다 빨라진다
+      //  박찬 발(burstLeg)의 길 — 옛 내다보기(burstAhead: 몸 빠르기·디딜 때 자리를 박찬 가속 12.8 m/s² 로 내다봄 — 몸을 밖에서 밀어 주던 때의 값) 또는 아래 캡처 점 디딤:
+      //   · 독일 박찬 걸음(파고들기 · 뒤 박차기 — kickNow)은 캡처 점 디딤: 몸을 미는 밖 힘이 없어 12.8 m/s² 로 내다본 자리는 몸보다 멀리 앞이라 몸이 그 발에 걸려 선다(잰 값: 파고들기 두 걸음 뒤 0.27 m/s). 캡처 점 디딤으로 걸음마다 빨라진다
+      //   · 선 채로 건 옆 박차기(이베리아 · update 의 걷기 시작 박차기 — fastSide 이고 fastDash 아님)는 박찬 발이 어느 쪽 발이냐로 가른다:
+      //      가는 쪽 발(l.side 가 박찬 쪽)이면 옛 내다보기 그대로(전과 같은 값 — 자리 잡고 선 몸의 박차기는 늘 이 발이다: 64 판 64 번).
+      //      (막 멈춘 · 돌아선 · 밀린 몸의 첫 박차기는 먼 쪽 발이 될 수 있다 — 가는 쪽 발이 방금 디뎠으면 다른 발부터 떼므로: 뒤로 걷다 0.8 s 뒤 47 / 96 판 · 돌아선 1.0 s 안 95 / 96 · 밀린 0.4 s 뒤 17 / 32. 그때는 캡처 점 길로 바뀌되
+      //       누른 뒤 1.2 s 거리는 전과 같다(0.368 → 0.358 · 0.427 → 0.436 m) · 밀린 몸은 더 가고 덜 넘어진다(0.231 → 0.401 m · 넘어짐 2 → 0 / 17) [잰 12/03 · 흔듦 192 ~ 287])
+      //      먼 쪽 발(박찬 쪽의 반대쪽 발 — 앞선 박차기로 벌어진 자세 · 받아 딛던 몸에서 다시 박찰 때 선다)이면 캡처 점 디딤. 옛 내다보기는 이 발을 '몸이 가 있을 자리' 밑으로 가져오는데 몸은 그만큼 안 갔으므로
+      //      두 발이 모두 캡처 점의 가는 쪽에 놓이고(잰 한 판: 캡처 점 +0.05 · 이 발 +0.18 · 다른 발 +0.34 m), 이어 가는 쪽 발을 떼면 몸이 반대쪽으로 넘어간다(−0.8 m/s → 넘어짐). 아래 좌우 규칙(캡처 점은 새로 딛는 발의 안쪽에)을 이 발에도 지키는 것이다.
+      //      잰 값(츠바이핸더 선 채 좌우로 번갈아 옆 박차기 · 1.6 s 마다 · 본판 → 이 꼴): 넘어진 판 16 → 0 / 64 (흔듦 0 ~ 63 · 대본 탐침) · 23 → 3 / 128 (흔듦 64 ~ 191 · walk_act) [잰 12/03].
+      //      자리 잡고 선 몸의 한 번 박차기는 본판과 글자까지 같다(64 판 — 넘어짐 0 · 누른 뒤 1.2 s 에 옆으로 0.48 m). 안 고쳐진 것: 앞다리를 다친 몸(다리 건강 0.5)의 번갈아 박차기 4 → 4 / 32 (흔듦 0 ~ 31 — 192 ~ 223 에서는 0 → 0) · 티소나의 번갈아 박차기 17 → 10 / 96 (남은 것은 셋째 누름이 움직이는 몸에 걸려 sideDash 길로 간 판 — 츠바이핸더는 같은 흔듦에서 17 → 1 / 64) ·
+      //      한 번 박차기 뒤의 비틀거림(스틱을 놓은 뒤에 옆 빠르기가 1.1 m/s 까지 오르고 두 발이 1 m 쯤 벌어졌다 받아 딛는다 — 64 판에 62 판. 1.2 s 거리 0.48 m 가운데 0.18 m 쯤은 이 비틀거림에서 나온다) [잰 12/03].
+      //     (선 채 박찬 발을 모두 캡처 점으로 딛는 꼴도 재 보았다 — 그 비틀거림이 없어지고 번갈아 박차기 넘어짐은 23 → 0 / 128 · 다친 다리 4 → 0 / 32 이지만 한 번 박차기 거리가 0.48 → 0.30 m(짧게 0.3 s 누르면 0.22 → 0.06 m)로 줄고
+      //      박찬 뒤 상대에게서 멀어지지 않아 이어 오는 찌르기에 맞는다(대본 레이피어: 맞은 판 1 → 41 / 64). 거리와 비틀거림은 한 몸이라 어느 쪽을 고를지는 정할 거리 — 이 꼴은 한 번 박차기를 본판대로 둔다)
+      //   · 움직이는 몸에 건 옆 박차기(sideDash — fastDash)는 어느 발이든 옛 내다보기(목표만 다리 한도까지 — burstAhead): 이 발까지 캡처 점 디딤으로 바꾸면 걷다 옆으로 꺾을 때 옆으로 가는 거리가 31 % 줄고(0.320 → 0.220 m) 넘어진 판은 7 → 8 로 얻는 것이 없다
+      //   · 박찬 걸음 가운데 빠른 걸음이 끝난(스틱 뒤집힘 · 멈춤 — fastK 1) 독일 박찬 발은 전과 같이 옛 내다보기(배율 1 · 한도 없음)
+      //  플레이어가 느끼는 것: 츠바이핸더로 선 채 옆을 한 번 눌러 박차는 걸음은 그대로(거리 · 박찬 뒤 비틀거림 모두 전과 같다). 멀쩡한 몸으로 좌우로 잇달아 박찰 때 셋째쯤에 넘어지던 것이 크게 준다(네 ~ 여섯 판에 한 판 → 마흔 판에 한 판쯤). 걷다 옆을 눌러 박차는 걸음 · 긴칼의 파고들기 · 뒤 박차기는 그대로 [확인 전 12/03]
+      const bl = l === this.burstLeg && !this.kickNow() && (!this.fastSide || this.fastDash || l.side * this.fastSide > 0); // 옛 내다보기로 딛는 박찬 발인가 (위 — 선 채로 건 옆 박차기의 먼 쪽 발만 새로 빠짐)
       const v = bl ? this.burstAhead(p, want, remain, fwd) : this.vf;
       const Tst = this.fly ? this.flyTc : this.sT * (1 + (this.rk > 0 ? this.dsF : this.P.dsFrac)); // 뛰는 걸음은 두 발 디딤 몫 RUN.dsFrac 섞음 (11/18) · 날며 뛰기는 한 발 디딤 Tc (11/20)
       let px = bl ? v.px : p.x + v.x * remain;
@@ -2065,11 +2096,11 @@ export class Gait {
       //  좌우는 걸음 너비 ÷ (e^(ω·T) + 1) 만큼 바깥에 발바닥 가운데를 둔다. 몸이 밀리면 캡처 점이 먼저 움직이므로 발이 그쪽으로 따라간다(몸을 붙드는 밖 힘이 없으니 발이 받아야 한다).
       //  좌우 규칙: 디딜 때 캡처 점은 새로 딛는 발의 안쪽(다른 발 쪽)에 있어야 한다 — 바깥에 있으면 다음 발(반대쪽 발)은 다리를 꼬지 않고는 받을 수 없다.
       //   그래서 '못 미치는 몫'의 좌우 성분이 이 발 쪽을 향하면(옆으로 갈 때 가는 쪽 발) 그 성분은 버린다 — 가는 쪽 발은 캡처 점 바로 바깥에 딛고, 따라오는 발이 간격을 좁힌다.
-      //  날며 뛰기 · 첫 걸음 박차기 발은 위 옛 식 그대로(그 걸음들은 다시 맞추지 않음)
+      //  날며 뛰기 · 옛 내다보기로 딛는 박찬 발(위 bl)은 위 옛 식 그대로(그 걸음들은 다시 맞추지 않음)
       let sole = false; // 아래 자리가 발바닥 가운데 기준인가 (캡처 점 디딤) — 발목 자리로 옮김
       if (!this.fly && !bl && this.capAt(other.stance ? other : null, remain, want)) {
         const E = Math.exp(this.capW * Math.max(0.2, this.sT));
-        this.stepVel(want, l === this.burstLeg ? GAIT.kickDv : GAIT.capDv); // 독일 박찬 발은 한 걸음에 더 크게 빨라진다 (GAIT.kickDv)
+        this.stepVel(want, l === this.burstLeg ? GAIT.kickDv : GAIT.capDv); // 캡처 점으로 딛는 박찬 발(독일 박찬 걸음 · 선 채로 건 옆 박차기의 먼 쪽 발)은 한 걸음에 더 크게 빨라진다 (GAIT.kickDv — 전부터 있던 가름 그대로)
         px = _capC.x;
         pz = _capC.z;
         l.capX = _cap.x; // 내다본 디딜 때의 캡처 점 · 무게중심 · 속도 (재는 도구가 실제와 견준다)
@@ -2112,7 +2143,7 @@ export class Gait {
       }
       l.capIx = out.x; // 캡처 점이 바라는 자리 (아래 닿는 거리 · 다리 꼬임 막기로 잘리기 전) → l.capMiss (target 끝)
       l.capIz = out.z;
-      l.capIdeal = sole; // (옛 식으로 정한 첫 걸음 박차기 · 날며 뛰기 발은 아래 캡처 점 지킴을 받는다)
+      l.capIdeal = sole; // (옛 식으로 정한 박찬 발(위 bl) · 날며 뛰기 발은 아래 캡처 점 지킴을 받는다)
       l.cross = false;
       if (this.P.crossSide || this.P.arcYaw) {
         // 이베리아 둥근 걸음(10/10 유파 걸음 ⑤ — 몬탄테 둥근 걸음 [원전 2차]): 옆으로 돌 때(옆 몫이 크면) 발끝을 도는 쪽으로 틀어 딛고(arcYaw),
