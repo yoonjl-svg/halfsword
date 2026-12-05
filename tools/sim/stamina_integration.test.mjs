@@ -55,12 +55,23 @@ test('진행 중 발도는 탈진 때 끝나고 팔·칼의 동적 물리와 양
   for(let i=0;i<60;i++)g.step();assert.ok(Number.isFinite(p.bodies.pelvis.translation().y));
  },'uchigatana');
 });
-// 씨앗 1 → 3 (11/25 칼끼리 튕김 실제 0.2 — 씨앗 1 은 충돌 50 인데 막음으로 센 것 0 · 씨앗 3 은 충돌 431 · 막음 5) · 씨앗 7 → 1 (11/19 보정 v2 묶음 — AI v2 · 판정 × 2: 씨앗 7 은 막기 단추를 누른 채 첫 AI 칼에 8.2 s 에 쓰러져 칼 충돌 0 · 씨앗 1 은 20 s 동안 막음 74 충돌)
-test('실제 칼 충돌을 상대 공격당 한 번의 막기 비용으로 셈',()=>game(g=>{
- const guard=new PlayerParryGuard(g.player,g.enemy);g.player.stamina.controller=guard;guard.held=true;g.before=()=>guard.step(DT);
- for(let i=0;i<2400&&g.player.alive;i++)g.step();
- assert.ok(g.clashes>0);assert.ok(g.player.stamina.counts.block>0);near(g.player.stamina.spent.block,g.player.stamina.counts.block*3);near(g.player.stamina.spent.attack,0);
-},'longsword',3));
+// 한 판에 묶으면 걸음 하나만 달라져도 뒤집힌다 — 씨앗 여럿으로 본다: 씨앗마다 장부 줄은 그대로 · 막기 수는 상대가 낸 공격 수를 못 넘음 · 같은 공격 번호에 두 번 청구 없음 · 막기가 난 씨앗이 절반 이상 · 막기보다 부딪힘이 많은 씨앗이 있음
+test('실제 칼 충돌을 상대 공격당 한 번의 막기 비용으로 셈',()=>{
+ const seeds=[1,2,3,4,5,6,7,8],rows=[];
+ for(const seed of seeds)game(g=>{
+  const guard=new PlayerParryGuard(g.player,g.enemy);g.player.stamina.controller=guard;guard.held=true;g.before=()=>guard.step(DT);
+  const ids=[];let pb=0; // 막기 비용이 청구될 때마다 그때의 상대 공격 번호 — 같은 번호가 두 번 나오면 한 공격에 두 번 청구한 것
+  for(let i=0;i<2400&&g.player.alive;i++){g.step();const c=g.player.stamina.counts.block;for(;pb<c;pb++)ids.push(g.enemy.stamina.attackId);}
+  assert.equal(new Set(ids).size,ids.length,`씨앗 ${seed}: 같은 공격에 막기 비용 두 번 (공격 번호 ${ids.join(' ')})`);
+  const s=g.player.stamina,foe=g.enemy.stamina.attackId; // foe: 상대가 낸 공격 수 (공격 번호는 하나씩 오른다)
+  near(s.spent.block,s.counts.block*3);near(s.spent.attack,0);
+  assert.ok(s.counts.block<=foe,`씨앗 ${seed}: 막기 ${s.counts.block} > 상대 공격 ${foe}`);
+  rows.push({seed,clashes:g.clashes,block:s.counts.block});
+ },'longsword',seed);
+ const txt=rows.map(r=>`${r.seed}:${r.clashes}/${r.block}`).join(' '); // 씨앗:부딪힘/막기
+ assert.ok(rows.filter(r=>r.block>0).length*2>=seeds.length,`막기가 난 씨앗이 절반이 안 됨 (${txt})`);
+ assert.ok(rows.some(r=>r.block>0&&r.clashes>r.block),`막기가 났고 부딪힘 > 막기인 씨앗이 없음 (${txt})`);
+});
 test('실제 플레이어 비기의 구성 찌르기는35에 포함',()=>game(g=>{
  g.ai.update=()=>{};g.step();const p=g.player;assert.ok(p.skill.secret({S:TRADITIONS.italian.secret}));
  for(let i=0;i<120;i++)g.step();near(p.stamina.spent.secret,35);near(p.stamina.spent.attack,0);near(p.stamina.spent.move,0);
