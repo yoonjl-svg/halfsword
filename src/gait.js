@@ -1313,17 +1313,22 @@ export class Gait {
       //  기다림은 벗어남이 줄어드는 동안만 · GAIT.liftWait 까지(지나면 그냥 뗀다). 받아 딛기(급함) · 걷는 중의 번갈아 딛기는 묻지 않는다. 잰 값: 넘어짐으로 이어진 부탁 걸음 6 가운데 5 가 무게 실린 발을 뗀 뒤 옆으로 2 m/s (r5_e1 노트 §1)
       let ready = true;
       const going = kind === 'walk' && stepping; // 걷는 중의 번갈아 딛기: 기다리지 않는다(가는 몸을 세워 두면 몸만 달아난다) — 준비 걸음만 묻는다. 뛰기 · 빠른 걸음 · 박차기는 묻지 않음
-      //  (합친 판 · r5_merge §4) 앞으로 내딛는 런지 부탁은 묻지 않는다 — 위의 발 고르기(lungeFit · 모아 딛기 gather — E2)가 이미 '이 자세로 받을 수 있는가'를 셈했다. 두 번 물으면 받을 수 있다고 본 런지를 기다리게 하거나 준비 걸음으로 바꾼다
-      if (next && !urgent && ((kind === 'req' && !(this.req.kind === 'lunge' && this.req.fwd > 0)) || kind === 'walk') && !(going && (this.fly || this.burst || this.fastK > 1)) && L.F.stance && L.B.stance && f.com) {
+      // 앞으로 내딛는 런지 부탁(fl)도 묻되 기다리지 않는다. 디딜 자리를 지나친 벗어남(missT = 1)은 위의 발 고르기(lungeFit · 모아 딛기 gather)가 이미 셈했으니 빼고,
+      //  옆 · 뒤로 벗어난 몸은 다른 발이 그 걸음을 대신 맡고(발 바꾸기), 그것도 못 받을 때만 다른 발을 먼저 캡처 점에 딛는다(준비 걸음 · 부탁은 남는다)
+      const fl = kind === 'req' && this.req.kind === 'lunge' && this.req.fwd > 0;
+      if (next && !urgent && (kind === 'req' || kind === 'walk') && !(going && (this.fly || this.burst || this.fastK > 1)) && L.F.stance && L.B.stance && f.com) {
         const ok = next === 'F' ? 'B' : 'F';
         const miss = this.liftMiss(L[next], L[ok], kind, Tstep, want, fwd, rgt);
-        if (miss > SOLE_A) {
-          if (!going && Math.hypot(f.comVel.x, f.comVel.z) < GAIT.startV && this.liftHold < GAIT.liftWait && miss <= this.missPrev + GAIT.capGuard) { // 기다림은 느린 몸(GAIT.startV 아래 — 걷기 첫 발의 무게 옮김과 같은 문턱)만: 이미 가는 몸(기술 걸음을 디딘 바로 뒤 · 밀려 가는 몸)은 세워 두면 달아난다
+        if (miss > SOLE_A && (!fl || this.missT < 1)) {
+          if (!fl && !going && Math.hypot(f.comVel.x, f.comVel.z) < GAIT.startV && this.liftHold < GAIT.liftWait && miss <= this.missPrev + GAIT.capGuard) { // 기다림은 느린 몸(GAIT.startV 아래 — 걷기 첫 발의 무게 옮김과 같은 문턱)만: 이미 가는 몸(기술 걸음을 디딘 바로 뒤 · 밀려 가는 몸)은 세워 두면 달아난다
             this.missPrev = Math.min(this.missPrev, miss); // (가장 작았던 값보다 발 반 너비 넘게 다시 커지면 기다려도 소용없다)
             this.liftHold += dt;
             this.pend = next;
             next = null;
             ready = false;
+          } else if (fl && this.reqSwap(L[ok], L[next], Tstep, want, fwd, rgt)) {
+            // 발 바꾸기: 런지 발은 제 줄로만 딛어 옆 흐름을 못 받는다 — 흐르는 쪽 발이 부탁 걸음을 맡아(lunge ↔ pass) 받으면 그 발이 내딛는다
+            next = ok;
           } else if (this.liftMiss(L[ok], L[next], 'catch', GAIT.catchT, want, fwd, rgt) < miss - 0.1) {
             // 준비 걸음: 기다려도 못 받는 발(몸이 이미 옆으로 가고 있다 — 두 발이 다 무게중심 한쪽에 남음)이면 다른 발을 먼저 캡처 점에 디뎌 받침을 몸 밑에 놓는다. 부탁은 그대로 남아(1 s 안) 그 발을 디딘 뒤 다시 묻는다.
             //  잰 값(츠바이핸더 씨앗 15 · 20): 오른쪽으로 0.5 m/s 가는 몸에서 왼발만 부탁 걸음으로 두 번 뜨고 오른발은 그대로 — 두 발이 다 왼쪽에 남아 오른쪽으로 2 m/s 로 넘어감
@@ -1824,7 +1829,20 @@ export class Gait {
     const ez = _pv.z - o.pinC.z;
     const e2 = ex * ex + ez * ez;
     const t = e2 > 1e-6 ? clamp(((_cap.x - o.pinC.x) * ex + (_cap.z - o.pinC.z) * ez) / e2, 0, 1) : 0;
+    this.missT = t; // 캡처 점이 받침 줄에 내려지는 자리 (0 = 남을 발 · 1 = 디딜 자리에 닿았거나 지나침)
     return Math.hypot(_cap.x - (o.pinC.x + ex * t), _cap.z - (o.pinC.z + ez * t));
+  }
+
+  /**
+   * 부탁 걸음의 발을 바꾸면(lunge ↔ pass) 받는가 (l = 바꿔 내딛을 발 · o = 남을 발): 받으면 req.swap 을 뒤집어 둔 채 참 · 발을 정해 준 부탁(req.leg)은 안 바꾼다
+   */
+  reqSwap(l, o, T, want, fwd, rgt) {
+    const r = this.req;
+    if (r.leg != null) return false;
+    r.swap = !r.swap;
+    if (this.liftMiss(l, o, 'req', T, want, fwd, rgt) <= SOLE_A) return true;
+    r.swap = !r.swap;
+    return false;
   }
 
   /**
