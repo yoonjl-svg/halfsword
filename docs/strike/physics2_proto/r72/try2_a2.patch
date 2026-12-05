@@ -1,0 +1,143 @@
+diff -ruN r68L/p3/src/gait.js r72w/C/cells/a2/src/gait.js
+--- r68L/p3/src/gait.js	2026-12-03 09:52:45.162549239 +0000
++++ r72w/C/cells/a2/src/gait.js	2026-12-05 00:15:17.277277361 +0000
+@@ -1314,16 +1314,22 @@
+       let ready = true;
+       const going = kind === 'walk' && stepping; // 걷는 중의 번갈아 딛기: 기다리지 않는다(가는 몸을 세워 두면 몸만 달아난다) — 준비 걸음만 묻는다. 뛰기 · 빠른 걸음 · 박차기는 묻지 않음
+       //  (합친 판 · r5_merge §4) 앞으로 내딛는 런지 부탁은 묻지 않는다 — 위의 발 고르기(lungeFit · 모아 딛기 gather — E2)가 이미 '이 자세로 받을 수 있는가'를 셈했다. 두 번 물으면 받을 수 있다고 본 런지를 기다리게 하거나 준비 걸음으로 바꾼다
+-      if (next && !urgent && ((kind === 'req' && !(this.req.kind === 'lunge' && this.req.fwd > 0)) || kind === 'walk') && !(going && (this.fly || this.burst || this.fastK > 1)) && L.F.stance && L.B.stance && f.com) {
++      // 앞으로 내딛는 런지 부탁은 옆으로 벗어난 몫만 묻는다(앞뒤는 위 lungeFit · gather 가 셈함): 디딜 때의 캡처 점이 받침 줄(남을 발 ~ 디딜 자리)에서 옆 · 뒤로 발 반 길이 넘게 벗어나면(디딜 자리 끝을 지나친 것은 빼고)
++      //  — 옆으로 밀려 흐르는 몸 — 기다리지 않고 다른 발을 먼저 캡처 점에 딛는다(아래 준비 걸음 · 부탁은 남아 디딘 뒤 다시 묻는다). 런지 발은 제 줄로만 딛어 옆 흐름을 못 받는다
++      const fl = kind === 'req' && this.req.kind === 'lunge' && this.req.fwd > 0;
++      if (next && !urgent && (kind === 'req' || kind === 'walk') && !(going && (this.fly || this.burst || this.fastK > 1)) && L.F.stance && L.B.stance && f.com) {
+         const ok = next === 'F' ? 'B' : 'F';
+         const miss = this.liftMiss(L[next], L[ok], kind, Tstep, want, fwd, rgt);
+-        if (miss > SOLE_A) {
+-          if (!going && Math.hypot(f.comVel.x, f.comVel.z) < GAIT.startV && this.liftHold < GAIT.liftWait && miss <= this.missPrev + GAIT.capGuard) { // 기다림은 느린 몸(GAIT.startV 아래 — 걷기 첫 발의 무게 옮김과 같은 문턱)만: 이미 가는 몸(기술 걸음을 디딘 바로 뒤 · 밀려 가는 몸)은 세워 두면 달아난다
++        if (miss > SOLE_A && (!fl || this.missT < 1)) {
++          if (!fl && !going && Math.hypot(f.comVel.x, f.comVel.z) < GAIT.startV && this.liftHold < GAIT.liftWait && miss <= this.missPrev + GAIT.capGuard) { // 기다림은 느린 몸(GAIT.startV 아래 — 걷기 첫 발의 무게 옮김과 같은 문턱)만: 이미 가는 몸(기술 걸음을 디딘 바로 뒤 · 밀려 가는 몸)은 세워 두면 달아난다
+             this.missPrev = Math.min(this.missPrev, miss); // (가장 작았던 값보다 발 반 너비 넘게 다시 커지면 기다려도 소용없다)
+             this.liftHold += dt;
+             this.pend = next;
+             next = null;
+             ready = false;
++          } else if (fl && this.reqSwap(L[ok], L[next], Tstep, want, fwd, rgt)) {
++            // 발 바꾸기: 다른 발이 부탁 걸음을 맡아(위 발 고르기의 swap 과 같은 꼴 — lunge ↔ pass) 디딘 뒤 설 수 있으면 기다리지 않고 그 발이 내딛는다 — 흐르는 쪽 발은 제 쪽으로 캡처 점을 받을 수 있다
++            next = ok;
+           } else if (this.liftMiss(L[ok], L[next], 'catch', GAIT.catchT, want, fwd, rgt) < miss - 0.1) {
+             // 준비 걸음: 기다려도 못 받는 발(몸이 이미 옆으로 가고 있다 — 두 발이 다 무게중심 한쪽에 남음)이면 다른 발을 먼저 캡처 점에 디뎌 받침을 몸 밑에 놓는다. 부탁은 그대로 남아(1 s 안) 그 발을 디딘 뒤 다시 묻는다.
+             //  잰 값(츠바이핸더 씨앗 15 · 20): 오른쪽으로 0.5 m/s 가는 몸에서 왼발만 부탁 걸음으로 두 번 뜨고 오른발은 그대로 — 두 발이 다 왼쪽에 남아 오른쪽으로 2 m/s 로 넘어감
+@@ -1824,10 +1830,23 @@
+     const ez = _pv.z - o.pinC.z;
+     const e2 = ex * ex + ez * ez;
+     const t = e2 > 1e-6 ? clamp(((_cap.x - o.pinC.x) * ex + (_cap.z - o.pinC.z) * ez) / e2, 0, 1) : 0;
++    this.missT = t; // 캡처 점이 받침 줄의 어디에 내려지나 (0 = 남을 발 끝 · 1 = 디딜 자리 끝 — 1 이면 디딜 자리를 지나침)
+     return Math.hypot(_cap.x - (o.pinC.x + ex * t), _cap.z - (o.pinC.z + ez * t));
+   }
+ 
+   /**
++   * 부탁 걸음의 발을 바꾸면(lunge ↔ pass) 받는가 (l = 바꿔서 내딛을 발 · o = 남을 발): 받으면 req.swap 을 뒤집어 둔 채 참. 발을 정해 준 부탁(req.leg)은 안 바꾼다
++   */
++  reqSwap(l, o, T, want, fwd, rgt) {
++    const r = this.req;
++    if (r.leg != null) return false;
++    r.swap = !r.swap;
++    if (this.liftMiss(l, o, 'req', T, want, fwd, rgt) <= SOLE_A) return true;
++    r.swap = !r.swap;
++    return false;
++  }
++
++  /**
+    * 받아 딛을 발 (캡처 점이 받침 밖으로 나갔을 때 — 두 발 다 딛은 채): 두 발을 하나씩 떼 본다고 치고(남은 발 위에서 T 초 동안 캡처 점이 달아난 뒤 그 자리에 딛기),
+    *  디딜 자리가 닿는 거리 · 다리 꼬임 막기에 덜 잘리고, 덜 옮겨도 되는 쪽.
+    */
+--- r68L/p3/tools/sim/lunge_flow.test.mjs	1970-01-01 00:00:00.000000000 +0000
++++ r72w/C/cells/a2/tools/sim/lunge_flow.test.mjs	2026-12-05 00:34:08.750513485 +0000
+@@ -0,0 +1,87 @@
++// 옆 · 뒤로 흐르는 몸이 받은 '앞으로 내딛는 런지 부탁' (찌르기 런지 · 밀치기 걸음 · 손잡이 찍기 걸음 — gait.js update ③ 의 떼기 앞 물음)
++//  뜻: 런지 발을 떼면 새 받침이 몸을 못 받는 몸은 ① 넘어지지 않아야 하고 ② 그 값으로 찌르기가 오래 머물거나 ③ 밀치기 걸음이 미뤄져 버려져서는 안 된다
++//  도구는 다른 시험의 것 그대로: harness_m.mjs · thrust_drive_check.mjs 의 makeWatch (장면은 그 파일 sceneRun 의 'side' 와 같은 차림 — 탭 뒤를 더 길게 봄)
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { newRound, CONFIG, DT, THREE } from './harness_m.mjs';
++import { makeWatch } from './thrust_drive_check.mjs';
++import { allNodeIds, kitFromNodes } from '../../src/skill_tree_data.js';
++
++const K = CONFIG.TIME.k;
++
++/** 옆으로 걷던 몸(스틱 옆 0.7 · 0.8 s)이 탭 찌르기를 냄 — 탭 뒤 after 초를 스틱 그대로 본다 */
++function sideTap({ school = 'iberian', weapon = 'zweihander', after = 2.0 } = {}) {
++  const hold = CONFIG.ARENA.startHold;
++  CONFIG.ARENA.startHold = 0;
++  try {
++    const kit = kitFromNodes(school, allNodeIds(school));
++    const G0 = newRound({ weapon, weapon2: 'longsword', seed: 1, kit });
++    const gap = G0.player.swordArt.measure.reach + 0.4;
++    G0.world.free();
++    const G = newRound({ weapon, weapon2: 'longsword', seed: 1, gap, walls: false, kit, onFighter(f) { if (f.index === 0) f.humanInput = true; } });
++    const P = G.player, E = G.enemy;
++    G.ai.update = () => E.move.set(0, 0);
++    P.skill.corr = CONFIG.SKILL.corr; P.skill.autoGuard = true;
++    const Wt = makeWatch(P, G, THREE, K, DT);
++    for (let t = 0; t < 1.0 * K; t += DT) { P.move.set(0, 0); E.handOffset.set(0, -0.5); G.step(); }
++    for (let t = 0; t < 0.8 * K; t += DT) { P.move.set(0.7, 0); E.handOffset.set(0, -0.5); G.step(); }
++    const t0 = G.t;
++    P.skill.thrust();
++    let fellAt = null;
++    for (let i = 0; i < (after * K) / DT; i++) {
++      P.move.set(0.7, 0); E.handOffset.set(0, -0.5);
++      G.step();
++      Wt.step();
++      if (fellAt == null && P.state !== 'stand') fellAt = +((G.t - t0) / K).toFixed(3);
++    }
++    const tap = Wt.done()[0];
++    G.world.free();
++    return { fellAt, freeze: tap.freeze, reqFwd: tap.reqFwd, reqs: Wt.reqs.length };
++  } finally {
++    CONFIG.ARENA.startHold = hold;
++  }
++}
++
++/** 0.85 m 에서 상대 쪽으로 밂 — 밀치기가 난 때 · 누르기에 든 때 · 그때까지 난 밀치기 수 · 버려진 걸음 */
++function shoveStep({ dur = 1.5 } = {}) {
++  const G = newRound({ weapon: 'longsword', seed: 4, gap: 0.85, kit: kitFromNodes('german', allNodeIds('german')), onFighter(f) { if (f.index === 0) f.humanInput = true; } });
++  try {
++    G.ai.update = () => {};
++    const P = G.player;
++    P.canShove = true;
++    for (let i = 0; i < Math.round((CONFIG.ARENA.startHold + 0.4) / CONFIG.PHYSICS.timestep); i++) G.step();
++    let tShove = null, tPress = null, shovesAtPress = null, dropped = 0, end0 = P.bargeEnd;
++    for (let t = 0; t <= dur * K + 1e-9 && tPress == null; t += CONFIG.PHYSICS.timestep) {
++      P.move.set(0, 0.9); P.stickX = 0; P.stickY = 0.9;
++      G.step();
++      if (tShove == null && P.barge) tShove = t / K;
++      if (P.bargeEnd !== end0) { if (P.bargeEnd === 'dropped') dropped++; end0 = P.bargeEnd; }
++      if (P.barge?.phase === 'press') { tPress = t / K; shovesAtPress = P.shoves; }
++    }
++    return { tShove, tPress, shovesAtPress, dropped, fell: P.state !== 'stand' };
++  } finally {
++    G.world.free();
++  }
++}
++
++let side = null;
++const sideOnce = () => (side ??= sideTap());
++
++test('옆으로 흐르는 몸의 런지 부탁: 옆으로 걷다 낸 탭 찌르기 뒤 2 s 동안 서 있음 (런지 발이 못 받는 흐름은 받을 수 있는 발이 딛는다)', () => {
++  const r = sideOnce();
++  assert.equal(r.reqs, 1, '탭 하나에 걸음 부탁 하나');
++  assert.equal(r.fellAt, null, `탭 뒤 ${r.fellAt} s 에 넘어짐`);
++});
++
++test('그 값으로 찌르기가 머물지 않음: 옆걸음 뒤 탭은 런지 걸음이 뜨기까지 0.3 s 안 (thrust_stuck 의 선과 같은 값)', () => {
++  const r = sideOnce();
++  assert.ok(r.freeze < 0.3, `머묾 ${r.freeze} s`);
++});
++
++test('밀치기 걸음이 미뤄져 버려지지 않음: 밀치기가 난 뒤 0.6 s 안에 누르기 · 그때까지 밀치기 한 번 (11/14 차례 밀치기 → 누르기)', () => {
++  const r = shoveStep();
++  assert.ok(r.tShove != null, '밀치기가 남');
++  assert.ok(r.tPress != null && r.tPress - r.tShove <= 0.6, `밀치기 ${r.tShove} s → 누르기 ${r.tPress} s`);
++  assert.equal(r.shovesAtPress, 1, '누르기까지 밀치기 한 번');
++  assert.equal(r.dropped, 0, '버려진 밀치기 걸음 없음');
++});
