@@ -23,7 +23,7 @@ import { Skill, aiFingerHeld } from './skill.js';
 import { GUN, gunFiring } from './gun.js'; // 쏘는 동안 발 묶음 (fireHold — AI 권총)
 import { Stamina } from './stamina.js';
 import { Gait, hybridJointDefs } from './gait.js';
-import { LegDrive } from './legs_vmc.js'; // 다리로만 서기 · 걷기 · 돌기 (물리 2.0 시제품 — 받침 힘 · 걷기 밀기 · 닻을 대신함)
+import { LegDrive } from './legs_vmc.js'; // 다리로만 서기 · 걷기 · 돌기 (물리 2.0 에서 지어 11/26 본판에 듦 — 받침 힘 · 걷기 밀기 · 닻을 대신함)
 import { guardAt, finishAt } from './guards.js';
 import { resolveSwordArt, applySwordArt } from './sword_art.js'; // 검술 풀이: 자세표·동작 라이브러리·덧씌우기·쥠·HUD 이름을 한 곳에서 (10/8 ① 구조)
 import { corrStep } from './corr.js';
@@ -3973,7 +3973,7 @@ export class Fighter {
     vy += (sk.aimRaw.y - sk.aim.y) * fw;
     // 덧씌우기 자세(skill.thrustPose — 찌르기·손잡이 찍기·비기 길목 한 칼 등)가 칼끝 방향을 명령하는 동안은 패드 → guardDir 이 겨눔이 아니라 그 몫(1 − th.w)만 (10/11 v6 §19):
     //  길목 한 칼은 패드 손 목표가 빠르게 옮겨 가는데 칼끝 방향은 덧씌우기(th.dir)가 쥔다 — 패드 길로 읽은 '곧 돌 쪽'이 날 방향에 더해져 높이 겨눔(머리)에서 칼이 위로 솟았다
-    //  (탐침 tools/sim/gilmok_pair_probe.mjs: 플레이어 +1.06 m 헛침 → 이 몫을 빼면 AI 와 같은 +0.2~0.3 m). AI 는 이 앞당김이 없다(playerArm 만). 지움 몫 = 지도 몸 돌림 호(arcO)와 같은 (1 − th.w)
+    //  (탐침 tools/sim/gilmok_pair_probe.mjs — 정리 6g 커밋 84c6a85d 에서 지움: 플레이어 +1.06 m 헛침 → 이 몫을 빼면 AI 와 같은 +0.2~0.3 m). AI 는 이 앞당김이 없다(playerArm 만). 지움 몫 = 지도 몸 돌림 호(arcO)와 같은 (1 − th.w)
     const kw = 1 - (sk.thrustPose?.w ?? 0);
     vx *= kw;
     vy *= kw;
@@ -4027,7 +4027,7 @@ export class Fighter {
   }
 
   /**
-   * 탭 찌르기 당김이 팔이 할 수 있는 곳 안에 드는 가장 깊은 몫 (m · r28 A — docs/strike/physics2_notes/r28_thrust.md): 손 목표 h0(몸 yaw 틀 · 가슴 기준 — skill.updateThrust 의 손)에서
+   * 탭 찌르기 당김이 팔이 할 수 있는 곳 안에 드는 가장 깊은 몫 (m · r28 A — physics-2 가지의 docs/strike/physics2_notes/r28_thrust.md): 손 목표 h0(몸 yaw 틀 · 가슴 기준 — skill.updateThrust 의 손)에서
    *  칼 선 dir 반대로 depth 까지 당기는 길을 armIK 와 같은 풀이(어깨 ARM.shoulder · 팔 길이 · 닿는 한 ikReach · 기본 팔꿈치 IK_POLE)로 DRAW_FIT_DX 마다 풀어 (팔 풀이 · 돌림 재기는 armIK · armTwistOk 와 같은 함수 ikPoleDir · ikAlpha · ikUpper · ikElbowY · armTwistRad — 한쪽만 바뀌지 않게),
    *  명령 위팔 돌림이 범위 끝 띠(JOINTS.twist ± zone — anatSoft 되돌림 스프링이 걸지 않는 곳) 안에 머무는 데까지만. 처음부터 밖이면 0 (더 당기지 않음).
    *  까닭 (r28 trace_whip): 레이피어 쟁기 탭의 0.3 m 당김 자리는 어깨에서 본 방향이 팔꿈치 극(IK_POLE) 축과 거의 겹쳐(sin 0.08 → 0.02) 기본 팔꿈치 방향이 정해지지 않고,
