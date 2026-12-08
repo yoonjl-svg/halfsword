@@ -1,0 +1,167 @@
+--- a/src/config.js
++++ b/src/config.js
+@@ -349,7 +349,8 @@
+   capWidth: 0.01, // 걷는 걸음 좌우 디딤에 더하는 여유(m) — 0.02 → 0.01 (걸음 너비와 함께 좁힘)
+   capDv: 0.5, // 한 걸음의 디딤 자리로 올리고 내리려는 몸 빠르기 몫(m/s)
+   kickDv: 0.6, // 독일 박찬 걸음(파고들기 · 뒤 박차기) 한 걸음의 디딤 자리로 올리려는 몸 빠르기 몫(m/s) — 걸음 사다리 0.6 (보통 걸음 capDv 0.5). 플레이어가 느끼는 것: 올리면 박찬 발을 몸에 더 가까이 딛어 몸이 그 발 위로 더 빨리 넘어간다 — 0.9 면 선 채 파고들기 앞 빠르기 최고가 1.7 → 2.0 m/s 로 오르지만 넘어지는 판이 생기고(8 판에 1) 뒤 박차기가 −1.7 m/s 로 한도를 넘는다 (r4_run.md §3)
+-  legVmax: 1.1, // 다리가 따라갈 수 있는 걷는 빠르기 한도(m/s) — 내딛는 발 빠르기 한도(swingVmax 6 m/s)에서 나옴. 가려는 속도(moveSpeed 1.82 · 박차기 2.5 · 뛰기)를 이 값으로 자른다 [시제품 — 사장님 값 moveSpeed 는 그대로 두고 다리 쪽에서 자름]
++  legVmax: 1.2, // 다리가 따라갈 수 있는 걷는 빠르기 한도(m/s) — 내딛는 발 빠르기 한도(swingVmax 6 m/s)에서 나옴. 가려는 속도(moveSpeed 1.82 · 박차기 2.5 · 뛰기)를 이 값으로 자른다 [시제품 — 사장님 값 moveSpeed 는 그대로 두고 다리 쪽에서 자름]. 12/02 1.1 → 1.4 [확인 전]. 플레이어가 느끼는 것: 앞으로 걷는 끝 빠르기가 1.11 → 1.45 m/s 로 오른다 — 옆걸음(0.7 m/s 쯤)은 한도 밑이라 그대로 · 뒷걸음과 독일 박찬 걸음(파고들기 · 뒤 박차기)은 아래 legVback 에 묶여 그대로 · 뛰는 한도(RUN.legVmax)도 그대로. 잰 값(이 코드 · 한도 1.1 과 견줌): AI 싸움 1008 판에서 모든 넘어짐 1138 → 1159(+2 % · z 0.4) · 제풀에 넘어짐 284 → 304(+7 % · z 0.8) — 가릴 수 없는 크기. 무기끼리 576 판(긴칼 · 레이피어 · 츠바이핸더 돌림)에서는 레이피어가 죽은 수 142 → 171(+20 % · z 2.1 — 가릴 만한 금 언저리): 긴칼 · 츠바이핸더가 레이피어에게 더 빨리 붙는다. 뒷걸음까지 방향 없이 1.4 로 올리면 제풀에 넘어짐 +27 %(실험 칸 1368 판 · 서로 다른 두 묶음에서 되풀이됨) — 그래서 뒤 몫은 따로 묶는다 (docs/strike/physics2_notes/r55_goals.md §13-10 ~ §14-3 · docs/strike/physics2_proto/r67/pack.md)
++  legVback: 1.1, // 뒷걸음 한도(m/s) — 가려는 속도의 뒤 몫(몸 앞의 반대쪽)은 걷는 한도와 따로 이 값 × 다리 힘 몫까지로 자른다(gait.js legCut — 옆 몫은 그대로). 독일 박찬 걸음(파고들기 · 뒤 박차기)의 한도도 이 값 × 박찬 배율 1.375 = 전과 같은 1.51 (앞 · 뒤 같음). 플레이어가 느끼는 것: 뒷걸음 끝 빠르기(가려는 속도는 moveSpeed × backFactor = 1.27 · 이탈리아는 네 디딤까지 1.82)와 파고들기 · 뒤 박차기의 빠르기가 이 값에 묶여 전과 같다 — 올리면 물러나는 걸음과 파고들기가 빨라지지만 넘어진다: 뒷걸음은 뒤로 가다 제풀에(1.4 는 위 +27 %) · 파고들기는 걷다가 건 AI 파고들기에서(박찬 앞걸음 한도를 걷는 한도 따라 1.93 으로 둔 칸은 tools/sim/run_probe.mjs digai 24 판에 넘어짐 0 → 15 · 1.66 은 1 · 이 값 1.51 은 0). 비스듬히 뒤로는 옆 몫이 덜 잘려 전보다 조금 빠르다(뒤에서 30°: 시킨 뒤 몫 1.05 → 1.10 m/s). legVmax 와 같은 값이면 방향 없는 한도 하나와 같다 [확인 전 12/02]
+   goAccel: 1.5, // 조종 속도가 빨라지거나 방향을 바꿀 때의 한도(m/s²) — 한 걸음(0.45 s)에 0.7 m/s 쯤: 디딜 자리로 올릴 수 있는 빠르기 몫(capDv)과 같은 크기
+   stopDecel: 2, // 조종 속도가 줄어들 때의 한도(m/s²) — 걷다 멈출 때 걸음을 줄여 가며 선다(몸을 세워 줄 밖 힘이 없다)
+   reqSpan: 0.95, // 기술 걸음: 고른 발을 뗀 채 걸음 시간을 버틴 뒤의 캡처 점이 남은 발에서 이만큼(m) 넘게 달아나면 다른 발로 바꿔 딛는다 (엉덩이 뒤로 닿는 0.45 + 앞으로 닿는 0.5)
+--- a/src/gait.js
++++ b/src/gait.js
+@@ -400,7 +400,7 @@
+ 
+   /**
+    * 독일 박찬 걸음(파고들기 · 뒤 박차기)이 걸려 있거나 그 걸음 중인가 — 옆 박차기(이베리아) · 박자 걸음 빠른 디딤은 아니다 (물리 2.0 넷째 판).
+-   *  그동안 조종 속도는 곧바로 바뀌고(fighter.js driveBalance) 박찬 걸음의 빠르기 한도는 걷는 한도 × 박찬 배율이며(update 의 한도 자르기) 박찬 발은 캡처 점으로 딛는다(target) —
++   *  그동안 조종 속도는 곧바로 바뀌고(fighter.js driveBalance) 박찬 걸음의 빠르기 한도는 뒷걸음 한도(GAIT.legVback × 다리 힘 몫) × 박찬 배율이며(legCut — 앞 · 뒤 같은 값) 박찬 발은 캡처 점으로 딛는다(target) —
+    *  몸을 미는 밖 힘이 없으니 박찬 걸음도 발이 낼 수 있는 만큼만 빨라진다.
+    */
+   kickNow() {
+@@ -417,6 +417,25 @@
+   }
+ 
+   /**
++   * 다리 빠르기 한도로 속도 (x, z) × g 를 자르는 셈 — 한 곳 (update 의 가려는 속도 자르기 · capAt 의 조종 끝 값 내다보기가 같이 쓴다. fwd = 몸 앞).
++   *  ① 크기(방향 없이): 한도(뛰는 걸음은 legVRun · 독일 박찬 걸음은 뒷걸음 한도 × 박찬 배율 digV ÷ moveSpeed = 1.375 [앞 · 뒤 같은 1.51 — 걷는 한도를 올려도 따라 오르지 않는다: 1.93 이면 걷다가 건 AI 파고들기가 넘어진다] 와 legVRun 가운데 큰 쪽 · 둘 다 아니면 legV)까지 → 돌려주는 값 k = min(g, 한도 ÷ 크기) — (x, z) 에 곱할 배율.
++   *  ② 뒤 몫(fwd 반대쪽)은 따로 뒷걸음 한도까지: GAIT.legVback × 다리 힘 몫(뛰는 걸음이 걷는 한도에 얹은 몫은 그대로 얹고 · 박찬 뒷걸음은 ① 의 박찬 걸음 한도) — ① 뒤에도 넘으면 넘는 만큼만
++   *    fwd 쪽으로 되돌린다 → this.cutB (m/s · 0 위 · 옆 몫은 그대로). 플레이어가 느끼는 것: 앞 · 옆으로는 걷는 한도(GAIT.legVmax)까지 빨라지고 뒷걸음은 뒷걸음 한도에 · 독일 박찬 걸음은 전과 같은 빠르기에 머문다.
++   *  walk: 걷는 한도만 본다(뛰는 걸음 · 박찬 걸음 몫 없이 — 내다보기가 전부터 읽던 값).
++   *  (1e-9 = 반올림 몫: 곧게 물러날 때 ① 로 자른 값의 뒤 몫은 한도와 끝 자리에서 어긋난다 — 두 한도가 같은 값이면 ② 는 아무것도 안 한다)
++   */
++  legCut(x, z, fwd, g = 1, walk = false) {
++    const lv = this.legV(), r = GAIT.legVback / GAIT.legVmax;
++    const top = walk ? lv : this.legVRun();
++    const kick = !walk && this.fastK > 1 && this.kickNow() ? lv * r * (GAIT.digV / GAIT.moveSpeed) : 0;
++    const k = Math.min(g, Math.max(top, kick) / Math.hypot(x, z));
++    const back = Math.max(top - lv * (1 - r), kick);
++    const wf = x * k * fwd.x + z * k * fwd.z;
++    this.cutB = wf < -back - 1e-9 ? -back - wf : 0;
++    return k;
++  }
++
++  /**
+    * 뛰는 걸음의 빠르기 한도를 스텝마다 한 번 고친다(update 가 부름) → this.runV. 걷는 한도 legV() 에서 뛰는 걸음 한도(RUN.legVmax × 같은 다리 힘 몫)로 뛰기 섞임 rk 만큼 옮겨 가되,
+    *  오르는 빠르기는 GAIT.goAccel 까지 — RUN.blend(0.3 s) 만에 다 올리면 가려는 속도가 한 번에 뛰어(2.4 m/s²) 뛰기 시작한 0.3 ~ 0.9 s 에 넘어진다(잰 값 · 레이피어 한도 1.9: 8 판에 5 판 → 고친 뒤 1 판). 내리는 쪽은 섞임 그대로.
+    *  걷는 걸음(rk 0)은 legV() 와 같은 값이다.
+@@ -1179,9 +1198,9 @@
+         this.req.swap = false;
+         if (!pick && L.F.stance && L.B.stance && (this.req.kind === 'lunge' || this.req.kind === 'pass')) {
+           const o1 = L[next === 'F' ? 'B' : 'F'];
+-          if (this.capAt(o1, this.req.duration, want)) {
++          if (this.capAt(o1, this.req.duration, want, fwd)) {
+             const s1 = Math.hypot(_cap.x - o1.pinC.x, _cap.z - o1.pinC.z);
+-            if (s1 > GAIT.reqSpan && this.capAt(L[next], this.req.duration, want) && Math.hypot(_cap.x - L[next].pinC.x, _cap.z - L[next].pinC.z) < s1 - 0.1) {
++            if (s1 > GAIT.reqSpan && this.capAt(L[next], this.req.duration, want, fwd) && Math.hypot(_cap.x - L[next].pinC.x, _cap.z - L[next].pinC.z) < s1 - 0.1) {
+               // 앞발 런지는 제 디딜 자리가 캡처 점을 받으면 앞발 그대로 (lungeFit) — 못 받을 때만 발을 바꾼다
+               if (!(this.req.kind === 'lunge' && this.req.fwd > 0 && this.lungeFit(L[next], o1, want, fwd, rgt))) {
+                 next = next === 'F' ? 'B' : 'F';
+@@ -1451,10 +1470,11 @@
+     }
+     // 다리로 낼 수 있는 걷는 빠르기 한도 (물리 2.0 시제품): 내딛는 발은 몸보다 2.3 배쯤 빨리 가야 한다(발이 뜬 시간에 두 걸음 길이를 옮김) — 이 한도 너머는 발이 제때 못 닿아 넘어진다.
+     //  몸을 미는 밖 힘이 없으므로 '가려는 속도'를 다리가 따라갈 수 있는 값으로 자른다(박차기 · 런지 · 뛰기 몫도 여기서 잘린다 — 그 걸음들은 이 시제품에서 다시 맞추지 않음)
++    //  뒷걸음은 걷는 한도와 따로 뒷걸음 한도(GAIT.legVback)까지 — 셈은 legCut 한 곳: 크기를 한도까지(뛰는 걸음은 그 걸음의 한도 · 독일 박찬 걸음은 뒷걸음 한도 × 박찬 배율 — 앞 · 뒤 모두 전과 같은 값) · 그 뒤에도 뒤 몫이 넘으면 그만큼 되돌림
+     {
+-      const sp = Math.hypot(want.x, want.z);
+-      const vmax = Math.max(this.legVRun(), this.fastK > 1 && this.kickNow() ? this.legV() * (GAIT.digV / GAIT.moveSpeed) : 0); // 뛰는 걸음은 그 걸음의 한도까지 · 독일 박찬 걸음은 걷는 한도 × 박찬 배율(파고들기 digV ÷ 걷는 끝 = 1.375 — 지금 게임과 같은 비) · 둘 다 아니면 legV 그대로
+-      if (sp > vmax) want.multiplyScalar(vmax / sp);
++      const k = this.legCut(want.x, want.z, fwd);
++      if (k < 1) want.multiplyScalar(k);
++      if (this.cutB > 0) want.addScaledVector(fwd, this.cutB);
+     }
+     // ④ (좌우 무게 옮기기 — 한 발로 서는 동안 '속도'로 무게를 딛은 발 쪽에 밀던 몫 — 는 없다: 발을 떼기 앞서 무게를 옮기고(아래 ⑤ · liftOk), 한 발로 선 동안은 그 발 위에 붙든다)
+     // ⑤ 가만히 서 있을 땐 무게중심을 두 발 사이(앞발 쪽으로 조금)에 둔다 → 서서 미끄러지지 않는다
+@@ -1723,9 +1743,9 @@
+    * 캡처 점(무게중심 + 속도 ÷ ω)이 T 초 뒤 있을 곳 → _cap, 그때의 무게중심 → _capC · 속도 → _capV. st = 그동안 혼자 딛고 있을 발(없으면 두 발 모두 뜸 — 곧게 날아감).
+    *  한 발로 선 동안 다리 구동(src/legs_vmc.js)이 하는 그대로 내다본다: 바라는 가속 a* = velGain · (조종 속도 − 속도)[가속 한도 안] 을 내는 압력 중심 p = 무게중심 밑 − a* ÷ ω² 를
+    *  딛은 발바닥 안으로 자르고, 무게중심은 ω² · (무게중심 − p) 로 빨라진다 (ω² = g ÷ 윗몸 질량중심 높이 — 땅 반력이 윗몸을 돌리지 않게 기울 때의 진자).
+-   *  want = 가려는 속도 (다리 구동이 따르는 조종 속도)
++   *  want = 가려는 속도 (다리 구동이 따르는 조종 속도 — update 가 한도로 자르기 앞의 값) · fwd = 몸 앞 (update 가 받은 그 값 — 조종 끝 값의 뒤 몫을 가르는 데 쓴다)
+    */
+-  capAt(st, T, want) {
++  capAt(st, T, want, fwd) {
+     const f = this.f;
+     const c = f.com;
+     const v = f.comVel;
+@@ -1749,13 +1769,22 @@
+       let ux = want ? want.x : vx, uz = want ? want.z : vz;
+       // 조종 속도는 아직 오르내리는 중일 수 있다(fighter.driveBalance 의 goAccel · stopDecel) — 그 끝 값 쪽으로 같은 빠르기로 바뀐다고 본다
+       const us = Math.hypot(ux, uz);
+-      const gk = want && us > 1e-4 ? Math.min(f.cmdGoalK ?? 1, this.legV() / us) : 1;
++      //  끝 값 = 가고 있는 값(cmdGoalK 배)을 update 와 같은 셈(legCut — 걷는 한도)으로 자른 값: 크기 배율 gk · 뒤 몫이 뒷걸음 한도를 넘으면 fwd 쪽으로 gb 만큼 되돌린 값
++      const gk = want && us > 1e-4 ? this.legCut(ux, uz, fwd, f.cmdGoalK ?? 1, true) : 1;
++      const gb = want && us > 1e-4 ? this.cutB : 0;
+       const ux0 = ux, uz0 = uz;
+       const ur = (gk < 1 ? GAIT.stopDecel : GAIT.goAccel) / Math.max(us, 1e-4);
++      //  뒤 몫이 잘리는 끝 값(gb > 0)으로는 곧은 줄로 간다 — 끝 값이 지금보다 느리면 GAIT.stopDecel · 빠르면 GAIT.goAccel (위 크기만 바뀌는 셈과 같은 빠르기)
++      const ex = gb > 0 ? ux0 * (gk - 1) + fwd.x * gb : 0, ez = gb > 0 ? uz0 * (gk - 1) + fwd.z * gb : 0;
++      const er = gb > 0 ? (Math.hypot(ux0 + ex, uz0 + ez) < us ? GAIT.stopDecel : GAIT.goAccel) / Math.max(Math.hypot(ex, ez), 1e-4) : 0;
+       const aL = f.legIntent?.aLim || GAIT.maxAccel;
+       const n = Math.max(1, Math.ceil(T * 60)), dt = T / n;
+       for (let i = 0; i < n; i++) {
+-        if (gk !== 1) {
++        if (gb > 0) {
++          const kk = Math.min(1, er * dt * (i + 1));
++          ux = ux0 + ex * kk;
++          uz = uz0 + ez * kk;
++        } else if (gk !== 1) {
+           const kk = gk > 1 ? Math.min(gk, 1 + ur * dt * (i + 1)) : Math.max(gk, 1 - ur * dt * (i + 1));
+           ux = ux0 * kk;
+           uz = uz0 * kk;
+@@ -1823,7 +1852,7 @@
+    *  디딜 자리는 실제 걸음과 같은 셈(preview = begin + target — 캡처 점 지킴 · 닿는 거리 · 다리 꼬임 막기까지)으로 본다. 0 에 가까우면 디딘 뒤 설 수 있다.
+    */
+   liftMiss(l, o, kind, T, want, fwd, rgt) {
+-    if (!this.capAt(o, T, want)) return 0;
++    if (!this.capAt(o, T, want, fwd)) return 0;
+     this.preview(l, kind, T, want, fwd, rgt); // (target 이 같은 남을 발 · 같은 시간으로 캡처 점을 다시 내다봤으면 _cap 은 그 값)
+     const ex = _pv.x - o.pinC.x;
+     const ez = _pv.z - o.pinC.z;
+@@ -1855,7 +1884,7 @@
+     for (const k of ['F', 'B']) {
+       const l = this.legs[k];
+       const o = this.legs[k === 'F' ? 'B' : 'F'];
+-      if (!this.capAt(o, T, want)) return null;
++      if (!this.capAt(o, T, want, fwd)) return null;
+       this.preview(l, 'catch', T, want, fwd, rgt);
+       // 값 = 그 발이 옮겨 가야 할 거리 + 잘린 거리 × 3 (짧게 옮겨 받을 수 있는 발이 낫다 — 멀리 휘두르는 다리는 그 반작용으로 몸을 더 흔든다)
+       const cost = Math.hypot(_pv.x - l.pinC.x, _pv.z - l.pinC.z) + _pv.miss * 3;
+@@ -1878,7 +1907,7 @@
+     const tx = l.pinC.x + fwd.x * r.fwd + rgt.x * r.side - o.pinC.x;
+     const tz = l.pinC.z + fwd.z * r.fwd + rgt.z * r.side - o.pinC.z;
+     const D = Math.hypot(tx, tz);
+-    if (D < 1e-3 || !this.capAt(o, r.duration, want)) return false;
++    if (D < 1e-3 || !this.capAt(o, r.duration, want, fwd)) return false;
+     return ((_cap.x - o.pinC.x) * tx + (_cap.z - o.pinC.z) * tz) / D <= D + SOLE_A;
+   }
+ 
+@@ -2059,7 +2088,7 @@
+       let cx = px + want.x * Tst * 0.5 + GAIT.kv * (v.x - want.x);
+       let cz = pz + want.z * Tst * 0.5 + GAIT.kv * (v.z - want.z);
+       // 캡처 점 디딤 (위 walk 가지와 같은 뜻): 펜싱 자세의 가운데를 '디딜 때의 캡처 점 − 계속 가는 몫'에 둔다
+-      if (l !== this.burstLeg && this.capAt(other.stance ? other : null, remain, want)) {
++      if (l !== this.burstLeg && this.capAt(other.stance ? other : null, remain, want, fwd)) {
+         const E = Math.exp(this.capW * Math.max(0.2, Tst));
+         px = _capC.x;
+         pz = _capC.z;
+@@ -2116,7 +2145,7 @@
+       //   그래서 '못 미치는 몫'의 좌우 성분이 이 발 쪽을 향하면(옆으로 갈 때 가는 쪽 발) 그 성분은 버린다 — 가는 쪽 발은 캡처 점 바로 바깥에 딛고, 따라오는 발이 간격을 좁힌다.
+       //  날며 뛰기 · 옛 내다보기로 딛는 박찬 발(위 bl)은 위 옛 식 그대로(그 걸음들은 다시 맞추지 않음)
+       let sole = false; // 아래 자리가 발바닥 가운데 기준인가 (캡처 점 디딤) — 발목 자리로 옮김
+-      if (!this.fly && !bl && this.capAt(other.stance ? other : null, remain, want)) {
++      if (!this.fly && !bl && this.capAt(other.stance ? other : null, remain, want, fwd)) {
+         const E = Math.exp(this.capW * Math.max(0.2, this.sT));
+         this.stepVel(want, l === this.burstLeg ? GAIT.kickDv : GAIT.capDv); // 캡처 점으로 딛는 박찬 발(독일 박찬 걸음 · 선 채로 건 옆 박차기의 먼 쪽 발)은 한 걸음에 더 크게 빨라진다 (GAIT.kickDv — 전부터 있던 가름 그대로)
+         px = _capC.x;
+@@ -2201,7 +2230,7 @@
+     // 캡처 점 지킴: 정해진 자리에 딛는 걸음(기술 걸음 · 끌어붙임 · 유파 걸음의 펜싱 자세 디딤 · 자세 고쳐 딛기 · 첫 걸음 박차기 · 날며 뛰기)도 디딘 뒤 캡처 점이 '남은 발 ~ 새 발' 줄에서 GAIT.capGuard 넘게
+     //  벗어나 있으면 새 발을 그만큼 캡처 점 쪽으로 옮긴다 — 몸을 세워 줄 밖 힘이 없으니 어느 걸음이든 디딘 뒤 설 수 있는 자리여야 한다(아래 다리 꼬임 막기보다 먼저 — 남은 발을 넘어가지는 않는다).
+     //  (잰 값 · 싸움: 베며 내딛는 걸음(런지 0.58 m)이 뗀 자리 기준으로 딛는 동안 몸은 1.5 m/s 까지 빨라져 캡처 점이 새 발 앞 0.5 ~ 1.1 m 에 남고, 다음 받아 딛기에서 두 발이 1.25 m 벌어지며 넘어짐)
+-    if (!l.capIdeal && other.stance && this.capAt(other, remain, want)) {
++    if (!l.capIdeal && other.stance && this.capAt(other, remain, want, fwd)) {
+       const sx = out.x + Math.cos(l.yaw1) * 0.05; // 새 발바닥 가운데
+       const sz = out.z - Math.sin(l.yaw1) * 0.05;
+       const ex = sx - other.pinC.x;
