@@ -2542,7 +2542,7 @@ export class AI {
   }
 
   /**
-   * 찌르기 탭 앞 손가락 뗌 (확인표 28 — 사장님 11/28 '28, 18도 권고대로 해' · 기록 docs/strike/physics2_notes/r35_ai_tip.md §9-1 · §10):
+   * 찌르기 탭 앞 손가락 뗌 (확인표 28 — 사장님 11/28 '28, 18도 권고대로 해' · 기록 physics-2 가지의 docs/strike/physics2_notes/r35_ai_tip.md §9-1 · §10):
    *  사람은 손가락을 떼면 쉼 무게가 자세 지도로 돌아와 칼이 선 가까이 오고, 그때 탭하면 찌르기가 된다. AI 는 공격 꼴 동안 늘 '손가락 댐'(skill.js aiFingerHeld)이라
    *  칼이 날것 패드 자리(선 밖 30 ~ 80°)에서 탭을 시작했다 → 탭 찌르기를 내기로 한 때(다가감 끝 · startStrike 바로 앞)부터 탭을 낼 때까지 손가락을 뗀 것으로 셈(tapLine).
    *  칼이 선에 옴 = 쉼 무게(bodyPose.idle)가 자세 쪽 절반 이상(fighter.js pronateRest 와 같은 두 쪽의 가운데 — 새 수 아님)이고

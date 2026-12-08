@@ -176,7 +176,7 @@ export function segDist(p1, q1, p2, q2) {
 }
 
 /** AI 몸의 '손가락이 닿음' (11/19 보정 v2 묶음 — 닿음 신호 · 기록 docs/strike/human_ai_parity_2026-11-19.md §3 · §10): 손가락이 없으니 공격 · 비기 · 막기 꼴 동안. AI 가 아니면 false */
-//  찌르기 탭 앞 (확인표 28 — 기록 docs/strike/physics2_notes/r35_ai_tip.md §10): 탭 찌르기를 내기로 한 다가감 끝부터 탭을 낼 때까지(ai.js tapLineHold — tapLine)는 손가락을 뗌 —
+//  찌르기 탭 앞 (확인표 28 — 기록 physics-2 가지의 docs/strike/physics2_notes/r35_ai_tip.md §10): 탭 찌르기를 내기로 한 다가감 끝부터 탭을 낼 때까지(ai.js tapLineHold — tapLine)는 손가락을 뗌 —
 //  사람이 손가락을 떼고 칼이 자세로 돌아온 뒤 탭하는 것과 같은 입력 뜻
 export function aiFingerHeld(f) {
   const a = f?.aiCtl;
@@ -445,7 +445,7 @@ export class Skill {
     const K = tp?.K; // 이번 찌르기의 시간·뻗는 거리 (무기의 찌르기 장점 반영)
     if (tp) {
       tp.t += dt * f.stamina.attackSpeed;
-      // 칼과 발 (다섯째 판 E2 · docs/strike/physics2_notes/r5_e2.md): 겨누는 동안 앞으로 내딛는 런지 부탁이 나오면(사람 탭 · AI 찌르기 기술 · 유파 찌르기 — 누가 냈든 같은 길) 그 런지에 맞춘다:
+      // 칼과 발 (다섯째 판 E2 · physics-2 가지의 docs/strike/physics2_notes/r5_e2.md): 겨누는 동안 앞으로 내딛는 런지 부탁이 나오면(사람 탭 · AI 찌르기 기술 · 유파 찌르기 — 누가 냈든 같은 길) 그 런지에 맞춘다:
       //  런지 발이 뜨기 전(채비 · 모아 딛기 — gait.js)이나 뜬 발이 디딜 때까지 남은 시간이 뻗는 시간(K.extend)보다 길면 겨눈 채(K.aim 끝) 머문다 → 뻗기가 런지 발 디딤과 함께 끝난다.
       //  겨눈 채 머무는 것은 숨기지 않는다 — 상대가 읽을 수 있는 채비다
       const g = f.gait;

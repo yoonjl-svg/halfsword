@@ -900,7 +900,7 @@ export class Gait {
       const sp = Math.hypot(want.x, want.z);
       if (sp > vMax) want.multiplyScalar(vMax / sp);
     }
-    // 런지 채비 (다섯째 판 E2 · docs/strike/physics2_notes/r5_e2.md): 앞으로 내딛는 런지 부탁을 받은 뒤 런지 발이 뜨기까지 몸은 앞으로는 서려 한다(가려는 속도의 앞뒤 몫 0 · 옆 몫은 그대로 — 옆으로 걷던 몸을 한 번에 세우면 옆으로 넘어간다: 비스듬히 걷는 런지 넘어진 판 2 · 2 · 4 → 0 · 4 · 6 과 앞발 104 → 116/144 를 맞바꿈).
+    // 런지 채비 (다섯째 판 E2 · physics-2 가지의 docs/strike/physics2_notes/r5_e2.md): 앞으로 내딛는 런지 부탁을 받은 뒤 런지 발이 뜨기까지 몸은 앞으로는 서려 한다(가려는 속도의 앞뒤 몫 0 · 옆 몫은 그대로 — 옆으로 걷던 몸을 한 번에 세우면 옆으로 넘어간다: 비스듬히 걷는 런지 넘어진 판 2 · 2 · 4 → 0 · 4 · 6 과 앞발 104 → 116/144 를 맞바꿈).
     //  앞으로 가고 있는 몸만(뒤로 물러나던 몸은 런지 쪽 조종을 그대로 따라 멈춘다 — 물러나다 큰 런지 biglunge 레이피어 24 판: 채비를 걸면 15 · 안 걸면 22 · b4 21) — 걷던 몸이면 떠 있던 발이 캡처 점 쪽으로 짧게 딛어 몸을 세우고(멈춰 딛기),
     //  그래도 못 받으면 뒷발을 모아 딛는다(update ③ gather). 선 몸은 곧장 런지 발이 뜨므로 바뀌는 것이 없다. 런지 몸의 앞 몫은 런지 걸음 동안 아래 기술 걸음 몫이 낸다
     if (this.req?.kind === 'lunge' && this.req.fwd > 0 && this.vf.x * fwd.x + this.vf.z * fwd.z > 0 && !((!this.legs.F.stance && this.legs.F.kind === 'req') || (!this.legs.B.stance && this.legs.B.kind === 'req'))) want.addScaledVector(fwd, -(want.x * fwd.x + want.z * fwd.z));
@@ -992,7 +992,7 @@ export class Gait {
       const vfw = this.vf.x * fwd.x + this.vf.z * fwd.z;
       const vh = Math.hypot(this.vf.x, this.vf.z);
       // (날기 문턱은 무게중심 앞 빠르기로 잰다 — 밖에서 밀지 않는 몸의 골반은 걸음마다 무게중심보다 ± 0.5 m/s 출렁여, 골반으로 재면 2.0 m/s 로 가는 몸이 걸음 안의 꼭대기(2.4 ~ 2.8)에서 날기로 넘어간다:
-      //   새 다리는 아직 날며 뛰지 못한다(두 발이 뜬 동안 골반이 0.13 ~ 0.2 m 내려앉고 디딜 때 무릎 한도 250 N·m 를 넘음 — docs/strike/physics2_notes/r4_run.md). 그 밖의 셈(flyV · flyFore)은 그대로 골반 빠르기)
+      //   새 다리는 아직 날며 뛰지 못한다(두 발이 뜬 동안 골반이 0.13 ~ 0.2 m 내려앉고 디딜 때 무릎 한도 250 N·m 를 넘음 — physics-2 가지의 docs/strike/physics2_notes/r4_run.md). 그 밖의 셈(flyV · flyFore)은 그대로 골반 빠르기)
       const vcw = f.comVel ? f.comVel.x * fwd.x + f.comVel.z * fwd.z : vfw;
       this.fly = (this.fly || (!!f.run?.on && rk >= RUN.flyK)) && walkNow && !f.feetHeld && f.state === 'stand' && vcw > RUN.flyFrom * (this.fly ? RUN.flyOut : 1) && vfw > RUN.flyFore * vh; // (뛰기가 끝나도 몸이 RUN.flyFrom × flyOut 밑으로 줄 때까지 — 줄어드는 동안도 이 걸음)
       if (this.fly) cad = RUN.flyCad[0] + RUN.flyCad[1] * vfw;
@@ -1185,7 +1185,7 @@ export class Gait {
               // 앞발 런지는 제 디딜 자리가 캡처 점을 받으면 앞발 그대로 (lungeFit) — 못 받을 때만 발을 바꾼다
               if (!(this.req.kind === 'lunge' && this.req.fwd > 0 && this.lungeFit(L[next], o1, want, fwd, rgt))) {
                 next = next === 'F' ? 'B' : 'F';
-                // 모아 딛기 (다섯째 판 E2 · docs/strike/physics2_notes/r5_e2.md): 앞으로 내딛는 런지를 지금 자세로 못 받으면(걷던 몸 — 캡처 점이 디딜 자리를 지나침) 뒷발을 지나 딛게 바꾸지 않고
+                // 모아 딛기 (다섯째 판 E2 · physics-2 가지의 docs/strike/physics2_notes/r5_e2.md): 앞으로 내딛는 런지를 지금 자세로 못 받으면(걷던 몸 — 캡처 점이 디딜 자리를 지나침) 뒷발을 지나 딛게 바꾸지 않고
                 //  먼저 뒷발을 무게중심 바로 뒤 · 가는 줄 위로 모아 딛는다(gather — 펜싱 전진 런지의 차례). 디딘 뒤 다음 걸음에서 같은 물음을 다시 한다 — 그때도 못 받으면 예전처럼 발을 바꾼다(한 번만 모음)
                 if (this.req.kind === 'lunge' && this.req.fwd > 0 && !this.req.gathered) this.req.gather = true;
                 else this.req.swap = true;
