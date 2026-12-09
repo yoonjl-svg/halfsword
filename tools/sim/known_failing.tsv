@@ -19,16 +19,9 @@ tools/sim/it_back_cap.test.mjs	되살릴 과녁	실제 몸: 이어 물러서면 
 tools/sim/italian_measure.test.mjs	다시 못박음	찌르기 잣대는 팔 두 판(사람 팔 범위 swivelHuman · 엎친 손 wristPronate 켬 · 끔)에서 0.02 m 안으로 같다 — 분노의 베기 잣대처럼 팔 규칙에 깨지지 않음
 tools/sim/kote_pickup.test.mjs	사장님 결정 기다림	줍기 거리 0.9 · 내디딤 (사장님 11/16 '활성화되는 거리를 늘려'): 칼자루 0.85 m 에서 누르면 시작 · 칼 쪽으로 반걸음 0.3 · 손이 칼자루 위로 · 칼 순간이동 없음 · 0.6 판이면 시작 안 함
 tools/sim/mordschlag.test.mjs	사장님 결정 기다림	폼멜 찍기 기본 (10/31 14:xx 사장님 '폼멜 찍기로 바꿔서 본판에 올려.' — SECRET.mord.pommel 1 · noSelfClip 1): 사람 — 가슴 사이 0.45 · 0.6 · 0.75 m 에서 내면 쥠 그대로 폼멜로 머리 · 두 손이 늘 내 머리 앞 · 넘어지지 않음 · 굳음까지 끝 · AI — 누르기 창 안에서 내 폼멜로 상대 머리
-tools/sim/motion_regress.test.mjs	가름 전	맞는 긋기(걸어 들어가 곁눈 베기): C 물리 두 수(걸음 운동량 · 칼날 자리 무게)를 빼면 11/16 값 그대로 — 차이는 C 몫뿐
-tools/sim/motion_regress.test.mjs	가름 전	허공 altib: 걸린 시간 · 칼끝 길 · 칼끝 최고 = 11/16 ± 5 % · 같은 수가 남
-tools/sim/motion_regress.test.mjs	가름 전	허공 chebuYaoji: 걸린 시간 · 칼끝 길 · 칼끝 최고 = 11/16 ± 5 % · 같은 수가 남
-tools/sim/motion_regress.test.mjs	가름 전	허공 imbroccata: 걸린 시간 · 칼끝 길 · 칼끝 최고 = 11/16 ± 5 % · 같은 수가 남
-tools/sim/motion_regress.test.mjs	가름 전	허공 inquartata: 걸린 시간 · 칼끝 길 · 칼끝 최고 = 11/16 ± 5 % · 같은 수가 남
-tools/sim/motion_regress.test.mjs	가름 전	허공 kote: 걸린 시간 · 칼끝 길 · 칼끝 최고 = 11/16 ± 5 % · 같은 수가 남
-tools/sim/motion_regress.test.mjs	가름 전	허공 mordschlag: 걸린 시간 · 칼끝 길 · 칼끝 최고 = 11/16 ± 5 % · 같은 수가 남
-tools/sim/motion_regress.test.mjs	가름 전	허공 risoluto: 걸린 시간 · 칼끝 길 · 칼끝 최고 = 11/16 ± 5 % · 같은 수가 남
-tools/sim/motion_regress.test.mjs	가름 전	허공 schielhau: 걸린 시간 · 칼끝 길 · 칼끝 최고 = 11/16 ± 5 % · 같은 수가 남
-tools/sim/motion_regress.test.mjs	가름 전	허공 talhoRodeado: 걸린 시간 · 칼끝 길 · 칼끝 최고 = 11/16 ± 5 % · 같은 수가 남
+tools/sim/motion_regress.test.mjs	되살릴 과녁	맞는 긋기(걸어 들어가 곁눈 베기): C 물리 두 수(걸음 운동량 · 칼날 자리 무게)를 빼면 11/16 값 그대로 — 차이는 C 몫뿐
+tools/sim/motion_regress.test.mjs	되살릴 과녁	허공 kote: 걸린 시간 · 칼끝 길 · 칼끝 최고 = 11/16 ± 5 % · 같은 수가 남
+tools/sim/motion_regress.test.mjs	되살릴 과녁	허공 risoluto: 걸린 시간 · 칼끝 길 · 칼끝 최고 = 11/16 ± 5 % · 같은 수가 남
 tools/sim/riso_reach.test.mjs	다시 못박음	런지: 가까우면 맞음 · 먼 데서 내면 칼끝이 모자라 빗나감 (자동 겨눔은 줄만 — 모자란 거리를 메우지 않음)
 tools/sim/run.test.mjs	되살릴 과녁	공격 입력으로 끊으면 몸은 RUN.accel 안에서 걷는 빠르기로 줄어듦 (순간이동 없음)
 tools/sim/run.test.mjs	사장님 결정 기다림	빠르기 (11/20 사장님 '최소 5에서 6은 돼야겠던데?' — RUN.mul 3 → 11/21 '너무 빠르더라. 2.5배로 하고' 2.5): 보통 몸 뛰는 끝 실제 5.0 m/s · 날며 뜀(두 발 모두 뜬 몫) · 고른 빠르기에서 붙잡기 반사 · 넘어짐 없음 · 일본 J1 은 걷기 × 2.5 = 실제 3.5
