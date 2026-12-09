@@ -1,0 +1,6 @@
+# 저장소 크기 — git ls-tree -r -l origin/main (de33a91c)
+de33a91c 3471 194170671
+640eaa2c 3407 186032012 (지난 감사)
+vendor/rapier3d-compat/ 50 파일 7,904,568 B
+tools/engine_build/ 7 파일 53,960 B
+늘어난 몫: 최상위로 가르면 vendor 가 +7,904,568 B(640eaa2c 에는 없었음) 외엔 20만 B 넘게 바뀐 곳 없음

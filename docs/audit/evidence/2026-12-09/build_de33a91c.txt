@@ -1,0 +1,7 @@
+# 빌드 — de33a91c · npm ci 후 npm run build (exit 0) · 시험 페이지(physics2) 없이 로컬 빌드만
+dist 전체: 502 파일 · 12110498 B
+처음 내려받기(pwa-build.json): {"version":"860615ab5b33ae34c0b0f3ea","files":494,"totalBytes":10525734,"excludedDirectories":["saengsa","physics2"],"legacyFiles":6,"legacyBytes":1511195,"commit":null}
+main-DQ-l4oFN.js
+main-DlsUYkYg.js
+참고: 처음엔 공유 node_modules(11/21 설치본)를 걸어 빌드했더니 @supabase/supabase-js 를 못 찾아 실패 — npm ci 로 바꾼 뒤 성공. (시험은 공유 node_modules 로 돌림)
+공유 node_modules 에서 실패 전 청크 크기만 보면 main 3,727.95 kB(지난 감사 3,727,554 B 와 같음) · npm ci 판은 3,616,596 B

@@ -1,0 +1,8 @@
+# step_time.mjs 12 fights x 15 s · 본판(de33a91c) / 기준(640eaa2c) 번갈아 3번 · harness import 경로만 각 나무로 바꾼 복사본 · nice -n 10
+run1 main {"meanMs":0.993,"medianMs":0.934,"p95":1.482,"p99":2.088,"perFightMean":[1.21,1.12,0.82,1.03,0.8,0
+run1 base {"meanMs":0.987,"medianMs":0.926,"p95":1.491,"p99":2.229,"perFightMean":[1.32,1.25,0.94,0.99,1,0.8
+run2 main {"meanMs":1.002,"medianMs":0.892,"p95":1.824,"p99":2.321,"perFightMean":[1.57,1.51,0.9,1.15,0.81,0
+run2 base {"meanMs":1.012,"medianMs":0.971,"p95":1.449,"p99":2.215,"perFightMean":[1.33,1.19,1.05,0.99,1,1.0
+run3 main {"meanMs":1.026,"medianMs":0.967,"p95":1.598,"p99":2.293,"perFightMean":[1.23,1.09,0.82,0.91,0.91,
+run3 base {"meanMs":1.058,"medianMs":0.978,"p95":1.606,"p99":2.355,"perFightMean":[1.44,1.27,0.93,1.08,0.93,
+평균 head(de33a91c) 1.007 ms · base(640eaa2c) 1.019 ms
