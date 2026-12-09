@@ -1,0 +1,15 @@
+# 관문 기대값 (tools/gate/measure.sh --check 가 견줌) — 값이 바뀌는 커밋에서 같이 고치고 커밋 글에 까닭을 적는다
+# 12/09 처음 둠: 본판 de33a91c 에서 잰 값 (12/05 런지 걸음 고침 b4fd0ae2 뒤 그대로 · team_fights 51dd245d → eafa8b82 는 그 고침 때 바뀜 — 감사 12/09 재현)
+fights12 d595f882
+live 83f082b4
+ft 7a04784e
+ftd ead7ada0
+hon 1bb0d893
+hon_share 0.2
+corr 12/12
+smoke 34/34
+smoke_hash 82583ac6
+match_twin d595f882
+team_fights eafa8b82
+build 0
+namepolicy 0

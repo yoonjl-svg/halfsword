@@ -120,6 +120,7 @@ git push origin …/first-game-development-2q36ha:main
   - 캐릭터를 바꿀 때는 `characters_eval.mjs`도 봅니다.
 - 11/22 부터 관문은 여섯 값을 봅니다: fights12 · live_battery · `finish_thrust.mjs 1 --stand` · `finish_thrust.mjs 1`(쓰러진 상대 찍기 160 번 — 감사 N-028) · corr_s0 IDENTICAL 12 · weapon_smoke OK 수. 지금 기준 값은 결정 기록 맨 마지막 관문 줄에 있습니다.
 - 11/29 부터(감사 N-043 · N-045) 관문에 일곱째 값 — 정직 심판 `tools/sim/honesty.mjs --scene=fight` 출력 지문(밖 힘 몫 · 선언된 도움 상한)을 더합니다. `npm test` 는 실패한 시험 이름이 `tools/sim/known_failing.tsv`(아는 깨짐 목록 · 줄마다 갈래)와 같으면 통과하고, 새로 깨지거나 새로 고쳐지면 실패합니다(그대로의 node --test 는 `npm run test:raw`). 목록을 고칠 때는 같은 커밋에 까닭을 적습니다.
+- 12/09 부터(감사 N-049) 관문 값은 `bash tools/gate/measure.sh` 한 대본이 잽니다 — 여덟(fights12 · live · ft · ftd · corr · smoke · match_twin · team_fights) + 정직 심판(hon · 밖 힘 몫) + 빌드 · 이름 규칙. 기대값은 `tools/gate/expected.txt` 에 두고 `--check` 로 견줍니다. 값이 바뀌는 커밋은 그 파일을 같은 커밋에서 고치고 커밋 글에 까닭을 적습니다(값 일부만 적지 않음). 올리기는 저장소 밖 대본이 이 검사와 커밋 글 검사가 맞을 때만 합니다.
 - 관문이 읽지 않는 파일(main.js · 화면 글자 · 대기실 · 효과 · 소리 · 무대 등 — 감사 증거 `never_loaded_by_gates.txt`)을 바꾼 커밋은 '관문 같음'만 적지 않고 무엇으로 확인했는지(브라우저 도구 · 소스 글 시험 · 손 확인)를 커밋 글에 적습니다(감사 N-029).
 - 그런 파일을 바꾼 본판 올림 앞에는 '배포 전 한 번' 묶음 `tools/browser/flow_smoke.mjs`(스스로 빌드 · 서버 · 흐름 끝까지 + 오류 0 만 봄 · 약 3 분) · `pause_freeze.mjs`(빌드판에 대고 — vite 개발 서버는 .tmp 작업 폴더를 훑다 죽음)를 돌리고 결과를 커밋 글에 적습니다(감사 N-031). 화면 · 대기실을 크게 바꿨으면 `game_entry_smoke.mjs` 도. 손 입력 코드(main.js 입력 · input.js · unique_assist 등)를 바꿨으면 `tools/browser/input_suite.mjs`(기본 입력 33 가지 · 손가락 → 동작 — 감사 3차 N-035)도.
 - 브라우저 스모크 `tools/browser/smoke.mjs`는 **콘솔 에러 0**이어야 합니다. 바뀐 기능은 전용 브라우저 스크립트로 실제 화면에서 확인합니다.
