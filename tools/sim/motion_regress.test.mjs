@@ -19,22 +19,27 @@ test('B7 이어 돌리기 칸 글 = 기본 판(이어 돌리기) 글 — 지운 
 });
 
 // 11/16 끝 (54299e65) 에서 같은 도구로 잰 값 — [dur 게임 s, path m, vmax m/s, 낸 이름] (리솔루토 path 만 11/19 — 그 줄 주석)
+// 12/09 다시 못박음 (감사 N-050 · 물리 2.0 의견 12/09 r73 · 본판 커밋마다 잰 표): schielhau · imbroccata · inquartata · talhoRodeado · altib · chebuYaoji · mordschlag 일곱은
+//  11/26 ~ 11/28 사장님이 넣으신 물리(새 다리 da419d10 · 다리 힘 한도 bfe67f22 · 58a9f93d · 팔 근육 안정 181d3ae8 · 손목 25 fd9809cf)로만 바뀌었고 수가 살아 있는 시간 · 낸 이름은 그대로(알티바슈 · 임브로카타의 act 만 늚).
+//  '걸린 시간'은 칼끝이 잦아들 때까지라 수 뒤의 되돌림이 섞인다 — 바뀐 몫은 주로 그 구간. 옛 값(11/16)은 바로 아래 줄 주석 · 임브로카타는 다 뻗는 때가 0.60 → 0.82 s 로 늦음(따로 적음 — 런지 걸음을 기다림으로 짐작).
+//  kote · risoluto 는 되살릴 과녁(얕게 침 0.58 → 0.42 m · 런지가 덜 나감 0.62 → 0.47 m)이라 옛 값 그대로 둠 — tools/sim/known_failing.tsv
+//  11/16 값: schielhau 0.6/4.164/16.97 · imbroccata 0.9/1.669/8.56 · inquartata 0.308/0.927/11.91 · talhoRodeado 1.425/8.541/14.08 · altib 0.333/4.464/13.66 · chebuYaoji 1.217/5.785/12.34 · mordschlag 0.75/6.546/62.15
 const PIN = {
-  schielhau: [0.6, 4.164, 16.97, ['schielhau']],
-  imbroccata: [0.9, 1.669, 8.56, ['imbroccata']],
-  inquartata: [0.308, 0.927, 11.91, ['inquartata']],
-  talhoRodeado: [1.425, 8.541, 14.08, ['talhoRodeado']],
+  schielhau: [0.642, 4.283, 16.52, ['schielhau']],
+  imbroccata: [0.817, 0.838, 3.23, ['imbroccata']],
+  inquartata: [0.308, 1.14, 12.06, ['inquartata']],
+  talhoRodeado: [1.483, 7.881, 12.81, ['talhoRodeado']],
   cingir: [1.917, 14.335, 18.05, ['cingir×1']],
-  altib: [0.333, 4.464, 13.66, []],
+  altib: [0.425, 5.757, 13.85, []],
   // kote vmax 3.69 → 3.48 (−5.7 % · dur · path 그대로) · chebuYaoji path 6.096 → 5.785 (−5.1 % · dur · vmax 그대로) — 11/26 팔 고침(fighter.js elbowSwivel 이 어깨 밧줄 밖 팔꿈치 돌림을 고르지 않음):
   //  치는 구간은 같고, 되돌림 · 친 뒤 따라가는 길에서 몸이 못 가던(밧줄 밖) 자리를 더는 시키지 않아 달라진 몫 (사람 수가 바뀐 것이 아님 — physics-2 가지 기록 docs/strike/physics2_round7_2026-11-26.md §3 · §6)
   kote: [0.842, 1.566, 3.48, ['kote']],
   tsubameGaeshi: [0.467, 2.207, 16.62, ['tsubameGaeshi']],
   gonosen: [0.15, 4.879, 69.08, ['goNoSen']],
-  chebuYaoji: [1.217, 5.785, 12.34, ['chebuYaoji']],
+  chebuYaoji: [1.317, 6.215, 12.11, ['chebuYaoji']],
   lianchi: [0.383, 3.19, 17.27, ['lianchi']],
   gyeoksal: [0.217, 2.325, 11.8, ['gyeoksal']],
-  mordschlag: [0.75, 6.546, 62.15, ['mordschlag']],
+  mordschlag: [0.758, 6.265, 53.43, ['mordschlag']],
   // 리솔루토 path 1.252 → 1.328 (+6 % · dur · vmax 그대로 — 11/19 보정 v2 묶음 A6 · 기록 human_ai_parity §10): 멈춘 상대(AI 두손 롱소드)가 사람과 같은 두손 칼 빈팔 닿는 곳 규칙(fighter.js twoHandReach)으로
   //  칼을 쥐어 상대 칼 자리가 바뀜 → 런지 칼끝이 지나는 길이 늚. 묶음 전(f000cce0)에서 상대를 사람 손가락 몸(autoGuard)으로 두면 1.323 — 같은 몸 규칙 몫(사람 수 길이 바뀐 것이 아님)
   risoluto: [0.708, 1.328, 24.8, ['andareRisoluto']],
