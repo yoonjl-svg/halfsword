@@ -1,0 +1,23 @@
+--- a/src/gait.js
++++ b/src/gait.js
+@@ -923,6 +923,10 @@
+     //  뒤(비스듬히 뒤 포함 — side 0) 박차기는 두 발이 다 땅에 있을 때만 건다(10/15 뒤 2 s 고침 — docs/strike/step_burst_2026-10-15.md §7): 자세 고치던 발이 아직 떠 있으면 첫 걸음이
+     //   그 발이 디딜 때까지 늦고 그동안 보통 걸음으로 움직인 몸에서 박차게 되어, 박찬 발(앞발이 몸 뒤로 크게 건너감)이 닿지 않는 데(엉덩이 뒤 0.5 m · 발바닥 0.1 m 위)에
+     //   떨어져 붙잡기 반사로 몸이 거의 선다(그 걸음은 그 유파 보통 첫 걸음). 옆 박차기는 그대로(가는 쪽 발을 짧게 옮겨 늦게 차도 발이 땅에 닿음)
++    // 뒤 박찬 걸음이 걸릴 몸인가 — 아래 거는 조건 가운데 '걷기 시작 순간'과 '두 발 땅'을 뺀 나머지(서 있음 · 스틱 곧장 뒤나 비스듬히 뒤 · 독일 보법). 자세 고쳐 딛기(③)가 같이 읽는다:
++    //  이런 몸은 걷기가 시작되기 앞의 짧은 사이에 고쳐 딛는 발을 새로 떼지 않는다(떼면 걷기 시작 때 '두 발 땅'이 깨져 박차지 못하고 보통 뒷걸음으로 물러난다)
++    const backBurstDue = !this.walking && pl && this.P.burst !== false && !!mv && !this.burstBrake && !(f.finish?.amt > 0.5) && mv.y < 0 && Math.abs(mv.x) <= Math.abs(mv.y)
++      && mv.length() >= GAIT.burstStick && Math.hypot(this.vf.x, this.vf.z) < GAIT.burstStandV && footworkTradition(f) === 'german';
+     if (walkNow && !this.walking && pl && this.P.burst !== false && mv && !this.burstBrake && !(f.finish?.amt > 0.5)) {
+       const m = mv.length();
+       const side = Math.abs(mv.x) > Math.abs(mv.y) ? Math.sign(mv.x) : 0;
+@@ -1258,7 +1262,8 @@
+         this.settles++;
+         this.pairStop = true;
+         this.pairOpen = null;
+-      } else if (!next && this.idleT > GAIT.settleDelay && !f.feetHeld && !f.fireHold) {
++      } else if (!next && this.idleT > GAIT.settleDelay && !f.feetHeld && !f.fireHold && !backBurstDue) {
++        // (뒤 박찬 걸음이 걸릴 몸(backBurstDue — 서서 스틱을 뒤로 민 독일 몸)은 고쳐 딛는 발을 새로 떼지 않고 첫 걸음으로 간다 — 그 걸음이 박찬 걸음이 된다)
+         // (판 시작 정지 · AI 가 쏘는 동안(fireHold) 엔 자세 고쳐 딛기도 미룬다. 닿지 않는 발·균형 잡는 걸음은 그대로)
+         // 자리 고치기는 settleMax번까지, 몸을 돌려 발이 틀어진 것은 언제든 (발을 돌려 딛는다)
+         next = this.settleLeg(this.settles < GAIT.settleMax);
