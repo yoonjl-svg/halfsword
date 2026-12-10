@@ -1,0 +1,196 @@
+diff --git a/tools/sim/burst_whiff.test.mjs b/tools/sim/burst_whiff.test.mjs
+index 2d38cb3a..64a3d72b 100644
+--- a/tools/sim/burst_whiff.test.mjs
++++ b/tools/sim/burst_whiff.test.mjs
+@@ -21,6 +21,10 @@ function duel(gap) {
+   while (G.t < ARENA.startHold + 0.1) G.step();
+   return { G, X: G.player, Y: G.enemy, ai };
+ }
++/** 시험 ① 의 가슴 사이 (m) — 잰 칸 셋을 모두 돌림. 잰 경계 (씨앗 2 · AI 몸 힘 0.7 · r74 재기, 탐침 bw1 꼴):
++ *  1.6 m 는 칼이 끝난 바로 그 스텝에 칼이 사람 몸에 닿아 굳음이 걷힘(bwStats.late 1 — 이 규칙의 장면이 아님) ·
++ *  1.76 m 는 칼끝 거리 밖(bwAtk.inReach 거짓 — 박차도 안 굳음, ④ 의 장면). 그 사이 1.64 · 1.68 · 1.72 는 닿음 없이 굳고 159 스텝째에 풀림 */
++const BW1_GAPS = [1.64, 1.68, 1.72];
+ /** Y 의 칼이 X 를 겨눠 나가는 중 (AI 공격 꼴 'strike') */
+ function swing(D) {
+   D.ai.mode = 'attack';
+@@ -29,26 +33,33 @@ function swing(D) {
+ }
+ 
+ test('① 칼이 나가는 동안 뒤 박차기 + 몸에 안 닿고 끝남 → 그 칼이 끝난 때부터 BURST_WHIFF.stiff 동안 굳음 ([사장님 11/19 승인] 시간 사다리 1.2 · 그 가운데 앞 0.6 끌려감)', () => {
+-  const D = duel(1.6); // 11/19 보정 v2 묶음: 1.3 m 에선 손으로 놓은 AI 꼴(날것 손 목표)의 칼이 첫 스텝에 사람 칼에 닿아 그 공격의 닿음이 됨 — 칼끝 거리 안 1.6
+-  try {
+-    assert.ok(Math.abs(BURST_WHIFF.stiff - CONFIG.realS(1.2)) < 1e-12);
+-    assert.ok(Math.abs(BURST_WHIFF.drag - CONFIG.realS(0.6)) < 1e-12, '끌려감 = 앞 0.6');
+-    assert.ok(Math.abs(CONFIG.SECRET.stiff.german - CONFIG.realS(0.6)) < 1e-12, '비기 경직은 그대로 0.6');
+-    swing(D);
+-    assert.equal(D.Y.bwAtk.inReach, true, '가슴 사이 1.6 m — 롱소드 칼끝 거리 안');
+-    bwBurst(D.X);
+-    assert.equal(D.Y.bwAtk.burst, true);
+-    assert.equal(bwAtkEnd(D.Y, false, false), true);
+-    assert.equal(D.Y.bwStiffT, BURST_WHIFF.stiff);
+-    assert.ok(bwStiff(D.Y));
+-    const n = Math.round(BURST_WHIFF.stiff / DT);
+-    for (let i = 0; i < n - 2; i++) D.G.step();
+-    assert.ok(bwStiff(D.Y), '아직 굳음');
+-    for (let i = 0; i < 4; i++) D.G.step();
+-    assert.ok(!bwStiff(D.Y), 'stiff 초 뒤 풀림');
+-    assert.equal(D.Y.bwStats.stiff, 1);
+-  } finally {
+-    D.G.world.free();
++  for (const gap of BW1_GAPS) {
++    const D = duel(gap);
++    try {
++      assert.ok(Math.abs(BURST_WHIFF.stiff - CONFIG.realS(1.2)) < 1e-12);
++      assert.ok(Math.abs(BURST_WHIFF.drag - CONFIG.realS(0.6)) < 1e-12, '끌려감 = 앞 0.6');
++      assert.ok(Math.abs(CONFIG.SECRET.stiff.german - CONFIG.realS(0.6)) < 1e-12, '비기 경직은 그대로 0.6');
++      swing(D);
++      // 전제 1: 칼끝 거리 안 (그래야 박차기가 헛침을 만든 것)
++      assert.equal(D.Y.bwAtk.inReach, true, `가슴 사이 ${gap} m — 롱소드 칼끝 거리 안`);
++      bwBurst(D.X);
++      assert.equal(D.Y.bwAtk.burst, true);
++      assert.equal(bwAtkEnd(D.Y, false, false), true);
++      assert.equal(D.Y.bwStiffT, BURST_WHIFF.stiff);
++      assert.ok(bwStiff(D.Y));
++      const n = Math.round(BURST_WHIFF.stiff / DT);
++      // 전제 2: 그 칼이 몸에 안 닿음 — 끝난 바로 그 스텝의 닿음(bwTouch → late)은 끝난 뒤 첫 스텝에 드러남 → 한 스텝 돌리고 봄
++      D.G.step();
++      assert.equal(D.Y.bwStats.touched, 0, `가슴 사이 ${gap} m — 그 칼이 몸에 안 닿음 (닿음 ${JSON.stringify({ touched: D.Y.bwStats.touched, late: D.Y.bwStats.late })})`);
++      assert.ok(!D.Y.bwStats.late, `가슴 사이 ${gap} m — 끝난 스텝의 늦은 닿음 없음`);
++      for (let i = 1; i < n - 2; i++) D.G.step(); // 위 한 스텝과 합쳐 n − 2 스텝
++      assert.ok(bwStiff(D.Y), '아직 굳음');
++      for (let i = 0; i < 4; i++) D.G.step();
++      assert.ok(!bwStiff(D.Y), 'stiff 초 뒤 풀림');
++      assert.equal(D.Y.bwStats.stiff, 1);
++    } finally {
++      D.G.world.free();
++    }
+   }
+ });
+ 
+diff --git a/tools/sim/druid_whip.test.mjs b/tools/sim/druid_whip.test.mjs
+index e4917672..43342137 100644
+--- a/tools/sim/druid_whip.test.mjs
++++ b/tools/sim/druid_whip.test.mjs
+@@ -12,6 +12,8 @@ import { pairAllowed } from '../../src/self_contact.js'; // 제 몸 쌍 걸이 (
+ import { newRound, DT, AI, CONFIG } from './harness_m.mjs';
+ 
+ class Quiet { update() {} }
++/** 무릎 꿇리기 셋째 판(AI 가 든 채찍)을 돌리는 씨앗 — 씨앗 13 하나로는 AI 획이 맞지 않음(판 시작 스침뿐) · r74 재기에서 18 이 획 2 로 맞음 */
++const AI_WHIP_SEEDS = [13, 14, 15, 16, 17, 18];
+ const W = () => getWeapon('druid_whip');
+ 
+ test('스펙 · 글: ??? · 한손 · 무유파 · 나무 · 날 없음 · 둔타 3(10/23 셋째 일 — 샛별 값 1.5) · 부서지지 않음 · 770 g · 173 cm · 두 줄 숫자 없음', () => {
+@@ -125,10 +127,12 @@ test('무릎 꿇리기 (사장님 10/23 · config WHIP_KNEEL): 채찍만 · 한
+   CONFIG.ARENA.startHold = 0;
+   const p0 = WHIP_KNEEL.p;
+   // 꿇음 봄(e.state 'getup')은 휘청 게이지로 넘어진 것도 셈 — 10/31 자연 바인드 본판 때는 이 씨앗 p 0 판도 게이지로 넘어져 옛 칼 물리로 묶었음 · 11/17 스위치 걷은 뒤 본판 그대로 지나감
+-  const run = (p, aiWhip = false) => {
++  const run = (p, aiWhip = false, seed = 13) => {
+     WHIP_KNEEL.p = p;
+-    const g = newRound({ weapon: 'druid_whip', weapon2: 'longsword', seed: 13, gap: 1.5, AIClass: Quiet, ...(aiWhip ? { AI2Class: AI } : {}) });
++    const g = newRound({ weapon: 'druid_whip', weapon2: 'longsword', seed, gap: 1.5, AIClass: Quiet, ...(aiWhip ? { AI2Class: AI } : {}) });
+     const f = g.player, e = g.enemy;
++    const strokeHits = []; // 채찍 쪽이 낸 상처마다 그때의 획 수 (f.flexWeapon.strokes — 0 = 아직 획 없음: 판 시작에 마디가 스침)
++    g.onWound = (att) => { if (att === f) strokeHits.push({ t: +g.t.toFixed(2), stroke: f.flexWeapon?.strokes ?? 0 }); };
+     let kneeled = false;
+     for (let k = 0; k < 4; k++) {
+       for (let i = 0; i < 1.0 / DT; i++) { g.step(); if (e.state === 'getup') kneeled = true; }
+@@ -138,7 +142,7 @@ test('무릎 꿇리기 (사장님 10/23 · config WHIP_KNEEL): 채찍만 · 한
+     const log = g.combat.whipKneelLog ?? [];
+     const hits = g.wounds.filter((x) => x.att === f).length;
+     g.world.free();
+-    return { log, hits, kneeled };
++    return { log, hits, kneeled, strokeHits };
+   };
+   const a = run(1);
+   assert.ok(a.hits > a.log.length, `판정 ${a.hits} · 굴림 ${a.log.length}`); // 한 획에 판정이 여럿이어도 굴림은 하나
+@@ -149,9 +153,20 @@ test('무릎 꿇리기 (사장님 10/23 · config WHIP_KNEEL): 채찍만 · 한
+   const b = run(0);
+   assert.equal(b.log.length, 0);
+   assert.equal(b.kneeled, false);
+-  const c = run(1, true); // AI 가 든 채찍 — 사람과 같이 굴림 (11/19 · 전엔 굴리지 않음)
+-  const cAi = c.log.filter((x) => x.att === 0).length;
+-  assert.ok(c.hits === 0 || cAi > 0, `AI 채찍 판정 ${c.hits} · 굴림 ${cAi}`);
++  // AI 가 든 채찍 — 사람과 같이 굴림 (11/19 · 전엔 굴리지 않음). 씨앗마다: 획이 낸 판정이 있으면 그 획의 굴림이 정확히 하나 · 획 0 의 스침은 굴림 없음
++  //  r74 잰 값(p 1): 씨앗 13 ~ 17 은 0.3 s 의 획 0 스침 1 ~ 2 개 · 굴림 0 · 씨앗 18 은 스침 2 + 2.47 s 획 2 가 팔에 맞아 굴림 1 · 꿇림
++  let aiRolled = 0;
++  for (const seed of AI_WHIP_SEEDS) {
++    const c = run(1, true, seed);
++    const cAi = c.log.filter((x) => x.att === 0);
++    const struck = new Set(c.strokeHits.filter((x) => x.stroke > 0).map((x) => x.stroke));
++    const tag = `씨앗 ${seed} · 상처 ${JSON.stringify(c.strokeHits)} · 굴림 ${JSON.stringify(cAi.map((x) => ({ t: x.t, stroke: x.stroke, hit: x.hit })))}`;
++    for (const n of struck) assert.equal(cAi.filter((x) => x.stroke === n).length, 1, `획 ${n} 이 판정을 냈으면 그 획의 굴림은 정확히 하나 — ${tag}`);
++    assert.equal(cAi.filter((x) => !(x.stroke > 0)).length, 0, `획 0 (판 시작 스침)은 굴림 없음 — ${tag}`);
++    assert.equal(cAi.filter((x) => !struck.has(x.stroke)).length, 0, `굴림은 판정을 낸 획에만 — ${tag}`);
++    aiRolled += cAi.length;
++  }
++  assert.ok(aiRolled > 0, `적어도 한 씨앗에서 AI 채찍 획이 맞아 굴림 (씨앗 ${AI_WHIP_SEEDS.join(' · ')})`);
+   WHIP_KNEEL.p = p0;
+ });
+ 
+diff --git a/tools/sim/known_failing.tsv b/tools/sim/known_failing.tsv
+index 23262120..166397a5 100644
+--- a/tools/sim/known_failing.tsv
++++ b/tools/sim/known_failing.tsv
+@@ -3,7 +3,6 @@
+ # 목록을 고칠 때(시험이 고쳐지거나 새로 깨짐을 받아들일 때)는 같은 커밋에 까닭을 적는다. 첫 목록: 11/29 감사 증거 failing_tests_640eaa2c.txt 와 본판 158cee70 실패 이름이 같음.
+ # 12/11 감사가 사장님 하루 위임으로 정함: '사장님 결정 기다림' 다섯은 사장님이 정하신 값이 그대로 유효해 되살릴 과녁 — 넷은 물리 2.0 다음 과제 · 뛰는 빠르기 5.0 은 큰 짓기라 뒤로.
+ tools/sim/ai_run.test.mjs	되살릴 과녁	② 셋 이상 판 AI 는 사람과 같은 규칙으로 뜀 (2:1 판 시작 — 짝의 둘째가 동료와 붙은 혼자에게 · 11/21 스틱을 끝까지 민 채 RUN.hold 를 걸은 뒤)
+-tools/sim/burst_whiff.test.mjs	되살릴 과녁	① 칼이 나가는 동안 뒤 박차기 + 몸에 안 닿고 끝남 → 그 칼이 끝난 때부터 BURST_WHIFF.stiff 동안 굳음 ([사장님 11/19 승인] 시간 사다리 1.2 · 그 가운데 앞 0.6 끌려감)
+ tools/sim/burst_whiff.test.mjs	되살릴 과녁	② 몸에 닿음(판정 문턱 밑 · 운동학 칼) · 그 몸이 센 맞힘 → 안 굳음 · 칼끼리 · 코등이 닿음(막기로 받아낸 칼)은 헛침 그대로 (11/19 몸에 안 닿으면 헛친 것)
+ tools/sim/burst_whiff.test.mjs	되살릴 과녁	⑧ 걸음 장치: 사람 독일 몸이 서 있다가(두 발 땅) 뒤로 밀면 뗀 뒤 박찬 걸음이 그 칼에 표시 · 옆 박찬 걸음은 표시 안 함
+ tools/sim/close_latch.test.mjs	되살릴 과녁	② 탈진으로 풀린 누르기는 스틱을 한 번 놓아야 다시 (bargeEnd exhausted — 걸쇠처럼)
+@@ -11,14 +10,12 @@ tools/sim/de_dirty.test.mjs	되살릴 과녁	거리 제한 없음: 칼 거리(me
+ tools/sim/de_dirty.test.mjs	되살릴 과녁	실제 몸 — 1.0 m 안에서 밀면 밀치기가 남(옛 판 reach 0.77 은 아직 안 남) · 누르기에 들면 묶임 1.2 s: 스틱을 놓아도 안 끝남 → 묶임이 풀리면 끝 · 쿨타임 2.0 s 안 새 밀치기는 묶임 없음
+ tools/sim/de_dirty.test.mjs	되살릴 과녁	칼 씨름 1] (기본 켬): 묶인 동안 상대가 지침(기력 0 아래)이면 묶임을 끝내며 세게 밀침 — 상대가 0.6 m 쯤 물러남(새 동작 없이 물리 밀침 + 균형 걸음) · 1.2 s 무너짐 · 그 순간 창 · 끄면 안 남
+ tools/sim/de_dirty.test.mjs	되살릴 과녁	파고들기 몸: 서서 앞으로 세게 밀면 박찬 앞 걸음 둘(× digV ÷ 앞 걷는 빠르기 · 파고들기 걸음 표시) · 기력 pushCost 한 번 · 셋째 걸음은 보통 · 넘어지지 않음 · 보통 걸음보다 1 m 에 빨리 닿음
+-tools/sim/druid_whip.test.mjs	되살릴 과녁	무릎 꿇리기 (사장님 10/23 · config WHIP_KNEEL): 채찍만 · 한 획에 한 번(첫 맞음) · p 1 이면 맞은 쪽이 꿇음 · p 0 이면 없음 · AI 채찍도 같음(11/19 — 사람 · AI 같게)
+ tools/sim/finger_cut.test.mjs	되살릴 과녁	켬 = 의도대로: 허공 긋기 — arm · gain 은 칼끝 · 손이 빨라짐 (롱소드 · 우치가타나)
+ tools/sim/guard_line.test.mjs	다시 못박음	읽는 쪽 (사람 상대): 걸어 들어오는 사람의 보이는 자세가 약속한 기본 줄을 미리 덮음 · 늦게 본 손으로
+ tools/sim/iai_obi.test.mjs	되살릴 과녁	⑩ 누운 몸 — 네 방향 쓰러짐에서 땅 · 몸통 · 다리 안 뚫음 · 칼집 쪽이 위인 몸도 칼집이 허공으로 서지 않음
+ tools/sim/iai_obi.test.mjs	다시 못박음	⑭ 칼끝이 칼집 입으로 들어감 — 칼집 몸 옆으로 드는 스텝 없음 (사람 · AI 허리 대기 × 우치가타나 · 무라마사 · 쿠사나기)
+ tools/sim/it_back_cap.test.mjs	되살릴 과녁	실제 몸: 이어 물러서면 다섯째 디딤부터 뒷걸음 × 0.7 — 꾸준한 뒷걸음이 한도 없는 판의 0.6 ~ 0.8 배 · 멈추면 셈 0
+ tools/sim/italian_measure.test.mjs	다시 못박음	찌르기 잣대는 팔 두 판(사람 팔 범위 swivelHuman · 엎친 손 wristPronate 켬 · 끔)에서 0.02 m 안으로 같다 — 분노의 베기 잣대처럼 팔 규칙에 깨지지 않음
+-tools/sim/kote_pickup.test.mjs	되살릴 과녁	줍기 거리 0.9 · 내디딤 (사장님 11/16 '활성화되는 거리를 늘려'): 칼자루 0.85 m 에서 누르면 시작 · 칼 쪽으로 반걸음 0.3 · 손이 칼자루 위로 · 칼 순간이동 없음 · 0.6 판이면 시작 안 함
+ tools/sim/mordschlag.test.mjs	되살릴 과녁	폼멜 찍기 기본 (10/31 14:xx 사장님 '폼멜 찍기로 바꿔서 본판에 올려.' — SECRET.mord.pommel 1 · noSelfClip 1): 사람 — 가슴 사이 0.45 · 0.6 · 0.75 m 에서 내면 쥠 그대로 폼멜로 머리 · 두 손이 늘 내 머리 앞 · 넘어지지 않음 · 굳음까지 끝 · AI — 누르기 창 안에서 내 폼멜로 상대 머리
+ tools/sim/motion_regress.test.mjs	되살릴 과녁	맞는 긋기(걸어 들어가 곁눈 베기): C 물리 두 수(걸음 운동량 · 칼날 자리 무게)를 빼면 11/16 값 그대로 — 차이는 C 몫뿐
+ tools/sim/motion_regress.test.mjs	되살릴 과녁	허공 kote: 걸린 시간 · 칼끝 길 · 칼끝 최고 = 11/16 ± 5 % · 같은 수가 남
+diff --git a/tools/sim/kote_pickup.test.mjs b/tools/sim/kote_pickup.test.mjs
+index 4865d5de..0622f434 100644
+--- a/tools/sim/kote_pickup.test.mjs
++++ b/tools/sim/kote_pickup.test.mjs
+@@ -34,6 +34,8 @@ function walker(g, press = () => false) {
+   };
+ }
+ const run = (g, s) => { for (let i = 0; i < s / DT; i++) g.step(); };
++// 줍기 반걸음을 재는 선 (12/10 — 아래 '줍기 거리 0.9 · 내디딤' 시험): 내디딘 발 · 무게중심이 칼 쪽으로 옮겨진 거리 (m)
++const PICKUP_FOOT_MIN = 0.2, PICKUP_COM_MIN = 0.08;
+ 
+ test('기본값: 손목 치기 떨굼 완화 켬(ease 1 · 2 J · 0.4 s · 1.5 m/s) · AI 손목 치기도 떨굼(ai 1) · 줍기 막기 단추(AI 도) — 사장님 11/05', () => {
+   assert.deepEqual([K.easeE, K.easeAfter, K.easeVn, K.p, K.swordHalf], [2, 0.4, 1.5, 0.5, 0.5]);
+@@ -165,6 +167,7 @@ test('줍기 거리 0.9 · 내디딤 (사장님 11/16 \'활성화되는 거리
+       placeSword(g, 0.85, 20); run(g, 0.3);
+       assert.ok(Math.abs(swordReachDist(P) - 0.85) < 0.05, `칼자루 거리 ${swordReachDist(P).toFixed(2)}`);
+       const p0 = { ...P.bodies.pelvis.translation() }, s0 = { ...P.sword.translation() };
++      const feet0 = { F: { ...P.bodies.footF.translation() }, B: { ...P.bodies.footB.translation() } }, com0 = { ...P.com };
+       press = true;
+       let maxStep = 0, prev = null, fell = false;
+       for (let i = 0; i < 2 / DT && !(P.armed && !P.pickup); i++) {
+@@ -182,8 +185,15 @@ test('줍기 거리 0.9 · 내디딤 (사장님 11/16 \'활성화되는 거리
+       assert.ok(L.hand <= PU.grab + 0.1, `쥘 때 손 ↔ 칼자루 ${L.hand} (웅크린 손은 땅 위 0.3 m 안팎 — 칼자루 바로 위)`);
+       const motion = (L.t1 - L.t0) / CONFIG.TIME.k;
+       assert.ok(motion < PU.bend + PU.stepWait + PU.lift + 0.05, `동작 ${motion.toFixed(2)} 실제 s`);
+-      const p1 = P.bodies.pelvis.translation(), toward = ((p1.x - p0.x) * (s0.x - p0.x) + (p1.z - p0.z) * (s0.z - p0.z)) / Math.hypot(s0.x - p0.x, s0.z - p0.z);
+-      assert.ok(toward > 0.15, `골반이 칼 쪽으로 ${toward.toFixed(2)} m`);
++      // 반걸음이 실제로 나갔는가 (12/10 다시 못박음 — 전에는 '골반이 칼 쪽으로 0.15 m 넘게'): 새 다리에서는 내디딘 발이 칼 쪽으로 나가 몸이 그 발에 실리고,
++      //  깊이 웅크린 골반은 무게중심보다 0.18 m 쯤 뒤에 앉는다(골반 −0.01 ~ −0.09 m). 옛 몸의 골반 +0.42 m 는 밖 몰기로 무게중심이 디딘 앞발을 지나 +0.53 m 까지 넘친 값이었다.
++      //  → 재는 것을 반걸음 자체에 댄다: 내디딘 발이 칼 쪽으로 PICKUP_FOOT_MIN 넘게(잰 값 0.27 · 부탁 0.3) + 무게중심이 칼 쪽으로 PICKUP_COM_MIN 넘게(잰 값 0.11 ~ 0.13)
++      const dirS = { x: (s0.x - p0.x) / Math.hypot(s0.x - p0.x, s0.z - p0.z), z: (s0.z - p0.z) / Math.hypot(s0.x - p0.x, s0.z - p0.z) };
++      const along = (a, b) => (a.x - b.x) * dirS.x + (a.z - b.z) * dirS.z;
++      const footStep = Math.max(along(P.bodies.footF.translation(), feet0.F), along(P.bodies.footB.translation(), feet0.B));
++      assert.ok(footStep > PICKUP_FOOT_MIN, `내디딘 발이 칼 쪽으로 ${footStep.toFixed(2)} m`);
++      const comToward = along(P.com, com0);
++      assert.ok(comToward > PICKUP_COM_MIN, `무게중심이 칼 쪽으로 ${comToward.toFixed(2)} m`);
+       assert.ok(maxStep < 0.12, `한 스텝 칼 옮김 ${maxStep.toFixed(3)} m`);
+     } finally { restore(); g.world.free(); }
+   }
