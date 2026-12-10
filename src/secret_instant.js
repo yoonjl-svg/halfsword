@@ -1868,6 +1868,15 @@ function mordClipPut(pts, base, sol) {
     pts[j].D.copy(base[j].D).applyQuaternion(sol.q);
   }
 }
+/** 가슴 상자의 앞뒤 반 두께 (m · 몸 틀 x — 상자 충돌체가 없으면 0) */
+function chestHalfDepth(f) {
+  const b = f?.bodies?.chest;
+  for (let i = 0; b && i < b.numColliders(); i++) {
+    const c = b.collider(i);
+    if (c.shapeType() === 1) return c.halfExtents().x;
+  }
+  return 0;
+}
 function mordClipPlan(f, I, pts, base, k, w, P, r) {
   let sol = mordClipSolve(f, I, base, k, w, P, r);
   let s = Math.min(SECRET.mord.clipStep ?? 0, Math.max(0, sol.short));
@@ -1878,7 +1887,21 @@ function mordClipPlan(f, I, pts, base, k, w, P, r) {
     const Q = comboLerp({ A: base[k], B: base[k + 1] }, w);
     const H = Q.H.clone().add(sol.d);
     const S = comboShoulder(f, I.yaw);
-    const need = H.distanceTo(S) - comboArmLen();
+    // 반걸음은 땅 위로(상대 쪽 수평)만 몸을 옮긴다 — 손은 내 이마 위 앞이라 어깨 → 손 줄이 위로 서 있어 s 걸어도 어깨 ~ 손 거리는 s 보다 덜 준다.
+    //  '거리 − 팔 길이'만 걸으면 팔이 여전히 모자라 폼멜이 상대 얼굴 앞 아래로 떨어져 턱 밑 · 가슴 위를 쳤다. 상대 쪽으로 s 걸은 뒤 어깨 ~ 손이 팔 길이가 되는 s 를 푼다
+    //  (|V − e s| = 팔 길이 · V = 어깨 → 손 · e = 상대 쪽 수평 · 그런 s 가 없으면 가장 가까워지는 s = V · e) — 새 값 없음
+    const fc0 = f.foe?.bodies.chest.translation();
+    const c0 = f.bodies.chest.translation();
+    const eh = fc0 ? new THREE.Vector3(fc0.x - c0.x, 0, fc0.z - c0.z).applyQuaternion(I.yaw.clone().invert()) : null;
+    const V = H.clone().sub(S);
+    const L = comboArmLen();
+    let need = V.length() - L;
+    if (need > 1e-3 && eh && eh.lengthSq() > 1e-8) {
+      eh.normalize();
+      const ve = V.dot(eh);
+      const disc = ve * ve - (V.lengthSq() - L * L);
+      need = disc >= 0 ? ve - Math.sqrt(disc) : ve;
+    }
     if (need > 1e-3) {
       s = Math.min(SECRET.mord.clipStep ?? 0, need);
       dir = 1;
@@ -1893,7 +1916,9 @@ function mordClipPlan(f, I, pts, base, k, w, P, r) {
     dx /= dl;
     dz /= dl;
     if (dir < 0 && fieldOf(f).radial(c.x - dx * s, c.z - dz * s) > ARENA.radius) s = Math.max(0, Math.min(s, ARENA.radius - fieldOf(f).radial(c.x, c.z))); // 경기장 테두리 (comboMoveStart 물러남과 같은 규칙 · 11/21 지도 꼴 — 원은 그대로)
-    if (dir > 0) s = Math.min(s, Math.max(0, dl - (f.swordArt?.measure?.clinch ?? 0) * 0.5)); // 앞으로는 상대 몸을 뚫지 않게 (붙은 거리의 반까지)
+    // 앞으로는 상대 몸을 뚫지 않게 — 두 가슴 상자가 맞닿는 데까지 (가슴 상자 앞뒤 반 두께의 합 · 몸 꼴 그대로). 전에는 붙은 거리의 반(롱소드 0.63 m)에서 멈춰
+    //  가슴 사이 0.63 ~ 0.8 m(죽음의 일격 창 안)에서 팔이 머리에 못 닿은 채 내리쳐 폼멜이 턱 밑 · 가슴 위에 떨어졌다. 걸음 크기는 그대로 팔이 모자란 몫 · clipStep 까지
+    if (dir > 0) s = Math.min(s, Math.max(0, dl - chestHalfDepth(f) - chestHalfDepth(f.foe)));
     if (s > 1e-3) {
       e = new THREE.Vector3(dx, 0, dz).applyQuaternion(I.yaw.clone().invert()); // 몸 틀에서 상대 쪽 (물러나면 상대 머리가 이쪽으로 s 만큼 멀어짐)
       I.slide = { dx, dz, slide: dir * s, t0: I.t, span: 1, done: 0, keep: true }; // span 은 길을 다 짠 뒤 (comboPlanMord 끝)
