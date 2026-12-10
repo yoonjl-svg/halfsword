@@ -1,0 +1,144 @@
+diff --git a/src/gait.js b/src/gait.js
+index 431c0448..108e3eba 100644
+--- a/src/gait.js
++++ b/src/gait.js
+@@ -923,6 +923,10 @@ export class Gait {
+     //  뒤(비스듬히 뒤 포함 — side 0) 박차기는 두 발이 다 땅에 있을 때만 건다(10/15 뒤 2 s 고침 — docs/strike/step_burst_2026-10-15.md §7): 자세 고치던 발이 아직 떠 있으면 첫 걸음이
+     //   그 발이 디딜 때까지 늦고 그동안 보통 걸음으로 움직인 몸에서 박차게 되어, 박찬 발(앞발이 몸 뒤로 크게 건너감)이 닿지 않는 데(엉덩이 뒤 0.5 m · 발바닥 0.1 m 위)에
+     //   떨어져 붙잡기 반사로 몸이 거의 선다(그 걸음은 그 유파 보통 첫 걸음). 옆 박차기는 그대로(가는 쪽 발을 짧게 옮겨 늦게 차도 발이 땅에 닿음)
++    // 뒤 박찬 걸음이 걸릴 몸인가 — 아래 거는 조건 가운데 '걷기 시작 순간'과 '두 발 땅'을 뺀 나머지(서 있음 · 스틱 곧장 뒤나 비스듬히 뒤 · 독일 보법). 자세 고쳐 딛기(③)가 같이 읽는다:
++    //  이런 몸은 걷기가 시작되기 앞의 짧은 사이에 고쳐 딛는 발을 새로 떼지 않는다(떼면 걷기 시작 때 '두 발 땅'이 깨져 박차지 못하고 보통 뒷걸음으로 물러난다)
++    const backBurstDue = !this.walking && pl && this.P.burst !== false && !!mv && !this.burstBrake && !(f.finish?.amt > 0.5) && mv.y < 0 && Math.abs(mv.x) <= Math.abs(mv.y)
++      && mv.length() >= GAIT.burstStick && Math.hypot(this.vf.x, this.vf.z) < GAIT.burstStandV && footworkTradition(f) === 'german';
+     if (walkNow && !this.walking && pl && this.P.burst !== false && mv && !this.burstBrake && !(f.finish?.amt > 0.5)) {
+       const m = mv.length();
+       const side = Math.abs(mv.x) > Math.abs(mv.y) ? Math.sign(mv.x) : 0;
+@@ -1258,7 +1262,8 @@ export class Gait {
+         this.settles++;
+         this.pairStop = true;
+         this.pairOpen = null;
+-      } else if (!next && this.idleT > GAIT.settleDelay && !f.feetHeld && !f.fireHold) {
++      } else if (!next && this.idleT > GAIT.settleDelay && !f.feetHeld && !f.fireHold && !backBurstDue) {
++        // (뒤 박찬 걸음이 걸릴 몸(backBurstDue — 서서 스틱을 뒤로 민 독일 몸)은 고쳐 딛는 발을 새로 떼지 않고 첫 걸음으로 간다 — 그 걸음이 박찬 걸음이 된다)
+         // (판 시작 정지 · AI 가 쏘는 동안(fireHold) 엔 자세 고쳐 딛기도 미룬다. 닿지 않는 발·균형 잡는 걸음은 그대로)
+         // 자리 고치기는 settleMax번까지, 몸을 돌려 발이 틀어진 것은 언제든 (발을 돌려 딛는다)
+         next = this.settleLeg(this.settles < GAIT.settleMax);
+diff --git a/src/secret_instant.js b/src/secret_instant.js
+index aba720e0..b08fcf2e 100644
+--- a/src/secret_instant.js
++++ b/src/secret_instant.js
+@@ -1868,6 +1868,15 @@ function mordClipPut(pts, base, sol) {
+     pts[j].D.copy(base[j].D).applyQuaternion(sol.q);
+   }
+ }
++/** 가슴 상자의 앞뒤 반 두께 (m · 몸 틀 x — 상자 충돌체가 없으면 0) */
++function chestHalfDepth(f) {
++  const b = f?.bodies?.chest;
++  for (let i = 0; b && i < b.numColliders(); i++) {
++    const c = b.collider(i);
++    if (c.shapeType() === 1) return c.halfExtents().x;
++  }
++  return 0;
++}
+ function mordClipPlan(f, I, pts, base, k, w, P, r) {
+   let sol = mordClipSolve(f, I, base, k, w, P, r);
+   let s = Math.min(SECRET.mord.clipStep ?? 0, Math.max(0, sol.short));
+@@ -1878,7 +1887,21 @@ function mordClipPlan(f, I, pts, base, k, w, P, r) {
+     const Q = comboLerp({ A: base[k], B: base[k + 1] }, w);
+     const H = Q.H.clone().add(sol.d);
+     const S = comboShoulder(f, I.yaw);
+-    const need = H.distanceTo(S) - comboArmLen();
++    // 반걸음은 땅 위로(상대 쪽 수평)만 몸을 옮긴다 — 손은 내 이마 위 앞이라 어깨 → 손 줄이 위로 서 있어 s 걸어도 어깨 ~ 손 거리는 s 보다 덜 준다.
++    //  '거리 − 팔 길이'만 걸으면 팔이 여전히 모자라 폼멜이 상대 얼굴 앞 아래로 떨어져 턱 밑 · 가슴 위를 쳤다. 상대 쪽으로 s 걸은 뒤 어깨 ~ 손이 팔 길이가 되는 s 를 푼다
++    //  (|V − e s| = 팔 길이 · V = 어깨 → 손 · e = 상대 쪽 수평 · 그런 s 가 없으면 가장 가까워지는 s = V · e) — 새 값 없음
++    const fc0 = f.foe?.bodies.chest.translation();
++    const c0 = f.bodies.chest.translation();
++    const eh = fc0 ? new THREE.Vector3(fc0.x - c0.x, 0, fc0.z - c0.z).applyQuaternion(I.yaw.clone().invert()) : null;
++    const V = H.clone().sub(S);
++    const L = comboArmLen();
++    let need = V.length() - L;
++    if (need > 1e-3 && eh && eh.lengthSq() > 1e-8) {
++      eh.normalize();
++      const ve = V.dot(eh);
++      const disc = ve * ve - (V.lengthSq() - L * L);
++      need = disc >= 0 ? ve - Math.sqrt(disc) : ve;
++    }
+     if (need > 1e-3) {
+       s = Math.min(SECRET.mord.clipStep ?? 0, need);
+       dir = 1;
+@@ -1893,7 +1916,9 @@ function mordClipPlan(f, I, pts, base, k, w, P, r) {
+     dx /= dl;
+     dz /= dl;
+     if (dir < 0 && fieldOf(f).radial(c.x - dx * s, c.z - dz * s) > ARENA.radius) s = Math.max(0, Math.min(s, ARENA.radius - fieldOf(f).radial(c.x, c.z))); // 경기장 테두리 (comboMoveStart 물러남과 같은 규칙 · 11/21 지도 꼴 — 원은 그대로)
+-    if (dir > 0) s = Math.min(s, Math.max(0, dl - (f.swordArt?.measure?.clinch ?? 0) * 0.5)); // 앞으로는 상대 몸을 뚫지 않게 (붙은 거리의 반까지)
++    // 앞으로는 상대 몸을 뚫지 않게 — 두 가슴 상자가 맞닿는 데까지 (가슴 상자 앞뒤 반 두께의 합 · 몸 꼴 그대로). 전에는 붙은 거리의 반(롱소드 0.63 m)에서 멈춰
++    //  가슴 사이 0.63 ~ 0.8 m(죽음의 일격 창 안)에서 팔이 머리에 못 닿은 채 내리쳐 폼멜이 턱 밑 · 가슴 위에 떨어졌다. 걸음 크기는 그대로 팔이 모자란 몫 · clipStep 까지
++    if (dir > 0) s = Math.min(s, Math.max(0, dl - chestHalfDepth(f) - chestHalfDepth(f.foe)));
+     if (s > 1e-3) {
+       e = new THREE.Vector3(dx, 0, dz).applyQuaternion(I.yaw.clone().invert()); // 몸 틀에서 상대 쪽 (물러나면 상대 머리가 이쪽으로 s 만큼 멀어짐)
+       I.slide = { dx, dz, slide: dir * s, t0: I.t, span: 1, done: 0, keep: true }; // span 은 길을 다 짠 뒤 (comboPlanMord 끝)
+diff --git a/tools/sim/known_failing.tsv b/tools/sim/known_failing.tsv
+index 166397a5..4ca7c9fd 100644
+--- a/tools/sim/known_failing.tsv
++++ b/tools/sim/known_failing.tsv
+@@ -4,7 +4,6 @@
+ # 12/11 감사가 사장님 하루 위임으로 정함: '사장님 결정 기다림' 다섯은 사장님이 정하신 값이 그대로 유효해 되살릴 과녁 — 넷은 물리 2.0 다음 과제 · 뛰는 빠르기 5.0 은 큰 짓기라 뒤로.
+ tools/sim/ai_run.test.mjs	되살릴 과녁	② 셋 이상 판 AI 는 사람과 같은 규칙으로 뜀 (2:1 판 시작 — 짝의 둘째가 동료와 붙은 혼자에게 · 11/21 스틱을 끝까지 민 채 RUN.hold 를 걸은 뒤)
+ tools/sim/burst_whiff.test.mjs	되살릴 과녁	② 몸에 닿음(판정 문턱 밑 · 운동학 칼) · 그 몸이 센 맞힘 → 안 굳음 · 칼끼리 · 코등이 닿음(막기로 받아낸 칼)은 헛침 그대로 (11/19 몸에 안 닿으면 헛친 것)
+-tools/sim/burst_whiff.test.mjs	되살릴 과녁	⑧ 걸음 장치: 사람 독일 몸이 서 있다가(두 발 땅) 뒤로 밀면 뗀 뒤 박찬 걸음이 그 칼에 표시 · 옆 박찬 걸음은 표시 안 함
+ tools/sim/close_latch.test.mjs	되살릴 과녁	② 탈진으로 풀린 누르기는 스틱을 한 번 놓아야 다시 (bargeEnd exhausted — 걸쇠처럼)
+ tools/sim/de_dirty.test.mjs	되살릴 과녁	거리 제한 없음: 칼 거리(measure.contact) 근처에서 시작해도 서지 않음(잡기 없음 · 그 안으로 더 들어감) — 옛 간격 잡기(시뮬 몸)는 칼 거리에서 섬
+ tools/sim/de_dirty.test.mjs	되살릴 과녁	실제 몸 — 1.0 m 안에서 밀면 밀치기가 남(옛 판 reach 0.77 은 아직 안 남) · 누르기에 들면 묶임 1.2 s: 스틱을 놓아도 안 끝남 → 묶임이 풀리면 끝 · 쿨타임 2.0 s 안 새 밀치기는 묶임 없음
+@@ -16,7 +15,7 @@ tools/sim/iai_obi.test.mjs	되살릴 과녁	⑩ 누운 몸 — 네 방향 쓰러
+ tools/sim/iai_obi.test.mjs	다시 못박음	⑭ 칼끝이 칼집 입으로 들어감 — 칼집 몸 옆으로 드는 스텝 없음 (사람 · AI 허리 대기 × 우치가타나 · 무라마사 · 쿠사나기)
+ tools/sim/it_back_cap.test.mjs	되살릴 과녁	실제 몸: 이어 물러서면 다섯째 디딤부터 뒷걸음 × 0.7 — 꾸준한 뒷걸음이 한도 없는 판의 0.6 ~ 0.8 배 · 멈추면 셈 0
+ tools/sim/italian_measure.test.mjs	다시 못박음	찌르기 잣대는 팔 두 판(사람 팔 범위 swivelHuman · 엎친 손 wristPronate 켬 · 끔)에서 0.02 m 안으로 같다 — 분노의 베기 잣대처럼 팔 규칙에 깨지지 않음
+-tools/sim/mordschlag.test.mjs	되살릴 과녁	폼멜 찍기 기본 (10/31 14:xx 사장님 '폼멜 찍기로 바꿔서 본판에 올려.' — SECRET.mord.pommel 1 · noSelfClip 1): 사람 — 가슴 사이 0.45 · 0.6 · 0.75 m 에서 내면 쥠 그대로 폼멜로 머리 · 두 손이 늘 내 머리 앞 · 넘어지지 않음 · 굳음까지 끝 · AI — 누르기 창 안에서 내 폼멜로 상대 머리
++tools/sim/mordschlag.test.mjs	되살릴 과녁	폼멜 찍기 기본 — AI 몫 (10/31 사장님 '폼멜 찍기로 바꿔서 본판에 올려.' · 사람과 같은 실행부): 누르기 창 안에서 내 폼멜로 상대 머리
+ tools/sim/motion_regress.test.mjs	되살릴 과녁	맞는 긋기(걸어 들어가 곁눈 베기): C 물리 두 수(걸음 운동량 · 칼날 자리 무게)를 빼면 11/16 값 그대로 — 차이는 C 몫뿐
+ tools/sim/motion_regress.test.mjs	되살릴 과녁	허공 kote: 걸린 시간 · 칼끝 길 · 칼끝 최고 = 11/16 ± 5 % · 같은 수가 남
+ tools/sim/motion_regress.test.mjs	되살릴 과녁	허공 risoluto: 걸린 시간 · 칼끝 길 · 칼끝 최고 = 11/16 ± 5 % · 같은 수가 남
+diff --git a/tools/sim/mordschlag.test.mjs b/tools/sim/mordschlag.test.mjs
+index a8c536f0..23a56193 100644
+--- a/tools/sim/mordschlag.test.mjs
++++ b/tools/sim/mordschlag.test.mjs
+@@ -24,6 +24,9 @@ function fixture(weapon = 'longsword', gap = 0.75) {
+   return { g, P, E };
+ }
+ const q = (r) => new THREE.Quaternion(r.x, r.y, r.z, r.w);
++// '폼멜 찍기 기본' 시험의 장면 전제 (12/10): 세운 뒤 기다림(s) · 낼 때 실제 가슴 사이가 세운 값에서 벗어나도 되는 폭(m)
++const MORD_SCENE_WAIT = 0.1, MORD_GAP_TOL = 0.05;
++const chestGap = (a, b) => Math.hypot(a.bodies.chest.translation().x - b.bodies.chest.translation().x, a.bodies.chest.translation().z - b.bodies.chest.translation().z);
+ const anc = (P) => { const a = P.gripJoint.anchor2(); return [+a.x.toFixed(6), +a.y.toFixed(6), +a.z.toFixed(6)]; };
+ const wristGap = (P) => {
+   const fa = P.bodies.farmS, sw = P.sword;
+@@ -100,12 +103,15 @@ test('조건 (사장님 10/29 20:0x — mordRule close 기본): 가슴 사이 
+   } finally { delete P.foeDistance; P.skill.swinging = false; g.world.free(); }
+ });
+ 
+-test('폼멜 찍기 기본 (10/31 14:xx 사장님 \'폼멜 찍기로 바꿔서 본판에 올려.\' — SECRET.mord.pommel 1 · noSelfClip 1): 사람 — 가슴 사이 0.45 · 0.6 · 0.75 m 에서 내면 쥠 그대로 폼멜로 머리 · 두 손이 늘 내 머리 앞 · 넘어지지 않음 · 굳음까지 끝 · AI — 누르기 창 안에서 내 폼멜로 상대 머리', () => {
++test('폼멜 찍기 기본 (10/31 14:xx 사장님 \'폼멜 찍기로 바꿔서 본판에 올려.\' — SECRET.mord.pommel 1 · noSelfClip 1): 사람 — 가슴 사이 0.45 · 0.6 · 0.75 m 에서 내면 쥠 그대로 폼멜로 머리 · 두 손이 늘 내 머리 앞 · 넘어지지 않음 · 굳음까지 끝', () => {
+   assert.equal(SECRET.mord.clipStep, 0.3); // 팔이 안 닿으면 앞 반걸음 끝
+   for (const gap of [0.45, 0.6, 0.75]) {
+-    const { g, P } = fixture('longsword', gap);
++    const { g, P, E } = fixture('longsword', gap);
+     try {
+-      for (let i = 0; i < Math.round(2.4 / DT); i++) g.step();
++      // 장면 전제 (12/10): 새 다리에서는 이렇게 가까이 세운 두 몸이 겨눈 칼 · 팔에 밀려 2.4 s 사이에 1.3 ~ 1.5 m 로 벌어진다(옛 몸 0.54 ~ 0.80) — 벌어지기 앞에 내고, 낼 때 실제 가슴 사이가 그 값임을 먼저 본다
++      for (let i = 0; i < Math.round(MORD_SCENE_WAIT / DT); i++) g.step();
++      const real = chestGap(P, E);
++      assert.ok(Math.abs(real - gap) <= MORD_GAP_TOL, `${gap}: 낼 때 실제 가슴 사이 ${real.toFixed(3)} m (장면 전제)`);
+       const hits = [];
+       g.combat.hooks.onWound = (att, vic, r, pt, pr) => { if (att === P) hits.push({ zone: r.zone, part: pr.w.part, E: r.energy }); };
+       assert.equal(P.skill.secret({ S: TRADITIONS.german.playerSecret, ctx: { ev: 'press' } }), true);
+@@ -129,6 +135,10 @@ test('폼멜 찍기 기본 (10/31 14:xx 사장님 \'폼멜 찍기로 바꿔서 
+       assert.ok(P.instantResult?.mord && P.instantResult.clip, JSON.stringify(P.instantResult?.clip));
+     } finally { g.world.free(); }
+   }
++});
++
++// AI 몫을 따로 가름 (12/10 총괄 — 장면과 줄은 글자 그대로): 새 다리에서는 붙은 거리에서 누르는 사이 두 몸이 옆으로 밀려 벌어져(0.7 → 1.09 m) AI 가 창을 못 채운다 — 그 흠과 함께 되살릴 과녁
++test('폼멜 찍기 기본 — AI 몫 (10/31 사장님 \'폼멜 찍기로 바꿔서 본판에 올려.\' · 사람과 같은 실행부): 누르기 창 안에서 내 폼멜로 상대 머리', () => {
+   // AI (같은 실행부): 누르기 창 → 머리가 닿는 거리(팔 + 폼멜 + 앞 반걸음)면 냄 → 폼멜로 머리
+   const g = newRound({ weapon: 'longsword', weapon2: 'longsword', gap: 0.7, seed: 7, walls: false, AIClass: AI, persona: { proficiency: { german: 5 }, planOff: true } }); // 3 단계(11/14): 비기 셈을 보는 장면 — 독일 플랜 전 판(planOff · 인물 칸 없는 밀치기 몸 아님)
+   const P = g.player, E = g.enemy, ai = g.ai;
