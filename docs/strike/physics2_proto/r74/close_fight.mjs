@@ -1,0 +1,46 @@
+// close_fight.mjs — AI 끼리 실제 싸움에서 '붙은 거리'를 잰다 (재기만): node close_fight.mjs <뿌리> <무기> <상대 무기> <씨앗 처음> <씨앗 끝> [초=40]
+//  환경 변수 P5=1 이면 두 AI 를 독일 숙련 5 로(폼멜 찍기를 쓰는 몸).
+//  판마다: 가슴 사이 0.8 m 안에 머문 시간 · 붙은 동안(0.8 안으로 든 때부터 나갈 때까지)의 수와 길이 · 그동안 두 몸이 서로를 잇는 줄에 수직(옆)으로 옮겨진 거리 ·
+//  밀치기(barge) 걸음 · 누르기가 시작된 수와 누른 시간 · 누르기 1.5 s(SECRET.mordPress)를 채운 수 · 비기(폼멜 찍기 — 독일)를 낸 수와 칼자루로 머리 · 목을 맞힌 수 · 넘어짐
+const [root, w1, w2, s0, s1, secs = '40'] = process.argv.slice(2);
+const { newRound, DT, AI, CONFIG } = await import(`${root}/tools/sim/harness_m.mjs`);
+const T = { fights: 0, time: 0, closeT: 0, eps: 0, epLong: 0, lat: 0, latN: 0, bargeStep: 0, press: 0, pressT: 0, pressFull: 0, mord: 0, hiltHead: 0, hiltNeck: 0, hiltOther: 0, falls: 0, deaths: 0, shoves: 0 };
+const need = CONFIG.SECRET?.mordPress ?? 1.5;
+const P5 = process.env.P5 ? { proficiency: { german: 5 } } : null; // P5=1: 두 AI 모두 독일 숙련 5(비기를 쓰는 몸) — 없으면 기본 인물
+for (let seed = +s0; seed <= +s1; seed++) {
+  const g = newRound({ weapon: w1, weapon2: w2, seed, walls: true, AIClass: AI, AI2Class: AI, ...(P5 ? { persona: P5, persona2: P5 } : {}) });
+  const F = [g.player, g.enemy], ais = [g.ai2, g.ai];
+  const chest = (f) => f.bodies.chest.translation();
+  const gap = () => Math.hypot(chest(F[0]).x - chest(F[1]).x, chest(F[0]).z - chest(F[1]).z);
+  let ep = null; const prevB = [null, null], pressRun = [0, 0], prevMord = [false, false], prevState = ['stand', 'stand'];
+  g.combat.hooks.onWound = (att, vic, r, pt, pr) => { if (pr?.w?.part === 'hilt') { if (r.zone === 'head') T.hiltHead++; else if (r.zone === 'neck') T.hiltNeck++; else T.hiltOther++; } };
+  const sh0 = (F[0].shoves ?? 0) + (F[1].shoves ?? 0);
+  const n = Math.round(+secs / DT);
+  let i = 0;
+  for (; i < n && F[0].alive && F[1].alive; i++) {
+    g.step();
+    const d = gap();
+    if (d < 0.8) {
+      T.closeT += DT;
+      if (!ep) { const a = chest(F[0]), b = chest(F[1]); const ux = (b.x - a.x) / d, uz = (b.z - a.z) / d; ep = { t: 0, px: -uz, pz: ux, a0: { x: a.x, z: a.z }, b0: { x: b.x, z: b.z } }; T.eps++; }
+      ep.t += DT;
+    } else if (ep) {
+      const a = chest(F[0]), b = chest(F[1]);
+      T.lat += Math.abs((a.x - ep.a0.x) * ep.px + (a.z - ep.a0.z) * ep.pz) + Math.abs((b.x - ep.b0.x) * ep.px + (b.z - ep.b0.z) * ep.pz); T.latN += 2;
+      if (ep.t >= need) T.epLong++;
+      ep = null;
+    }
+    F.forEach((f, k) => {
+      const ph = f.barge?.phase ?? null;
+      if (ph === 'step' && prevB[k] !== 'step') T.bargeStep++;
+      if (ph === 'press') { if (prevB[k] !== 'press') { T.press++; pressRun[k] = 0; } pressRun[k] += DT; T.pressT += DT; if (pressRun[k] >= need && pressRun[k] - DT < need) T.pressFull++; }
+      prevB[k] = ph;
+      const m = ais[k]?.secretRun?.stage === 'mord'; if (m && !prevMord[k]) T.mord++; prevMord[k] = m;
+      if (f.state !== 'stand' && prevState[k] === 'stand') T.falls++; prevState[k] = f.state;
+    });
+  }
+  T.fights++; T.time += i * DT; T.deaths += F.filter((f) => !f.alive).length; T.shoves += (F[0].shoves ?? 0) + (F[1].shoves ?? 0) - sh0;
+  g.world.free();
+}
+const r2 = (x) => +x.toFixed(2);
+console.log(JSON.stringify({ root: root.split('/').pop(), w1, w2, seeds: `${s0}-${s1}`, fights: T.fights, simS: r2(T.time), closeS: r2(T.closeT), closeShare: r2(T.closeT / T.time), eps: T.eps, epMeanS: r2(T.eps ? T.closeT / T.eps : 0), epLong: T.epLong, latMeanM: r2(T.latN ? T.lat / T.latN : 0), bargeStep: T.bargeStep, press: T.press, pressS: r2(T.pressT), pressMeanS: r2(T.press ? T.pressT / T.press : 0), pressFull: T.pressFull, mord: T.mord, hiltHead: T.hiltHead, hiltNeck: T.hiltNeck, hiltOther: T.hiltOther, shoves: T.shoves, falls: T.falls, deaths: T.deaths }));
