@@ -1,0 +1,14 @@
+diff -ruN a/src/gait.js b/src/gait.js
+--- a/src/gait.js	2026-12-08 13:04:42.186730737 +0000
++++ b/src/gait.js	2026-12-10 17:57:47.578530305 +0000
+@@ -1258,7 +1258,9 @@
+         this.settles++;
+         this.pairStop = true;
+         this.pairOpen = null;
+-      } else if (!next && this.idleT > GAIT.settleDelay && !f.feetHeld && !f.fireHold) {
++      } else if (!next && this.idleT > GAIT.settleDelay && !f.feetHeld && !f.fireHold && !(mv && mv.lengthSq() > 1e-6 && speed > GAIT.walkMin)) {
++        // (스틱을 걷기 빠르기 넘게 민 몸은 곧 걷는다 — 그때 자세 고쳐 딛는 발을 떼면 첫 걸음이 그 발이 디딜 때까지 늦고, 서 있던 몸의 첫 걸음 박차기 · 파고들기
++        //  ('두 발 땅' 조건)도 안 걸린다: 서서 스틱을 곧장 뒤로 민 독일 몸이 박차지 못하고 보통 뒷걸음으로 물러남. 떼기를 기다리던 고쳐 딛기는 그냥 접고 첫 걸음으로 간다)
+         // (판 시작 정지 · AI 가 쏘는 동안(fireHold) 엔 자세 고쳐 딛기도 미룬다. 닿지 않는 발·균형 잡는 걸음은 그대로)
+         // 자리 고치기는 settleMax번까지, 몸을 돌려 발이 틀어진 것은 언제든 (발을 돌려 딛는다)
+         next = this.settleLeg(this.settles < GAIT.settleMax);
