@@ -34,6 +34,8 @@ function walker(g, press = () => false) {
   };
 }
 const run = (g, s) => { for (let i = 0; i < s / DT; i++) g.step(); };
+// 줍기 반걸음을 재는 선 (12/10 — 아래 '줍기 거리 0.9 · 내디딤' 시험): 내디딘 발 · 무게중심이 칼 쪽으로 옮겨진 거리 (m)
+const PICKUP_FOOT_MIN = 0.2, PICKUP_COM_MIN = 0.08;
 
 test('기본값: 손목 치기 떨굼 완화 켬(ease 1 · 2 J · 0.4 s · 1.5 m/s) · AI 손목 치기도 떨굼(ai 1) · 줍기 막기 단추(AI 도) — 사장님 11/05', () => {
   assert.deepEqual([K.easeE, K.easeAfter, K.easeVn, K.p, K.swordHalf], [2, 0.4, 1.5, 0.5, 0.5]);
@@ -165,6 +167,7 @@ test('줍기 거리 0.9 · 내디딤 (사장님 11/16 \'활성화되는 거리�
       placeSword(g, 0.85, 20); run(g, 0.3);
       assert.ok(Math.abs(swordReachDist(P) - 0.85) < 0.05, `칼자루 거리 ${swordReachDist(P).toFixed(2)}`);
       const p0 = { ...P.bodies.pelvis.translation() }, s0 = { ...P.sword.translation() };
+      const feet0 = { F: { ...P.bodies.footF.translation() }, B: { ...P.bodies.footB.translation() } }, com0 = { ...P.com };
       press = true;
       let maxStep = 0, prev = null, fell = false;
       for (let i = 0; i < 2 / DT && !(P.armed && !P.pickup); i++) {
@@ -182,8 +185,15 @@ test('줍기 거리 0.9 · 내디딤 (사장님 11/16 \'활성화되는 거리�
       assert.ok(L.hand <= PU.grab + 0.1, `쥘 때 손 ↔ 칼자루 ${L.hand} (웅크린 손은 땅 위 0.3 m 안팎 — 칼자루 바로 위)`);
       const motion = (L.t1 - L.t0) / CONFIG.TIME.k;
       assert.ok(motion < PU.bend + PU.stepWait + PU.lift + 0.05, `동작 ${motion.toFixed(2)} 실제 s`);
-      const p1 = P.bodies.pelvis.translation(), toward = ((p1.x - p0.x) * (s0.x - p0.x) + (p1.z - p0.z) * (s0.z - p0.z)) / Math.hypot(s0.x - p0.x, s0.z - p0.z);
-      assert.ok(toward > 0.15, `골반이 칼 쪽으로 ${toward.toFixed(2)} m`);
+      // 반걸음이 실제로 나갔는가 (12/10 다시 못박음 — 전에는 '골반이 칼 쪽으로 0.15 m 넘게'): 새 다리에서는 내디딘 발이 칼 쪽으로 나가 몸이 그 발에 실리고,
+      //  깊이 웅크린 골반은 무게중심보다 0.18 m 쯤 뒤에 앉는다(골반 −0.01 ~ −0.09 m). 옛 몸의 골반 +0.42 m 는 밖 몰기로 무게중심이 디딘 앞발을 지나 +0.53 m 까지 넘친 값이었다.
+      //  → 재는 것을 반걸음 자체에 댄다: 내디딘 발이 칼 쪽으로 PICKUP_FOOT_MIN 넘게(잰 값 0.27 · 부탁 0.3) + 무게중심이 칼 쪽으로 PICKUP_COM_MIN 넘게(잰 값 0.11 ~ 0.13)
+      const dirS = { x: (s0.x - p0.x) / Math.hypot(s0.x - p0.x, s0.z - p0.z), z: (s0.z - p0.z) / Math.hypot(s0.x - p0.x, s0.z - p0.z) };
+      const along = (a, b) => (a.x - b.x) * dirS.x + (a.z - b.z) * dirS.z;
+      const footStep = Math.max(along(P.bodies.footF.translation(), feet0.F), along(P.bodies.footB.translation(), feet0.B));
+      assert.ok(footStep > PICKUP_FOOT_MIN, `내디딘 발이 칼 쪽으로 ${footStep.toFixed(2)} m`);
+      const comToward = along(P.com, com0);
+      assert.ok(comToward > PICKUP_COM_MIN, `무게중심이 칼 쪽으로 ${comToward.toFixed(2)} m`);
       assert.ok(maxStep < 0.12, `한 스텝 칼 옮김 ${maxStep.toFixed(3)} m`);
     } finally { restore(); g.world.free(); }
   }

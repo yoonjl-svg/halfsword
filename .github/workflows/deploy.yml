@@ -28,8 +28,9 @@ jobs:
       - run: npm ci
       # 생사전 시험판 /saengsa/ — 커밋하지 않고 여기서 빌드한다 (11/21 감사 N-005). 아래 npm run build 가 public/ 을 dist 로 옮길 때 함께 들어간다
       - run: npx vite build --config tools/saengsa_page/vite.config.mjs --base=./ --outDir public/saengsa --emptyOutDir
-      # 물리 2.0 시험판 /physics2/ — 새 다리를 본판에 넣기 전에 사장님이 해 보는 하위 경로 (11/25 사장님 '1번도 수행해').
-      #  본판 코드는 그대로다: physics-2 가지의 정해 둔 커밋을 따로 받아, 그 커밋의 도구(tools/physics2_page/build.mjs)가 새 다리 패치를 붙인 사본을 빌드한다.
+      # 물리 2.0 시험판 /physics2/ — 본판에 넣기 전에 사장님이 해 보는 하위 경로 (11/25 사장님 '1번도 수행해').
+      #  12/11 부터(감사 결정 · 사장님 하루 위임): 지금 본판 + 걷는 한도를 시험판 안에서 골라 볼 수 있는 판 — 걷는 한도는 숫자 판정으로 두 번 막혀 사장님이 직접 느끼고 정하시게.
+      #  본판 코드는 그대로다: physics-2 가지의 정해 둔 커밋을 따로 받아, 그 커밋의 도구(tools/physics2_page/build.mjs)가 패치를 붙인 사본을 빌드한다.
       #  커밋 해시로 고정한다 — 시험 페이지는 본 게임과 같은 출처라, 검토한 판만 나가게 한다. 새 판을 낼 때 아래 ref 를 올린다.
       #  커밋하지 않는다(public/physics2/ 는 .gitignore) · 본 게임 오프라인 저장에서 뺀다(tools/pwa/build.mjs EXCLUDED_DIRS).
       #  이 두 걸음은 실패하거나 오래 걸려도 본판 배포를 막지 않는다(continue-on-error · timeout-minutes) — 그때는 시험 페이지만 빠지고 맨 아래 걸음이 경고를 찍는다.
@@ -38,7 +39,7 @@ jobs:
         continue-on-error: true
         timeout-minutes: 5
         with:
-          ref: be6bc75bdc57a6b747e69972fbf61f62744704b4
+          ref: 553127935e8311e2a5f6e6fadc73ede2a7ccafdc
           path: .p2
       - name: physics2 trial page
         if: steps.p2.outcome == 'success'
