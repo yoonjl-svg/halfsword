@@ -1,0 +1,67 @@
+--- a/tools/sim/burst_whiff.test.mjs
++++ b/tools/sim/burst_whiff.test.mjs
+@@ -21,6 +21,10 @@
+   while (G.t < ARENA.startHold + 0.1) G.step();
+   return { G, X: G.player, Y: G.enemy, ai };
+ }
++/** 시험 ① 의 가슴 사이 (m) — 잰 칸 셋을 모두 돌림. 잰 경계 (씨앗 2 · AI 몸 힘 0.7 · r74 재기, 탐침 bw1 꼴):
++ *  1.6 m 는 칼이 끝난 바로 그 스텝에 칼이 사람 몸에 닿아 굳음이 걷힘(bwStats.late 1 — 이 규칙의 장면이 아님) ·
++ *  1.76 m 는 칼끝 거리 밖(bwAtk.inReach 거짓 — 박차도 안 굳음, ④ 의 장면). 그 사이 1.64 · 1.68 · 1.72 는 닿음 없이 굳고 159 스텝째에 풀림 */
++const BW1_GAPS = [1.64, 1.68, 1.72];
+ /** Y 의 칼이 X 를 겨눠 나가는 중 (AI 공격 꼴 'strike') */
+ function swing(D) {
+   D.ai.mode = 'attack';
+@@ -29,26 +33,33 @@
+ }
+ 
+ test('① 칼이 나가는 동안 뒤 박차기 + 몸에 안 닿고 끝남 → 그 칼이 끝난 때부터 BURST_WHIFF.stiff 동안 굳음 ([사장님 11/19 승인] 시간 사다리 1.2 · 그 가운데 앞 0.6 끌려감)', () => {
+-  const D = duel(1.6); // 11/19 보정 v2 묶음: 1.3 m 에선 손으로 놓은 AI 꼴(날것 손 목표)의 칼이 첫 스텝에 사람 칼에 닿아 그 공격의 닿음이 됨 — 칼끝 거리 안 1.6
+-  try {
+-    assert.ok(Math.abs(BURST_WHIFF.stiff - CONFIG.realS(1.2)) < 1e-12);
+-    assert.ok(Math.abs(BURST_WHIFF.drag - CONFIG.realS(0.6)) < 1e-12, '끌려감 = 앞 0.6');
+-    assert.ok(Math.abs(CONFIG.SECRET.stiff.german - CONFIG.realS(0.6)) < 1e-12, '비기 경직은 그대로 0.6');
+-    swing(D);
+-    assert.equal(D.Y.bwAtk.inReach, true, '가슴 사이 1.6 m — 롱소드 칼끝 거리 안');
+-    bwBurst(D.X);
+-    assert.equal(D.Y.bwAtk.burst, true);
+-    assert.equal(bwAtkEnd(D.Y, false, false), true);
+-    assert.equal(D.Y.bwStiffT, BURST_WHIFF.stiff);
+-    assert.ok(bwStiff(D.Y));
+-    const n = Math.round(BURST_WHIFF.stiff / DT);
+-    for (let i = 0; i < n - 2; i++) D.G.step();
+-    assert.ok(bwStiff(D.Y), '아직 굳음');
+-    for (let i = 0; i < 4; i++) D.G.step();
+-    assert.ok(!bwStiff(D.Y), 'stiff 초 뒤 풀림');
+-    assert.equal(D.Y.bwStats.stiff, 1);
+-  } finally {
+-    D.G.world.free();
++  for (const gap of BW1_GAPS) {
++    const D = duel(gap);
++    try {
++      assert.ok(Math.abs(BURST_WHIFF.stiff - CONFIG.realS(1.2)) < 1e-12);
++      assert.ok(Math.abs(BURST_WHIFF.drag - CONFIG.realS(0.6)) < 1e-12, '끌려감 = 앞 0.6');
++      assert.ok(Math.abs(CONFIG.SECRET.stiff.german - CONFIG.realS(0.6)) < 1e-12, '비기 경직은 그대로 0.6');
++      swing(D);
++      // 전제 1: 칼끝 거리 안 (그래야 박차기가 헛침을 만든 것)
++      assert.equal(D.Y.bwAtk.inReach, true, `가슴 사이 ${gap} m — 롱소드 칼끝 거리 안`);
++      bwBurst(D.X);
++      assert.equal(D.Y.bwAtk.burst, true);
++      assert.equal(bwAtkEnd(D.Y, false, false), true);
++      assert.equal(D.Y.bwStiffT, BURST_WHIFF.stiff);
++      assert.ok(bwStiff(D.Y));
++      const n = Math.round(BURST_WHIFF.stiff / DT);
++      // 전제 2: 그 칼이 몸에 안 닿음 — 끝난 바로 그 스텝의 닿음(bwTouch → late)은 끝난 뒤 첫 스텝에 드러남 → 한 스텝 돌리고 봄
++      D.G.step();
++      assert.equal(D.Y.bwStats.touched, 0, `가슴 사이 ${gap} m — 그 칼이 몸에 안 닿음 (닿음 ${JSON.stringify({ touched: D.Y.bwStats.touched, late: D.Y.bwStats.late })})`);
++      assert.ok(!D.Y.bwStats.late, `가슴 사이 ${gap} m — 끝난 스텝의 늦은 닿음 없음`);
++      for (let i = 1; i < n - 2; i++) D.G.step(); // 위 한 스텝과 합쳐 n − 2 스텝
++      assert.ok(bwStiff(D.Y), '아직 굳음');
++      for (let i = 0; i < 4; i++) D.G.step();
++      assert.ok(!bwStiff(D.Y), 'stiff 초 뒤 풀림');
++      assert.equal(D.Y.bwStats.stiff, 1);
++    } finally {
++      D.G.world.free();
++    }
+   }
+ });
+ 
