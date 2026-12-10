@@ -15,7 +15,7 @@ tools/sim/iai_obi.test.mjs	되살릴 과녁	⑩ 누운 몸 — 네 방향 쓰러
 tools/sim/iai_obi.test.mjs	다시 못박음	⑭ 칼끝이 칼집 입으로 들어감 — 칼집 몸 옆으로 드는 스텝 없음 (사람 · AI 허리 대기 × 우치가타나 · 무라마사 · 쿠사나기)
 tools/sim/it_back_cap.test.mjs	되살릴 과녁	실제 몸: 이어 물러서면 다섯째 디딤부터 뒷걸음 × 0.7 — 꾸준한 뒷걸음이 한도 없는 판의 0.6 ~ 0.8 배 · 멈추면 셈 0
 tools/sim/italian_measure.test.mjs	다시 못박음	찌르기 잣대는 팔 두 판(사람 팔 범위 swivelHuman · 엎친 손 wristPronate 켬 · 끔)에서 0.02 m 안으로 같다 — 분노의 베기 잣대처럼 팔 규칙에 깨지지 않음
-tools/sim/mordschlag.test.mjs	되살릴 과녁	폼멜 찍기 기본 (10/31 14:xx 사장님 '폼멜 찍기로 바꿔서 본판에 올려.' — SECRET.mord.pommel 1 · noSelfClip 1): 사람 — 가슴 사이 0.45 · 0.6 · 0.75 m 에서 내면 쥠 그대로 폼멜로 머리 · 두 손이 늘 내 머리 앞 · 넘어지지 않음 · 굳음까지 끝 · AI — 누르기 창 안에서 내 폼멜로 상대 머리
+tools/sim/mordschlag.test.mjs	되살릴 과녁	폼멜 찍기 기본 — AI 몫 (10/31 사장님 '폼멜 찍기로 바꿔서 본판에 올려.' · 사람과 같은 실행부): 누르기 창 안에서 내 폼멜로 상대 머리
 tools/sim/motion_regress.test.mjs	되살릴 과녁	맞는 긋기(걸어 들어가 곁눈 베기): C 물리 두 수(걸음 운동량 · 칼날 자리 무게)를 빼면 11/16 값 그대로 — 차이는 C 몫뿐
 tools/sim/motion_regress.test.mjs	되살릴 과녁	허공 kote: 걸린 시간 · 칼끝 길 · 칼끝 최고 = 11/16 ± 5 % · 같은 수가 남
 tools/sim/motion_regress.test.mjs	되살릴 과녁	허공 risoluto: 걸린 시간 · 칼끝 길 · 칼끝 최고 = 11/16 ± 5 % · 같은 수가 남

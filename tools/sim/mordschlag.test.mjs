@@ -24,6 +24,9 @@ function fixture(weapon = 'longsword', gap = 0.75) {
   return { g, P, E };
 }
 const q = (r) => new THREE.Quaternion(r.x, r.y, r.z, r.w);
+// '폼멜 찍기 기본' 시험의 장면 전제 (12/10): 세운 뒤 기다림(s) · 낼 때 실제 가슴 사이가 세운 값에서 벗어나도 되는 폭(m)
+const MORD_SCENE_WAIT = 0.1, MORD_GAP_TOL = 0.05;
+const chestGap = (a, b) => Math.hypot(a.bodies.chest.translation().x - b.bodies.chest.translation().x, a.bodies.chest.translation().z - b.bodies.chest.translation().z);
 const anc = (P) => { const a = P.gripJoint.anchor2(); return [+a.x.toFixed(6), +a.y.toFixed(6), +a.z.toFixed(6)]; };
 const wristGap = (P) => {
   const fa = P.bodies.farmS, sw = P.sword;
@@ -100,12 +103,15 @@ test('조건 (사장님 10/29 20:0x — mordRule close 기본): 가슴 사이 �
   } finally { delete P.foeDistance; P.skill.swinging = false; g.world.free(); }
 });
 
-test('폼멜 찍기 기본 (10/31 14:xx 사장님 \'폼멜 찍기로 바꿔서 본판에 올려.\' — SECRET.mord.pommel 1 · noSelfClip 1): 사람 — 가슴 사이 0.45 · 0.6 · 0.75 m 에서 내면 쥠 그대로 폼멜로 머리 · 두 손이 늘 내 머리 앞 · 넘어지지 않음 · 굳음까지 끝 · AI — 누르기 창 안에서 내 폼멜로 상대 머리', () => {
+test('폼멜 찍기 기본 (10/31 14:xx 사장님 \'폼멜 찍기로 바꿔서 본판에 올려.\' — SECRET.mord.pommel 1 · noSelfClip 1): 사람 — 가슴 사이 0.45 · 0.6 · 0.75 m 에서 내면 쥠 그대로 폼멜로 머리 · 두 손이 늘 내 머리 앞 · 넘어지지 않음 · 굳음까지 끝', () => {
   assert.equal(SECRET.mord.clipStep, 0.3); // 팔이 안 닿으면 앞 반걸음 끝
   for (const gap of [0.45, 0.6, 0.75]) {
-    const { g, P } = fixture('longsword', gap);
+    const { g, P, E } = fixture('longsword', gap);
     try {
-      for (let i = 0; i < Math.round(2.4 / DT); i++) g.step();
+      // 장면 전제 (12/10): 새 다리에서는 이렇게 가까이 세운 두 몸이 겨눈 칼 · 팔에 밀려 2.4 s 사이에 1.3 ~ 1.5 m 로 벌어진다(옛 몸 0.54 ~ 0.80) — 벌어지기 앞에 내고, 낼 때 실제 가슴 사이가 그 값임을 먼저 본다
+      for (let i = 0; i < Math.round(MORD_SCENE_WAIT / DT); i++) g.step();
+      const real = chestGap(P, E);
+      assert.ok(Math.abs(real - gap) <= MORD_GAP_TOL, `${gap}: 낼 때 실제 가슴 사이 ${real.toFixed(3)} m (장면 전제)`);
       const hits = [];
       g.combat.hooks.onWound = (att, vic, r, pt, pr) => { if (att === P) hits.push({ zone: r.zone, part: pr.w.part, E: r.energy }); };
       assert.equal(P.skill.secret({ S: TRADITIONS.german.playerSecret, ctx: { ev: 'press' } }), true);
@@ -129,6 +135,10 @@ test('폼멜 찍기 기본 (10/31 14:xx 사장님 \'폼멜 찍기로 바꿔서 �
       assert.ok(P.instantResult?.mord && P.instantResult.clip, JSON.stringify(P.instantResult?.clip));
     } finally { g.world.free(); }
   }
+});
+
+// AI 몫을 따로 가름 (12/10 총괄 — 장면과 줄은 글자 그대로): 새 다리에서는 붙은 거리에서 누르는 사이 두 몸이 옆으로 밀려 벌어져(0.7 → 1.09 m) AI 가 창을 못 채운다 — 그 흠과 함께 되살릴 과녁
+test('폼멜 찍기 기본 — AI 몫 (10/31 사장님 \'폼멜 찍기로 바꿔서 본판에 올려.\' · 사람과 같은 실행부): 누르기 창 안에서 내 폼멜로 상대 머리', () => {
   // AI (같은 실행부): 누르기 창 → 머리가 닿는 거리(팔 + 폼멜 + 앞 반걸음)면 냄 → 폼멜로 머리
   const g = newRound({ weapon: 'longsword', weapon2: 'longsword', gap: 0.7, seed: 7, walls: false, AIClass: AI, persona: { proficiency: { german: 5 }, planOff: true } }); // 3 단계(11/14): 비기 셈을 보는 장면 — 독일 플랜 전 판(planOff · 인물 칸 없는 밀치기 몸 아님)
   const P = g.player, E = g.enemy, ai = g.ai;
