@@ -1,0 +1,74 @@
+// mord_chain.mjs — close_fight_hold.mjs 에 '누르기 → 창 → 비기(죽음의 일격)' 사슬의 끊기는 곳 세기를 더함 (재기만 · 감사 12/13 차례 4). 바탕: AI 끼리 실제 싸움에서 '붙은 거리'를 잰다: node close_fight.mjs <뿌리> <무기> <상대 무기> <씨앗 처음> <씨앗 끝> [초=40]  — 환경 변수 HOLD=<초> 이면 AI 의 앞으로 밀기를 적어도 그만큼 이어 가게 함(r78/hold_ai.mjs · 임시)
+import { holdForward } from './hold_ai.mjs';
+//  환경 변수 GAITOV=이름=값,이름=값 이면 GAIT 값을 이 판에서만 바꿈(임시 · 몸 · 조종 쪽 후보를 같은 잣대로 재려는 것)
+//  환경 변수 P5=1 이면 두 AI 를 독일 숙련 5 로(폼멜 찍기를 쓰는 몸).
+//  판마다: 가슴 사이 0.8 m 안에 머문 시간 · 붙은 동안(0.8 안으로 든 때부터 나갈 때까지)의 수와 길이 · 그동안 두 몸이 서로를 잇는 줄에 수직(옆)으로 옮겨진 거리 ·
+//  밀치기(barge) 걸음 · 누르기가 시작된 수와 누른 시간 · 누르기 1.5 s(SECRET.mordPress)를 채운 수 · 비기(폼멜 찍기 — 독일)를 낸 수와 칼자루로 머리 · 목을 맞힌 수 · 넘어짐
+const [root, w1, w2, s0, s1, secs = '40'] = process.argv.slice(2);
+const { newRound, DT, AI, CONFIG } = await import(`${root}/tools/sim/harness_m.mjs`);
+const gaitOv = {}; if (process.env.GAITOV) { const { GAIT } = await import(`${root}/src/config.js`); for (const kv of process.env.GAITOV.split(',')) { const [k, v] = kv.split('='); if (!(k in GAIT)) throw new Error(`GAIT.${k} 없음`); GAIT[k] = +v; gaitOv[k] = +v; } }
+const T = { away: 0, endFall: 0, endShove: 0, endPlain: 0, fights: 0, time: 0, closeT: 0, eps: 0, epLong: 0, lat: 0, latN: 0, bargeStep: 0, press: 0, pressT: 0, pressFull: 0, mord: 0, hiltHead: 0, hiltNeck: 0, hiltOther: 0, falls: 0, deaths: 0, shoves: 0 };
+const need = CONFIG.SECRET?.mordPress ?? 1.5;
+const { mordHeadReach } = await import(`${root}/src/mordschlag.js`);
+const SEC = await import(`${root}/src/secret.js`);
+//  사슬: 누르기가 끝난 까닭(몸 쪽 fighter.bargeEnd) · 그 누르기 길이 / 창이 열린 수 · 창이 비기 없이 닫힌 까닭(창이 열려 있던 스텝에 가장 오래 막은 것) / 붙으러 간 까닭(ai.stats.mordGo)
+const CH = { pressEnd: {}, pressLen: { '<0.5': 0, '0.5-1': 0, '1-1.5': 0, '>=1.5': 0 }, wins: 0, winFired: 0, winLost: {}, go: {}, stepEnd: {} };
+const bump = (o, k, n = 1) => { o[k] = (o[k] ?? 0) + n; };
+const P5 = process.env.P5 ? { proficiency: { german: 5 } } : null; // P5=1: 두 AI 모두 독일 숙련 5(비기를 쓰는 몸) — 없으면 기본 인물
+for (let seed = +s0; seed <= +s1; seed++) {
+  const g = newRound({ weapon: w1, weapon2: w2, seed, walls: true, AIClass: AI, AI2Class: AI, ...(P5 ? { persona: P5, persona2: P5 } : {}) });
+  holdForward(g, +(process.env.HOLD ?? 0));
+  const win = [null, null];
+  const F = [g.player, g.enemy], ais = [g.ai2, g.ai];
+  const chest = (f) => f.bodies.chest.translation();
+  const gap = () => Math.hypot(chest(F[0]).x - chest(F[1]).x, chest(F[0]).z - chest(F[1]).z);
+  let ep = null; const prevB = [null, null], pressRun = [0, 0], prevMord = [false, false], prevState = ['stand', 'stand'];
+  g.combat.hooks.onWound = (att, vic, r, pt, pr) => { if (pr?.w?.part === 'hilt') { if (r.zone === 'head') T.hiltHead++; else if (r.zone === 'neck') T.hiltNeck++; else T.hiltOther++; } };
+  const sh0 = (F[0].shoves ?? 0) + (F[1].shoves ?? 0);
+  const n = Math.round(+secs / DT);
+  let i = 0;
+  for (; i < n && F[0].alive && F[1].alive; i++) {
+    g.step();
+    const d = gap();
+    if (d < 0.8) {
+      T.closeT += DT;
+      if (!ep) { const a = chest(F[0]), b = chest(F[1]); const ux = (b.x - a.x) / d, uz = (b.z - a.z) / d; ep = { t: 0, px: -uz, pz: ux, ux, uz, a0: { x: a.x, z: a.z }, b0: { x: b.x, z: b.z }, sh: (F[0].shoves ?? 0) + (F[1].shoves ?? 0), fell: false }; T.eps++; }
+      if (F.some((f) => f.state !== 'stand')) ep.fell = true;
+      ep.t += DT;
+    } else if (ep) {
+      const a = chest(F[0]), b = chest(F[1]);
+      T.lat += Math.abs((a.x - ep.a0.x) * ep.px + (a.z - ep.a0.z) * ep.pz) + Math.abs((b.x - ep.b0.x) * ep.px + (b.z - ep.b0.z) * ep.pz); T.latN += 2;
+      if (ep.t >= need) T.epLong++;
+      // 서로를 잇는 줄을 따라 물러난 거리(두 몸 합 — 0.8 밖으로 나가게 한 몫) · 끝난 까닭: 그동안 넘어짐 / 밀침이 남 / 그냥 벌어짐
+      T.away += -((a.x - ep.a0.x) * ep.ux + (a.z - ep.a0.z) * ep.uz) + ((b.x - ep.b0.x) * ep.ux + (b.z - ep.b0.z) * ep.uz);
+      if (ep.fell || F.some((f) => f.state !== 'stand')) T.endFall++; else if ((F[0].shoves ?? 0) + (F[1].shoves ?? 0) > ep.sh) T.endShove++; else T.endPlain++;
+      ep = null;
+    }
+    F.forEach((f, k) => {
+      const ph = f.barge?.phase ?? null;
+      if (ph === 'step' && prevB[k] !== 'step') T.bargeStep++;
+      if (ph === 'press') { if (prevB[k] !== 'press') { T.press++; pressRun[k] = 0; } pressRun[k] += DT; T.pressT += DT; if (pressRun[k] >= need && pressRun[k] - DT < need) T.pressFull++; }
+      if (prevB[k] === 'press' && ph !== 'press') { bump(CH.pressEnd, ph === 'step' ? 'restep' : f.bargeEnd ?? '?'); const L = pressRun[k]; bump(CH.pressLen, L < 0.5 ? '<0.5' : L < 1 ? '0.5-1' : L < need ? '1-1.5' : '>=1.5'); }
+      if (prevB[k] === 'step' && ph === null) bump(CH.stepEnd, f.bargeEnd ?? '?');
+      prevB[k] = ph;
+      const ai = ais[k], P = ai?.press;
+      if (P) {
+        const open = P.win > 0, firing = ai.secretRun?.stage === 'mord';
+        if (open && !win[k]) { win[k] = { why: {} }; CH.wins++; }
+        if (win[k]) {
+          if (firing) { CH.winFired++; win[k] = null; }
+          else if (!open) { const top = Object.entries(win[k].why).sort((a, b) => b[1] - a[1])[0]; bump(CH.winLost, top ? top[0] : 'none'); win[k] = null; }
+          else { const me = f, foe = f.foe; const why = ai.secretRun || ai.drillOut ? 'busy' : !ai.secretFree() ? 'notFree' : !foe.alive || foe.state !== 'stand' ? 'foeDown' : !me.armed || me.state !== 'stand' ? 'meDown' : !mordHeadReach(me) ? 'noReach' : me.stamina.exhausted || ai.staminaRest ? 'tired' : SEC.secretSpent?.(me) ? 'spent' : !me.stamina.secretReady ? 'noStamina' : 'skillRefused'; bump(win[k].why, why); }
+        }
+      }
+      const m = ais[k]?.secretRun?.stage === 'mord'; if (m && !prevMord[k]) T.mord++; prevMord[k] = m;
+      if (f.state !== 'stand' && prevState[k] === 'stand') T.falls++; prevState[k] = f.state;
+    });
+  }
+  for (const ai of ais) for (const [w, n] of Object.entries(ai?.stats?.mordGo ?? {})) bump(CH.go, w, n);
+  for (const k of [0, 1]) if (win[k]) { bump(CH.winLost, 'roundEnd'); win[k] = null; }
+  T.fights++; T.time += i * DT; T.deaths += F.filter((f) => !f.alive).length; T.shoves += (F[0].shoves ?? 0) + (F[1].shoves ?? 0) - sh0;
+  g.world.free();
+}
+const r2 = (x) => +x.toFixed(2);
+console.log(JSON.stringify({ root: root.split('/').pop(), hold: +(process.env.HOLD ?? 0), gaitOv, p5: !!process.env.P5, w1, w2, seeds: `${s0}-${s1}`, fights: T.fights, simS: r2(T.time), closeS: r2(T.closeT), closeShare: r2(T.closeT / T.time), eps: T.eps, epMeanS: r2(T.eps ? T.closeT / T.eps : 0), epLong: T.epLong, latMeanM: r2(T.latN ? T.lat / T.latN : 0), awaySumM: r2(T.away), endFall: T.endFall, endShove: T.endShove, endPlain: T.endPlain, bargeStep: T.bargeStep, press: T.press, pressS: r2(T.pressT), pressMeanS: r2(T.press ? T.pressT / T.press : 0), pressFull: T.pressFull, mord: T.mord, hiltHead: T.hiltHead, hiltNeck: T.hiltNeck, hiltOther: T.hiltOther, shoves: T.shoves, falls: T.falls, deaths: T.deaths, chain: CH }));
