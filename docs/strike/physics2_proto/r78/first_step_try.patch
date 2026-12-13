@@ -1,3 +1,21 @@
+diff --git a/src/cn_step.js b/src/cn_step.js
+index f40cfdbd..fb0b62e1 100644
+--- a/src/cn_step.js
++++ b/src/cn_step.js
+@@ -24,11 +24,11 @@ export function awaySide(th, dflt) {
+   return L.endsWith('R') ? -1 : L.endsWith('L') ? 1 : dflt;
+ }
+ 
+-/** 스틱이 몸을 걷게 하나 (가려는 빠르기 > GAIT.walkMin — secret.js gnsHumanMoving 과 같은 셈 · 새 수 없음) */
++/** 스틱이 몸을 걷게 하나 (가려는 빠르기 > 걸음 장치의 걷기 시작 문턱 GAIT.walkGate — secret.js gnsHumanMoving 과 같은 셈 · 새 수 없음) */
+ function walking(f, mv) {
+   if (f.feetHeld || f.state !== 'stand' || (!mv.x && !mv.y)) return false;
+   const along = mv.y * (mv.y < 0 ? GAIT.backFactor : 1);
+-  return Math.hypot(along, mv.x * GAIT.sideFactor) * GAIT.moveSpeed * (f.gait?.P?.speedMul || 1) > GAIT.walkMin;
++  return Math.hypot(along, mv.x * GAIT.sideFactor) * GAIT.moveSpeed * (f.gait?.P?.speedMul || 1) > GAIT.walkGate;
+ }
+ 
+ /**
 diff --git a/src/config.js b/src/config.js
 index 07e7e5f0..bf0c2040 100644
 --- a/src/config.js
@@ -70,3 +88,24 @@ index d03d08cd..b5c029e3 100644
      l.stance = false;
      l.heel = 0;
      l.relOk = false;
+diff --git a/src/secret.js b/src/secret.js
+index d03030be..3beacf96 100644
+--- a/src/secret.js
++++ b/src/secret.js
+@@ -310,14 +310,14 @@ export function gnsMoving(f) {
+  * 사람 걸음 뜻 (고노센 준비 'idle' — 사람 창 · AI 가 읽는 사람 준비 gnsWatch 같은 셈 · 10/31 13:xx 사장님 '1-2번 다 고쳐' — SECRET.gnsStickWalk · docs/strike/gonosen_window_2026-10-31.md §10):
+  *  스틱에 얹은 엄지가 가운데에서 데드존(6 px) 밖으로 조금 떠돌아도 걸음 뜻이 아님 — 스틱이 몸을 **걷게 할 때만** 걸음:
+  *  스틱 값(데드존 뒤)을 몸이 가려는 빠르기로 바꿔(fighter.js 와 같은 몫 — 앞 1 · 뒤 GAIT.backFactor · 옆 GAIT.sideFactor × GAIT.moveSpeed × 유파 걸음 빠르기 gait P.speedMul)
+- *  걸음 문턱 GAIT.walkMin(gait.js — 이보다 빨리 가려 해야 발을 떼어 걷는다)을 넘나. 새 수 없음. 끄면(0) gnsMoving 그대로(0 이 아니면 걸음). AI 자기 준비는 gnsMoving 그대로
++ *  걸음 장치의 걷기 시작 문턱 GAIT.walkGate(gait.js — 이보다 빨리 가려 해야 발을 떼어 걷는다)을 넘나. 새 수 없음. 끄면(0) gnsMoving 그대로(0 이 아니면 걸음). AI 자기 준비는 gnsMoving 그대로
+  */
+ export function gnsHumanMoving(f) {
+   const x = f?.stickX || 0;
+   const y = f?.stickY || 0;
+   if (!x && !y) return false;
+   const along = y * (y < 0 ? GAIT.backFactor : 1);
+-  return Math.hypot(along, x * GAIT.sideFactor) * GAIT.moveSpeed * (f.gait?.P?.speedMul || 1) > GAIT.walkMin;
++  return Math.hypot(along, x * GAIT.sideFactor) * GAIT.moveSpeed * (f.gait?.P?.speedMul || 1) > GAIT.walkGate;
+ }
+ 
+ /**
