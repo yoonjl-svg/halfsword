@@ -25,7 +25,7 @@ export function fieldGuardOf(F) {
   if (guards.has(F)) return guards.get(F);
   const G = F.geo;
   const boxes = [
-    ...G.blocks.filter((b) => b.sight).map((b) => Object.freeze({ k: 'box', x0: b.x0, x1: b.x1, z0: b.z0, z1: b.z1, y0: 0, y1: b.h + 0.2 })),
+    ...G.blocks.filter((b) => b.sight).map((b) => Object.freeze({ k: 'box', x0: b.x0, x1: b.x1, z0: b.z0, z1: b.z1, y0: 0, y1: b.h + (b.kind === 'wall' ? 0.75 : 0.2) })), // 가운데 성벽은 성가퀴 위 끝까지 (12/13)
     ...G.roofs.map((r) => Object.freeze({ k: 'box', x0: r.x0, x1: r.x1, z0: r.z0, z1: r.z1, y0: r.y0, y1: r.y1 + 0.4 })),
   ];
   const guard = Object.freeze({ camera: Object.freeze(boxes), seekSight: false, field: F });
@@ -77,6 +77,14 @@ export function fieldCamBlocked(F, origin, pos) {
     const q = { x: origin.x, y: origin.y + up, z: origin.z };
     for (const b of guard.camera) if (segHitsBox(b, pos, q)) return true;
   }
+  return false;
+}
+
+/** 카메라 자리 cam → 점 p 시선이 안쪽 성벽 · 문루 · 지붕에 가리나 (머리 위 막대 · 표시를 벽 너머에 띄우지 않게 — 12/13). 시야 막이가 없는 판은 늘 거짓 */
+export function fieldOccluded(F, cam, p) {
+  const guard = fieldGuardOf(F);
+  if (!guard) return false;
+  for (const b of guard.camera) if (segHitsBox(b, cam, p)) return true;
   return false;
 }
 

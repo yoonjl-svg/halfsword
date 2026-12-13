@@ -161,7 +161,8 @@ export function clearGunFx() {
  *  레이저·궤적 끝을 재는 광선에만 쓴다 (gun.js 와 같은 광선, 판정과 무관한 읽기뿐).
  *  반환 { fire(pos, dir, dist), clear() } — 점검 도구가 직접 터뜨려 볼 때 / 판 바뀜에 치울 때
  */
-export function installGunFx({ scene, sound, world = null, combat = null, shake = null }) {
+export function installGunFx({ scene, sound, world = null, combat = null, shake = null, veil = null }) { // veil(점) → 카메라에서 벽에 가렸나 (성벽 안뜰 — 조준쇠는 깊이 검사 없이 그려 벽을 뚫고 보였다 · 12/13)
+  const _veilP = new THREE.Vector3();
   const flashMat = new THREE.SpriteMaterial({ map: flashTexture(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
   const puffMap = puffTexture();
   const flameMap = flameTexture();
@@ -396,7 +397,7 @@ export function installGunFx({ scene, sound, world = null, combat = null, shake 
       L.beam.scale.set(1, Math.max(0.01, end), 1);
       L.dot.position.copy(_u).addScaledVector(_d, end);
       L.beam.visible = true;
-      L.dot.visible = true; // 빗나가도 상대 깊이에 흐린 조준쇠 — 겨눔이 몸 둘레 어디를 지나는지 보인다
+      L.dot.visible = !veil?.(_veilP.copy(L.dot.position).addScaledVector(_d, -0.15)); // 빗나가도 상대 깊이에 흐린 조준쇠 — 겨눔이 몸 둘레 어디를 지나는지 보인다 · 성벽 안뜰에서 벽 너머 조준쇠는 숨김 (12/13 — 닿은 면에서 0.15 m 총구 쪽 점으로 잼)
     }
     for (let i = n; i < lasers.length; i++) lasers[i].beam.visible = lasers[i].dot.visible = false;
   };

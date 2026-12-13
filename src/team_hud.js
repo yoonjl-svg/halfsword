@@ -62,7 +62,9 @@ export function createTeamHud(doc = document) {
   root.append(arrows);
   doc.body.appendChild(root);
   let marks = [];
+  let hiddenBy = null; // (f, 머리 위 점) → 벽에 가렸나 (성벽 안뜰 — 12/13 · stamina_hud.js 와 같은 셈)
   const _v = new THREE.Vector3();
+  const _w = new THREE.Vector3();
 
   /** 판을 열 때: 싸움꾼마다 화살표 하나 (focus 는 화면 밖 화살표 없음 — 늘 화면 안) */
   function show(fighters) {
@@ -97,6 +99,7 @@ export function createTeamHud(doc = document) {
       if (!behind && Math.abs(x) <= 1 && Math.abs(y) <= 1) {
         // 화면 안: 상대(1 편)만 머리 위(기력 막대 · 체력 칸 위)에 작게 아래로 — 내 편은 없음 · 11/18 막대 자리(머리 위 0.28 m)에서 화면 px 로 위 (HEAD_MARK_UP — 멀어도 칸에 안 겹침)
         const h = f.bodies.head.translation();
+        const veiled = !!hiddenBy?.(f, _w.set(h.x, h.y + 0.28, h.z)); // 벽 너머: 세모만 흐리게 (막대는 숨김 — 자리는 알되 몸 상태는 안 보임)
         _v.set(h.x, h.y + 0.28, h.z).project(camera);
         const hy = ((1 - _v.y) / 2) * height - HEAD_MARK_UP();
         if (f.team === 0 || f === me || _v.z > 1 || Math.abs(_v.x) > 1 || Math.abs(_v.y) > 1 || hy < 0) {
@@ -106,7 +109,7 @@ export function createTeamHud(doc = document) {
         a.style.display = '';
         a.dataset.kind = 'head';
         if (a.dataset.warn) (a.dataset.warn = ''), (a.style.borderBottomColor = TEAM_COLORS[f.team] ?? '#888'); // 등 뒤 알림이 걷힘 (화면 안)
-        a.style.opacity = '0.85';
+        a.style.opacity = veiled ? '0.35' : '0.85';
         a.style.transform = `translate(${(((_v.x + 1) / 2) * width - 7).toFixed(1)}px, ${(hy - 6.5).toFixed(1)}px) rotate(${Math.PI.toFixed(3)}rad) scale(0.6)`;
         continue;
       }
@@ -133,5 +136,7 @@ export function createTeamHud(doc = document) {
     }
   }
 
-  return { show, hide, update, root };
+  /** 벽에 가렸나 묻는 셈 (12/13 — main.js) · null 이면 늘 보임 */
+  const setHidden = (fn) => void (hiddenBy = fn ?? null);
+  return { show, hide, update, root, setHidden };
 }

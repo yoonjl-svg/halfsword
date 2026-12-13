@@ -81,7 +81,7 @@ import { portraitIdOf, portraitSrc } from './portraits.js'; // 캐릭터 프로�
 import { WhiffDrill } from './whiff_drill.js'; // 시험: 헛스윙 연습 상대 (?foeWhiff=1 — test.html '상대 헛스윙', docs/strike/german_hold_2026-10-15.md §7)
 import { configureStageObstacle, clampStageCamera, stageStartZ } from './arena_obstacle.js'; // 잠든 습지 가운데 석상: 충돌체 · 시작 비킴 · 카메라 보호 (docs/import/sluice_port_2026-10-14.md)
 import { fieldForStage, isSaengsaStage, mapSpawnSpots, mapOfSetup, SAENGSA_MAP_BY_STAGE } from './saengsa_maps.js'; // 생사전 전용 맵 (11/21 — 두 다리 개울 · 성벽 안뜰: 무대 표 · 지도 꼴 · 시작 자리 · 회차 → 맵)
-import { fieldCamera, fieldCamBlocked, seeThroughStep } from './field_camera.js'; // 생사전 전용 맵 카메라 (11/21 — 테두리에 밀리면 위로 · 성벽 안뜰: 벽 둘레로 돌림 · 지붕 밑 · 벽 비침)
+import { fieldCamera, fieldCamBlocked, seeThroughStep, fieldOccluded } from './field_camera.js'; // 생사전 전용 맵 카메라 (11/21 — 테두리에 밀리면 위로 · 성벽 안뜰: 벽 둘레로 돌림 · 지붕 밑 · 벽 비침)
 import { configureWetlandMovement } from './wetland_ground.js'; // 잠든 습지 진흙 웅덩이 감속 (다른 무대는 배율 1)
 import { setSupportFloor } from './gait.js'; // 발 체중 받침은 바닥 콜라이더 접촉만 (10/14 — 벽·석상에 발이 닿은 힘은 받침이 아님)
 import { terrainForStage, createTerrainGround, applyTerrainHazards } from './etna_ground.js'; // 화산섬 비탈 땅(삼각형 그물 바닥 · 땅 따라 올린 벽 · 용암 화상) — 지형 없는 무대는 아래 평평한 바닥 그대로 (docs/import/volcano_port_2026-10-14.md)
@@ -95,6 +95,11 @@ const params = new URLSearchParams(location.search.slice(1).replace(/\?/g, '&'))
 const teamHud = createTeamHud(); // 동시 대전 화면 밖 화살표 · 상대 머리 위 붉은 세모 (1:1 은 숨긴 채 — team_hud.js · 체력은 stamina_hud.js 체력 칸)
 const captureHud = createCaptureHud(); // 거점전 판에서만 보임 (capture_hud.js)
 const staminaHud = createStaminaHud(document.getElementById('staminaHud')); // 두 검객 머리 위 기력 막대 (src/stamina_hud.js)
+// 성벽 안뜰 (12/13 사장님 '시야를 가로막는 장애물'): 카메라 → 그 몸 머리 위 시선이 안쪽 성벽 · 문루 · 지붕에 가리면 막대를 벽 위에 띄우지 않고 상대 세모는 흐리게.
+//  내가 보는 몸(focus)은 늘 보임 · 벽이 비치는 동안(내 몸이 가려 벽이 반투명)은 다 보임 · 시야 막이가 없는 판은 아무 일 없음
+const hudHidden = (f, p) => arenaField.hasSight && (arena?.seeThrough?.alpha ?? 1) > 0.97 && f !== teamRun?.focus && fieldOccluded(arenaField, camera.position, p);
+staminaHud.setHidden(hudHidden);
+teamHud.setHidden(hudHidden);
 // 스택(일본 기세 · 동방 사냥 겹)은 화면에 띄우지 않는다 (사장님 11/18 '스택 표시는 어떻게 해도 별로다 그냥 빼' — 전 머리 위 cn_hunt_hud.js · 기력 막대 밑 칸은 걷음)
 const screenTint = createScreenTint(); // 출혈·감정 화면 물들임을 게임 캔버스에 합성 (샛별 저장소 2f593ba6 — 전엔 #vignette · #emotion CSS 층. 기력 스위치와 상관없이 늘 이 길)
 // 주인공은 판마다 무기 카드 세 장 중 하나를 골라 받는다 (아래 "무기 뽑기"). 주소에 ?weapon=을 적으면 뽑기 없이 그 무기로 고정.
@@ -411,6 +416,7 @@ installGunFx({
   world: { castRay: (...a) => world?.castRay(...a) ?? null },
   combat: { get info() { return combat?.info; }, get fighters() { return combat?.fighters ?? []; } },
   shake: (dir, strength) => kickCamera(dir, strength), // 발사 순간 짧은 화면 흔들림 (외형 PM v2, 사장님 '발사 이펙트 약하다')
+  veil: (p) => hudHidden(null, p), // 성벽 안뜰 (12/13): 벽 너머 조준쇠는 숨김 (머리 위 막대와 같은 셈)
 });
 sound.setStage(stages.id); // 배경 소리·바닥 소리가 배경을 따른다
 sound.listener = camera; // 배경 소리(성 종 등)의 좌우 자리를 카메라 기준으로 정한다

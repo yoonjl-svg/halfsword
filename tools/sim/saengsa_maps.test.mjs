@@ -221,3 +221,58 @@ test('길목 나눠 쓰기: 동료가 다리 위에 있으면(싸우든 걷든) 
   const ai5 = run(fighter(-14, 0.5), fighter(14, 2), []);
   assert.equal(ai5.fieldLane, 1, '동료가 없으면 가까운 다리');
 });
+
+test('벽을 벽으로 (12/13 사장님 \'시야를 가로막는 장애물을 ai들이 실제 벽으로 인식 못 하는 듯\'): 성벽 안뜰 2:2 — 벽 너머 상대를 두고는 갈 길(문) 쪽을 봄 · 벽 너머로 공격을 시작하지 않음', (t) => {
+  seedRand(t, 1);
+  const G = newMatch({ count: 4, ai: 'all', seed: 1, walls: true, map: 'court', weapons: ['longsword', 'rapier', 'zweihander', 'uchigatana'] });
+  const F = fieldOfMap('court');
+  const ang = (f, x, z) => { const p = f.bodies.pelvis.translation(), a = Math.atan2(-(z - p.z), x - p.x) - f.heading; return Math.abs(Math.atan2(Math.sin(a), Math.cos(a))); };
+  let hid = 0, toWay = 0, toFoe = 0, hidSwing = 0;
+  const prev = new Map();
+  for (let i = 0; i < 14 / DT; i++) {
+    G.step();
+    for (const f of G.fighters) {
+      const g = f.foe;
+      if (!f.alive || !g?.alive) continue;
+      const hidden = F.sightBlocked(f.bodies.chest.translation(), g.bodies.chest.translation());
+      const m = f.aiCtl?.mode;
+      if (hidden && m === 'attack' && prev.get(f) !== 'attack') hidSwing++;
+      prev.set(f, m);
+      if (!hidden || G.t < 3) continue; // 판 시작 몸 돌림이 끝난 뒤
+      hid += DT;
+      const q = g.bodies.pelvis.translation();
+      if (ang(f, q.x, q.z) < 0.35) toFoe += DT;
+      if (f.fieldFace && ang(f, f.fieldFace.x, f.fieldFace.z) < 0.35) toWay += DT;
+    }
+  }
+  assert.ok(hid > 10, `벽 너머 시간 ${hid.toFixed(1)}`);
+  assert.ok(toWay / hid > 0.7, `갈 길 쪽을 본 몫 ${(toWay / hid).toFixed(2)} (12/13 전 0.05 — 셋 이상 판 몸 돌림이 길목 점을 버림)`);
+  assert.ok(toFoe / hid < 0.3, `숨은 상대 쪽을 본 몫 ${(toFoe / hid).toFixed(2)} (전 0.99)`);
+  assert.equal(hidSwing, 0, '벽 너머로 시작한 공격');
+});
+
+test('벽 너머 판단 (12/13): foeHidden = 시야 막이 판에서만 · 상자 소품은 점대칭 막이(충돌체 · 띠)이되 길 셈 · 시야에는 없음 · 카메라 → 머리 위 시선 가림', async () => {
+  const { foeHidden } = await import('../../src/field.js');
+  const { fieldOccluded } = await import('../../src/field_camera.js');
+  const V = (x, z) => ({ x, y: 1.4, z });
+  const man = (x, z, field) => ({ field, bodies: { chest: { translation: () => V(x, z) } } });
+  const C = fieldOfMap('court'), B = fieldOfMap('bridges');
+  assert.equal(foeHidden(man(-5, 0, C), man(5, 0, C)), true, '성벽 너머');
+  assert.equal(foeHidden(man(-5, 6, C), man(5, 6, C)), false, '문길로는 보임');
+  assert.equal(foeHidden(man(-5, 0, B), man(5, 0, B)), false, '두 다리 — 시야 막이 없음');
+  assert.equal(foeHidden(man(-5, 0, undefined), man(5, 0, undefined)), false, '원 무대');
+  const G = mapGeo(SAENGSA_MAP_BY_ID.court);
+  assert.equal(G.props.length, 6);
+  for (const p of G.props) assert.ok(G.props.some((o) => Math.abs(o.x0 + p.x1) < 1e-9 && Math.abs(o.z0 + p.z1) < 1e-9 && o.h === p.h), '점대칭 짝');
+  assert.ok(G.props.every((p) => Math.abs(p.z0) === 11 || Math.abs(p.z1) === 11), '바깥 성벽에 붙음');
+  assert.equal(G.colliders.length, mapGeo({ ...SAENGSA_MAP_BY_ID.court, props: [] }).colliders.length + 6, '상자마다 충돌체');
+  const P = G.props[0], cx = (P.x0 + P.x1) / 2, front = Math.sign(P.z0) < 0 ? P.z1 : P.z0, out = Math.sign(P.z0) < 0 ? 1 : -1;
+  assert.ok(Math.abs(C.edgeDist(cx, front + out * 0.3) - 0.3) < 1e-9, '상자 앞 0.3 m = 띠 0.3');
+  assert.equal(C.segBlocked({ x: P.x0 - 1, z: (P.z0 + P.z1) / 2 }, { x: P.x1 + 1, z: (P.z0 + P.z1) / 2 }), false, '길 셈에는 없음(바깥 테두리처럼)');
+  assert.equal(C.sightBlocked({ x: P.x0 - 1, z: (P.z0 + P.z1) / 2 }, { x: P.x1 + 1, z: (P.z0 + P.z1) / 2 }), false, '시야는 안 가림');
+  assert.equal(mapGeo(SAENGSA_MAP_BY_ID.bridges).props.length, 0);
+  // 카메라 → 머리 위: 벽 너머 가림 · 같은 쪽 · 벽보다 높은 카메라는 넘겨 봄
+  assert.equal(fieldOccluded(C, { x: -6, y: 2.3, z: 0 }, { x: 4, y: 1.9, z: 0 }), true);
+  assert.equal(fieldOccluded(C, { x: -6, y: 2.3, z: 0 }, { x: -3, y: 1.9, z: 2 }), false);
+  assert.equal(fieldOccluded(B, { x: -6, y: 2.3, z: 0 }, { x: 4, y: 1.9, z: 0 }), false);
+});

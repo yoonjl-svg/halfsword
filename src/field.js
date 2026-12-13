@@ -79,6 +79,11 @@ export function wallBetween(F, fr, i, j) {
 
 /** 싸움꾼(또는 AI 의 몸)의 지도 꼴 — 달지 않았으면 원 무대 */
 export const fieldOf = (f) => f?.field ?? CIRCLE_FIELD;
+/** f 의 가슴 → g 의 가슴 시선이 시야를 가리는 막이(성벽 안뜰의 벽 · 문루 탑)에 막히나 — 시야 막이가 없는 판(원 무대 · 두 다리 개울)은 늘 거짓 (12/13 사장님 'ai들이 실제 벽으로 인식 못 하는 듯') */
+export function foeHidden(f, g) {
+  const F = f?.field;
+  return !!F?.hasSight && !!g?.bodies && F.sightBlocked(f.bodies.chest.translation(), g.bodies.chest.translation());
+}
 
 /** 점에서 상자(x0..x1, z0..z1)까지 수평 거리 (안이면 0) · 가장 가까운 상자 위 점을 o 에 */
 function boxNear(b, x, z, o) {
@@ -125,6 +130,10 @@ export function rectField(g) {
     if (z + g.half.z < d) { d = z + g.half.z; o.x = x; o.z = -g.half.z; }
     if (g.lanes.some((L) => inBox(L, x, z))) return d;
     for (const b of g.blocks) {
+      const e = boxNear(b, x, z, _n);
+      if (e < d) { d = e; o.x = _n.x; o.z = _n.z; }
+    }
+    for (const b of g.props ?? []) { // 소품 (성벽 안뜰 상자 — 12/13): 바깥 테두리처럼 띠만 · 길 셈(segBlocked)에는 없음
       const e = boxNear(b, x, z, _n);
       if (e < d) { d = e; o.x = _n.x; o.z = _n.z; }
     }

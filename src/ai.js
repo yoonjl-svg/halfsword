@@ -35,7 +35,7 @@ import { beginFlowRecovery } from './nagashi_recovery.js'; // 칼끝 돌려 빼�
 import { aiUniqueStages, aiStageOpen, PLAYER_UNIQUE, specialShare, rdReleaseOpt, altibShot, altibAfter, tapArt } from './unique_assist.js'; // 숙련도 거르기 (10/13): 고유 동작·패시브 단계 표 한 곳
 import { installCover } from './frames.js'; // 유파 막기 자리 몸꼴 덧씌우기 (10/11 중국 — schools.js parryCover)
 import { MEASURED } from './weapon_measured.js';
-import { fieldOf } from './field.js'; // 지도 꼴 (11/21 — 원 무대 · 생사전 전용 맵): 울타리 띠 · 디딜 수 없는 곳
+import { fieldOf, foeHidden } from './field.js'; // 지도 꼴 (11/21 — 원 무대 · 생사전 전용 맵): 울타리 띠 · 디딜 수 없는 곳 · 벽 너머 상대 (12/13)
 import { routeThroughField } from './field_route.js'; // 생사전 전용 맵: 상대가 물 · 벽 너머면 길목 머리 점으로 스틱 방향만 (원 무대는 아무 일 없음)
 import { routeAroundStageObstacle, obstacleSegmentBlocked, OBSTACLE_ROUTE } from './arena_obstacle.js'; // 잠든 습지 가운데 석상: 막힌 길이면 스틱 방향만 둘레로 (석상 없는 무대는 아무 일 없음)
 import { avoidEtnaLava } from './terrain_navigation.js'; // 화산섬 용암: 내리막 자발 이동·기술 걸음만 돌리거나 취소 (지형 없는 무대는 아무 일 없음)
@@ -172,6 +172,7 @@ function drawGate(me, why) {
 function atkGate(ai, why, opt = {}) {
   if (bwStiff(ai.me)) return true; // 뒤 박차기 헛침 경직 (11/19): 굳은 동안 어떤 공격도 시작하지 않음 (비기 · 이어 치기 · 패시브 모두)
   if (!ai.me.armed || ai.me.stamina.exhausted || (ai.staminaRest)) return true; // 칼이 없으면 칠 수 없다
+  if (foeHidden(ai.me, ai.foe)) return true; // 성벽 안뜰 (12/13 사장님 'ai들이 실제 벽으로 인식 못 하는 듯'): 벽 · 문루 탑 너머(안 보이는) 상대에게는 어떤 공격도 시작하지 않음 — 시야 막이가 없는 판은 아무 일 없음
   if (ai.planJp && !opt.secret && jpGnsDrawHold(ai)) return true; // 일본 고노센 (11/19): 칼집에 든 준비 — 뽑는 0.6 s 동안 상대가 한 걸음에 닿을 거리면 뽑아 치지 않음 (준비를 지킴 · 비기 셈이 냄 · 조용한 상대 gnsWait 뒤엔 거둠)
   if (drawGate(ai.me, 'attack')) return true; // 11/16 뽑기 (SECRET.gnsDraw): 칼집에 든 채면 먼저 뽑음 · 뽑는 동안 공격 없음 — 끝나면 다시 고름
   if (!opt.chain && !opt.secret && !opt.passive && !opt.drill && !GAP_OPEN.has(why) && arcGapHold(ai)) return void (ai.stats.arcGap = (ai.stats.arcGap ?? 0) + 1), true; // ① 칼끝 틈 건너기 (11/15): 긴 칼 앞 내 칼끝 밖 보통 공격은 띠 기울기만큼 참음

@@ -40,12 +40,14 @@ export function createStaminaHud(root) {
   // 셋째부터의 기본 이름표 (동시 대전은 setTeam 뒤 싸움꾼 이름으로 바뀜): 자리 2 = 동료 · 3 = 상대 2 · 4 = 동료 2 · 5 = 상대 3 … (자리 홀짝 = 편)
   const nameAt = (i) => (i % 2 ? `상대 ${(i + 1) / 2}` : i === 2 ? '동료' : `동료 ${i / 2}`);
   let team = false;
+  let hiddenBy = null; // (f, 머리 위 점) → 벽에 가렸나 (성벽 안뜰 — main.js setHidden · 12/13)
   /** 막대 하나를 자리에 (바뀐 값만 쓴다). 돌려줌: 보일 것 — HP_ON(체력 칸 · 동시 대전 판만) | BAR_ON(기력 막대) · 0 = 둘 다 숨김 */
   function place(b, f, camera, visible, width, height) {
     const { bar, fill, hp } = b;
     if (!visible || !f?.alive || f.revival || f.decapitated) return 0;
     const head = f.bodies.head.translation();
     point.set(head.x, head.y + 0.28, head.z);
+    if (hiddenBy?.(f, point)) return 0; // 성벽 안뜰 (12/13): 벽 · 문루에 가린 몸의 막대는 벽 위에 띄우지 않음
     if (viewPoint.copy(point).applyMatrix4(camera.matrixWorldInverse).z >= 0) return 0;
     point.project(camera);
     if (point.z < -1 || point.z > 1) return 0;
@@ -92,6 +94,10 @@ export function createStaminaHud(root) {
     return (team ? HP_ON : 0) | BAR_ON;
   }
   return {
+    /** 벽에 가렸나 묻는 셈 (f, 머리 위 점 — 월드) → 참이면 그 몸 막대를 숨김 · null 이면 늘 보임 (12/13 — main.js 가 성벽 안뜰에서) */
+    setHidden(fn) {
+      hiddenBy = fn ?? null;
+    },
     /** 동시 대전 판이면 true (이름표 = 싸움꾼 이름 · 체력 칸) · 1:1 판이면 false (이름표 예전 그대로 · 체력 칸 없음) */
     setTeam(on) {
       team = !!on;
