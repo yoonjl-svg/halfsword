@@ -1,0 +1,54 @@
+diff --git a/src/config.js b/src/config.js
+index 07e7e5f0..39ce1646 100644
+--- a/src/config.js
++++ b/src/config.js
+@@ -246,6 +246,8 @@ export const GAIT = {
+   burstT: 0.22, // 그 첫 걸음의 발 뜬 시간(s, 절대값 — 그 걸음 제 시간보다 길게는 안 함)
+   // 옆 박차기는 옆을 누르면 첫 걸음에 늘(이베리아 burstSide) · 뒤 박차기는 무기 유파 독일만 [사장님 10/15 · 10/21 · 가름 자리 확인 전]
+   airFoot: 0.04, // 딛은 발 발바닥이 이만큼(m) 넘게 떠 있으면 그 발부터 다시 딛는다
++  walkGate: 0.2, // [첫걸음 후보 B · 시험] 걷기 시작 문턱(m/s) — 서 있던 몸이 걷기로 바뀌는 걸러진 가려는 빠르기(걸음 장치의 문턱만 — 다른 데서 읽는 walkMin 은 그대로). 본판은 walkMin 과 같은 0.2
++  stepCommit: 0, // [첫걸음 후보 B · 시험] 1 이면 스틱을 줄이기 시작한 그때 떠 있던 걷는 걸음은 디딜 때까지 조종 속도를 줄이지 않는다(새로 떼는 걸음은 안 붙잡음 · 사람 · AI 같은 줄)
+   walkMin: 0.2, // 이 속도(m/s)보다 빨리 가려 하면 걷는다 (아니면 제자리에서 자세만 고친다)
+   walkFilter: 8, // 걷기 판단에 쓰는 속도를 거르는 빠르기(1/s)
+   convertMinT: 0.28, // 자세 고치던 발을 걷는 걸음으로 바꿀 때 남길 최소 시간(초)
+diff --git a/src/fighter.js b/src/fighter.js
+index fbb2230d..4865c864 100644
+--- a/src/fighter.js
++++ b/src/fighter.js
+@@ -2987,7 +2987,14 @@ export class Fighter {
+         const dx = tx - c.x;
+         const dz = tz - c.z;
+         const d = Math.hypot(dx, dz);
+-        const lim = G.kickNow() ? Infinity : (t2 < c2 ? GAIT.stopDecel : GAIT.goAccel) * dt; // 독일 박찬 걸음(파고들기 · 뒤 박차기)이 걸린 동안은 조종 속도가 곧바로 바뀐다 (gait.js kickNow — 천천히 바뀌면 '스틱이 거꾸로면 박차기 끝' 규칙이 박찬 걸음을 지운다)
++        // [첫걸음 후보 B · 시험] 뗀 걸음은 끝까지: 스틱을 줄이기 시작한 그때 떠 있던 걷는 걸음은 디딜 때까지 조종 속도를 줄이지 않는다(디딘 뒤부터 stopDecel) — 새로 떼는 걸음은 안 붙잡는다(붙잡으면 스틱을 놓아도 계속 걷는다)
++        let stepHeld = false;
++        if (GAIT.stepCommit && t2 < c2) {
++          const sw = !G.legs.F.stance && G.legs.F.kind === 'walk' ? G.legs.F : !G.legs.B.stance && G.legs.B.kind === 'walk' ? G.legs.B : null;
++          if (!this.decelOn) { this.decelOn = true; this.heldSwing = sw ? sw.swingId : null; }
++          stepHeld = !!sw && sw.swingId === this.heldSwing;
++        } else this.decelOn = false;
++        const lim = G.kickNow() ? Infinity : (t2 < c2 ? (stepHeld ? 0 : GAIT.stopDecel) : GAIT.goAccel) * dt; // 독일 박찬 걸음(파고들기 · 뒤 박차기)이 걸린 동안은 조종 속도가 곧바로 바뀐다 (gait.js kickNow — 천천히 바뀌면 '스틱이 거꾸로면 박차기 끝' 규칙이 박찬 걸음을 지운다)
+         this.cmdGoalK = c2 > 1e-8 ? Math.sqrt(t2 / c2) : t2 > 1e-8 ? Infinity : 1; // 조종 속도가 가고 있는 값 ÷ 지금 값 (걸음이 디딜 때의 속도를 내다볼 때 읽는다)
+         if (d > lim) {
+           c.x += (dx / d) * lim;
+diff --git a/src/gait.js b/src/gait.js
+index d03d08cd..b5c029e3 100644
+--- a/src/gait.js
++++ b/src/gait.js
+@@ -915,7 +915,7 @@ export class Gait {
+     // 부탁 걸음을 디딘 뒤 조종을 놓고 있으면 곧 '서 있음'으로 본다 — 걸러진 속도(speedF)의 여운으로 걷는 걸음을 하나 더 떼면 그 발은 걷는 박자(0.38 s)로 가서 런지로 실린 몸을 못 받는다
+     //  (잰 값 · 선 채 탭 찌르기: 앞발을 디딘 0.08 s 뒤 뒷발이 걷는 걸음으로 떠 0.6 m 뒤에 닿고 몸은 1.2 m/s 로 넘어감 — 선 몸이면 받아 딛기(0.26 s · 캡처 점)가 그 발을 앞발 곁에 딛는다)
+     const reqHalt = this.lastTDKind === 'req' && !(mv && mv.lengthSq() > 1e-6);
+-    const walkNow = !reqHalt && (this.walking ? this.speedF > GAIT.walkMin * 0.6 : this.speedF > GAIT.walkMin || speed > GAIT.walkMin * 2);
++    const walkNow = !reqHalt && (this.walking ? this.speedF > GAIT.walkGate * 0.6 : this.speedF > GAIT.walkGate || speed > GAIT.walkGate * 2);
+     // 첫 걸음 박차기 (10/15 — docs/strike/step_burst_2026-10-15.md): 서 있던 몸(걷지 않았고 골반이 burstStandV 보다 느림)이 지금 걷기 시작하고
+     //  스틱을 burstStick 넘게 뒤·옆(앞 몫 < burstFwdMax)으로 밀었으면 건다 → 첫 걸음을 뗄 때 fastBegin 이 쓴다. 지금은 플레이어만(AI 가 몰면 aiControlled) ·
+     //  유파 걸음 칸 burst: false(이탈리아 — 박자 걸음 첫 디딤과 겹침)는 받지 않음 · 박찬 몸이 아직 박찬 빠르기를 다 줄이기 전(burstBrake)엔 다시 걸지 않음 ·
+@@ -1961,6 +1961,7 @@ export class Gait {
+   }
+ 
+   begin(l, kind, T) {
++    if (l.stance) l.swingId = this.swingN = (this.swingN ?? 0) + 1; // 뗀 걸음의 번호 (한 번 떼는 데 두 번 불려도 한 번만 — 딛고 있던 발일 때만 · fighter.driveBalance 의 '뗀 걸음은 끝까지'가 읽는다)
+     l.stance = false;
+     l.heel = 0;
+     l.relOk = false;

@@ -139,8 +139,9 @@ if (brokenDir) {
 result.errors = errors;
 console.log(JSON.stringify(result, null, 1));
 await browser.close();
-const ok = result.mainHasNewLegs === false && result.trialHasNewLegs === true && result.trialReadsMainProbe === null && changed.length === 0
-  && result.mainAfterReload.probe === 'main-value-1' && result.mainAfterReload.newLegs === false && result.swAtEnd.regs.length === result.swAfterMain.regs.length
+// (12/10 부터 본판도 새 다리다 — 두 쪽의 다리가 같으므로 '본판은 옛 다리'는 더 묻지 않는다. 값은 위 결과에 그대로 적힌다 · 12/13 고침: 낡은 두 조건이 늘 FAIL 을 냈다)
+const ok = result.trialHasNewLegs === true && result.trialReadsMainProbe === null && changed.length === 0
+  && result.mainAfterReload.probe === 'main-value-1' && result.swAtEnd.regs.length === result.swAfterMain.regs.length
   && result.trialManifest === false && !!result.trialBadge && errors.length === 0
   && result.trialState === 'fight' && result.trialFromServiceWorker === 0 && result.trialResponses > 0
   && result.trialTitleScreen.badgeVisibility === 'visible' && result.trialChannelName === PREFIX + 'probe' && result.trialStorageFlag === 'on'
