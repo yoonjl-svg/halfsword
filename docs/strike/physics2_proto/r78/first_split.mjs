@@ -1,7 +1,8 @@
 // first_split.mjs — 첫걸음의 늦음을 몫으로 가름: 선 자리에서 스틱을 앞으로 밀 때 '조종 속도가 오르는 시간 · 걸음 시작 문턱 · 첫 발을 떼기 앞 무게 옮김'의 몫 (재기만 · 감사 12/13 공짜 실험 (나))
 //  node first_split.mjs <뿌리> <무기> [스틱=1] [이름=값,이름=값 …]   — 뒤의 묶음은 GAIT 값을 이 판에서만 바꿈(임시 · 본판 값은 안 건드림). 한 줄(JSON)
 //  내는 것: 걷기로 바뀐 때 · 첫 발이 뜬 때 · 디딘 때 · 골반이 뒤로 밀린 가장 큰 거리 · 앞 빠르기가 0.1 m/s 를 넘어 0.1 s 이어진 첫 때 · 처음 자리보다 1 cm 앞에 온 때 ·
-//           0.2 · 0.35 · 0.6 s 에 간 거리(계속 밀 때) · 0.2 · 0.35 · 0.6 s 만 밀고 0.65 s 쉬기를 열 번 한 평균 거리 · 넘어짐
+//           0.2 · 0.35 · 0.6 s 에 간 거리(계속 밀 때) · 0.2 · 0.35 · 0.6 s 만 밀고 0.65 s 쉬기를 열 번 한 평균 거리 · 넘어짐 ·
+//           3 s 걷다가 스틱을 놓은 뒤 멈출 때까지 흘러간 거리와 시간
 const root = process.argv[2], w = process.argv[3] ?? 'longsword', stick = +(process.argv[4] ?? 1), ovS = process.argv[5] ?? '';
 const { GAIT } = await import(`${root}/src/config.js`);
 const ov = {}; for (const kv of ovS.split(',').filter(Boolean)) { const [k, v] = kv.split('='); if (!(k in GAIT)) throw new Error(`GAIT.${k} 없음`); ov[k] = +v; GAIT[k] = +v; }
@@ -42,4 +43,15 @@ for (const on of [0.2, 0.35, 0.6]) {
   out.pulse[on] = r3(gains.slice(0, 10).reduce((x, y) => x + y, 0) / Math.max(1, Math.min(10, gains.length)));
   G.world.free();
 }
+// ③ 걷다가 놓기: 스틱 앞으로 3 s 걷다가 놓은 뒤 — 0.5 · 1 · 1.5 · 3 s 뒤까지 흘러간 거리(앞쪽) · 앞 빠르기가 0.1 m/s 밑으로 내려와 0.2 s 이어진 첫 때 · 넘어졌는가
+{ const G = mk(), P = G.player, T0 = 2.5, T1 = T0 + 3; let p1 = null, f1 = null, v1 = null, slow = 0, tStop = null; const cAt = {};
+  G.before = () => { const y = G.t >= T0 && G.t < T1 ? stick : 0; P.move.set(0, y); P.stickX = 0; P.stickY = y; };
+  while (G.t < T1 + 3.05) { G.step(); if (P.state !== 'stand') { out.coastFell = true; break; } if (G.t < T1) continue;
+    const c = P.bodies.pelvis.translation(), v = P.bodies.pelvis.linvel(), t = G.t - T1;
+    if (!p1) { p1 = { x: c.x, z: c.z }; const f = P.forward(); f1 = { x: f.x, z: f.z }; v1 = v.x * f1.x + v.z * f1.z; }
+    const d = (c.x - p1.x) * f1.x + (c.z - p1.z) * f1.z, vf = v.x * f1.x + v.z * f1.z;
+    if (tStop == null) { slow = vf < 0.1 ? slow + 1 / 120 : 0; if (slow >= 0.2) tStop = t - slow; }
+    for (const q of [0.5, 1, 1.5, 3]) if (cAt[q] == null && t >= q) cAt[q] = d; }
+  Object.assign(out, { vAtRelease: r3(v1), coast05: r3(cAt[0.5]), coast10: r3(cAt[1]), coast15: r3(cAt[1.5]), coast30: r3(cAt[3]), coastStopS: r3(tStop), coastFell: !!out.coastFell });
+  G.world.free(); }
 console.log(JSON.stringify(out));

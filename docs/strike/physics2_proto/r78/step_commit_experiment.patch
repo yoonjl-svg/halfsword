@@ -1,0 +1,65 @@
+diff --git a/src/config.js b/src/config.js
+index 07e7e5f0..febd8deb 100644
+--- a/src/config.js
++++ b/src/config.js
+@@ -246,6 +246,7 @@ export const GAIT = {
+   burstT: 0.22, // 그 첫 걸음의 발 뜬 시간(s, 절대값 — 그 걸음 제 시간보다 길게는 안 함)
+   // 옆 박차기는 옆을 누르면 첫 걸음에 늘(이베리아 burstSide) · 뒤 박차기는 무기 유파 독일만 [사장님 10/15 · 10/21 · 가름 자리 확인 전]
+   airFoot: 0.04, // 딛은 발 발바닥이 이만큼(m) 넘게 떠 있으면 그 발부터 다시 딛는다
++  stepCommit: 0, // [실험 · 임시 칸] 뗀 걷는 걸음이 디딜 때까지 조종 속도를 줄이지 않음 — 0 끔 · 1 모든 걷는 걸음 · 2 서 있다가 떼는 첫 걸음만
+   walkMin: 0.2, // 이 속도(m/s)보다 빨리 가려 하면 걷는다 (아니면 제자리에서 자세만 고친다)
+   walkFilter: 8, // 걷기 판단에 쓰는 속도를 거르는 빠르기(1/s)
+   convertMinT: 0.28, // 자세 고치던 발을 걷는 걸음으로 바꿀 때 남길 최소 시간(초)
+diff --git a/src/fighter.js b/src/fighter.js
+index fbb2230d..71384cd8 100644
+--- a/src/fighter.js
++++ b/src/fighter.js
+@@ -2987,7 +2987,15 @@ export class Fighter {
+         const dx = tx - c.x;
+         const dz = tz - c.z;
+         const d = Math.hypot(dx, dz);
+-        const lim = G.kickNow() ? Infinity : (t2 < c2 ? GAIT.stopDecel : GAIT.goAccel) * dt; // 독일 박찬 걸음(파고들기 · 뒤 박차기)이 걸린 동안은 조종 속도가 곧바로 바뀐다 (gait.js kickNow — 천천히 바뀌면 '스틱이 거꾸로면 박차기 끝' 규칙이 박찬 걸음을 지운다)
++        // [실험 · 임시 칸] 뗀 걸음은 끝까지 간다: 걷는 걸음의 발이 떠 있는 동안은 조종 속도를 줄이지 않는다(디딘 뒤부터 stopDecel 로 줄임) — 사람 · AI 같은 줄
++        //  1 = 걷는 걸음이 떠 있으면 늘 · 2 = 서 있다가 떼는 첫 걸음만 · 3 = 스틱을 줄이기 시작한 그때 떠 있던 그 걸음만(새로 떼는 걸음은 안 붙잡음)
++        let commitSw = false;
++        if (GAIT.stepCommit > 0 && t2 < c2) {
++          const sw = ['F', 'B'].map((k) => G.legs?.[k]).find((l) => l && !l.stance && l.kind === 'walk');
++          if (!this.decelOn) { this.decelOn = true; this.commitId = sw ? sw.swingId : null; }
++          commitSw = !!sw && (GAIT.stepCommit === 1 || (GAIT.stepCommit === 2 && sw.fromStand) || (GAIT.stepCommit === 3 && sw.swingId === this.commitId));
++        } else this.decelOn = false;
++        const lim = G.kickNow() ? Infinity : (t2 < c2 ? (commitSw ? 0 : GAIT.stopDecel) : GAIT.goAccel) * dt; // 독일 박찬 걸음(파고들기 · 뒤 박차기)이 걸린 동안은 조종 속도가 곧바로 바뀐다 (gait.js kickNow — 천천히 바뀌면 '스틱이 거꾸로면 박차기 끝' 규칙이 박찬 걸음을 지운다)
+         this.cmdGoalK = c2 > 1e-8 ? Math.sqrt(t2 / c2) : t2 > 1e-8 ? Infinity : 1; // 조종 속도가 가고 있는 값 ÷ 지금 값 (걸음이 디딜 때의 속도를 내다볼 때 읽는다)
+         if (d > lim) {
+           c.x += (dx / d) * lim;
+diff --git a/src/gait.js b/src/gait.js
+index d03d08cd..128d22e8 100644
+--- a/src/gait.js
++++ b/src/gait.js
+@@ -967,6 +967,7 @@ export class Gait {
+     if (walkNow !== this.walking) {
+       this.walking = walkNow;
+       this.walkT = 0;
++      if (walkNow) { this.firstLeg = null; this.firstDone = false; } // [실험] 걷기 시작 — 첫 걸음 표를 지움
+     }
+     this.walkT += dt;
+     this.idleT = walkNow ? 0 : this.idleT + dt;
+@@ -1961,6 +1962,11 @@ export class Gait {
+   }
+ 
+   begin(l, kind, T) {
++    if (l.stance) { // [실험] 서 있다가 떼는 첫 걷는 걸음 · 뗀 걸음의 번호 (begin 은 한 번 떼는 데 두 번 불릴 수 있어 딛고 있던 발일 때만 센다)
++      if (kind === 'walk' && this.firstLeg == null) this.firstLeg = l.k; // 걷기 시작한 뒤 처음 뗀 걷는 발
++      l.fromStand = kind === 'walk' && this.firstLeg === l.k && !this.firstDone;
++      l.swingId = this.swingN = (this.swingN ?? 0) + 1;
++    }
+     l.stance = false;
+     l.heel = 0;
+     l.relOk = false;
+@@ -2267,6 +2273,7 @@ export class Gait {
+     this.sinceTD = 0;
+     this.lastTD = l.k;
+     this.lastTDKind = l.kind; // 옆걸음 가는 쪽 발 먼저(P.sideLead)가 읽는다
++    if (l.kind === 'walk' && this.firstLeg === l.k) this.firstDone = true; // [실험] 첫 걷는 걸음을 디딤
+     if (this.P.pair) {
+       // 짝걸음: 이끄는 발만 딛은 채면 짝이 열려 있다(pairOpen — 멈출 때 따라붙는 발을 곧 딛게), 따라붙는 발을 디디면 닫는다
+       this.pairOpen = l.kind === 'walk' && this.follow && this.pairStep === 'lead' ? l.k : null;
