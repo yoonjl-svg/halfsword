@@ -35,8 +35,12 @@ if (starts.length) {
   const Tb = tally(Rb), Tc = tally(Rc);
   console.log(`\n## (라) 무기끼리 — ${Rb.length} 판 · ${B} → ${C} (죽인 · 죽은 · 넘어짐 · 받은 상처 · 준 상처 수 · 준 세기 합)`);
   for (const w of ws) { const b = Tb[w], c = Tc[w]; const pc = (x, y) => (x ? `${y >= x ? '+' : ''}${((y / x - 1) * 100).toFixed(0)} %` : '–');
-    const wide = (b.kills >= b.deaths ? (c.kills > b.kills * 1.2 || c.deaths < b.deaths * 0.8) : (c.kills < b.kills * 0.8 || c.deaths > b.deaths * 1.2));
-    console.log(`- ${w}: 죽인 ${b.kills} → ${c.kills} (${pc(b.kills, c.kills)}) · 죽은 ${b.deaths} → ${c.deaths} (${pc(b.deaths, c.deaths)})${wide ? ' **벌어지는 쪽 20 % 넘음**' : ''} · 넘어짐 ${b.downs} → ${c.downs} · 받은 상처 ${b.took} → ${c.took} (${(c.took / (b.took || 1)).toFixed(2)} 배${c.took > b.took * 1.5 ? ' **밖**' : ''}) · 준 상처 ${b.gave} → ${c.gave} (${pc(b.gave, c.gave)}${c.gave < b.gave * 0.9 ? ' **밖**' : ''}) · 준 세기 ${b.gaveSev.toFixed(0)} → ${c.gaveSev.toFixed(0)} (${pc(b.gaveSev, c.gaveSev)}${c.gaveSev < b.gaveSev * 0.9 ? ' **밖**' : ''})`); }
+    //  (감사 12/13 답: 선 밖 = 벌어지는 쪽으로 20 % 넘게 바뀌고, 또한 같은 씨앗 짝에서 본판에서만 난 판 수 n1 · 후보에서만 난 판 수 n2 가 |n1 − n2| > 2 √(n1 + n2))
+    const pair = (q) => { let n1 = 0, n2 = 0; Rb.forEach((r, i) => { const s = Rc[i]; if (!s || s.seed !== r.seed || (r.wP !== w && r.wE !== w)) return; const me = r.wP === w; const x = q === 'deaths' ? (me ? r.deadP : r.deadE) : (me ? r.deadE : r.deadP), y = q === 'deaths' ? (me ? s.deadP : s.deadE) : (me ? s.deadE : s.deadP); if (x && !y) n1++; if (!x && y) n2++; }); return { n1, n2, big: Math.abs(n1 - n2) > 2 * Math.sqrt(n1 + n2) }; };
+    const strong = b.kills >= b.deaths; const wk = strong ? c.kills > b.kills * 1.2 : c.kills < b.kills * 0.8, wd = strong ? c.deaths < b.deaths * 0.8 : c.deaths > b.deaths * 1.2;
+    const pk = pair('kills'), pd = pair('deaths'); const out = (wk && pk.big) || (wd && pd.big); const wide = wk || wd;
+    const note = wide ? (out ? ' **벌어지는 쪽 20 % 넘고 흔들림보다 큼 — 선 밖**' : ` (벌어지는 쪽 20 % 넘음 · 흔들림 안: ${wk ? `죽인 n1 ${pk.n1} · n2 ${pk.n2}` : ''}${wk && wd ? ' / ' : ''}${wd ? `죽은 n1 ${pd.n1} · n2 ${pd.n2}` : ''})`) : '';
+    console.log(`- ${w}: 죽인 ${b.kills} → ${c.kills} (${pc(b.kills, c.kills)}) · 죽은 ${b.deaths} → ${c.deaths} (${pc(b.deaths, c.deaths)})${note} · 넘어짐 ${b.downs} → ${c.downs} · 받은 상처 ${b.took} → ${c.took} (${(c.took / (b.took || 1)).toFixed(2)} 배${c.took > b.took * 1.5 ? ' **밖**' : ''}) · 준 상처 ${b.gave} → ${c.gave} (${pc(b.gave, c.gave)}${c.gave < b.gave * 0.9 ? ' **밖**' : ''}) · 준 세기 ${b.gaveSev.toFixed(0)} → ${c.gaveSev.toFixed(0)} (${pc(b.gaveSev, c.gaveSev)}${c.gaveSev < b.gaveSev * 0.9 ? ' **밖**' : ''})`); }
   const all = (T, q) => ws.reduce((p, w) => p + T[w][q], 0) / 2;
   console.log(`- 모두: 상처 수 ${all(Tb, 'took') * 2 / 2 | 0} → ${all(Tc, 'took') * 2 / 2 | 0} · 세기 합 ${(all(Tb, 'tookSev')).toFixed(0)} → ${(all(Tc, 'tookSev')).toFixed(0)} · 같은 줄(글자까지) ${Rb.filter((r, i) => JSON.stringify(r) === JSON.stringify(Rc[i])).length} / ${Rb.length}`);
 }
