@@ -1,0 +1,48 @@
+{"root":"본판 bb473c5d","weapon":"kusanagi","stick":0.3,"n":64,"in":30,"fell":23,"late":11,"stalled":35,"closeMps":0.33,"fellAtS":[10.2,10.6,10.2,12.3,14.3,11,15.4,12.3,14.8,14,15.7,12.9,19.4,13.1,19.2,14.3,13.3,13.5,13.7,16.5,14,15.6,16.6],"fellAtM":[2.55,3.22,3.46,2.42,2.38,3.32,3.5,2.9,3.92,2,3.12,3.67,3.29,3.02,3.12,3.78,3.3,3.34,3.57,2.79,3.39,2.96,3.93],"fellGaps":[4.56,4.62,4.65,4.71,4.8,4.83,5.16,5.19,5.28,5.31,5.37,5.46,5.49,5.52,5.7,5.79,5.82,5.85,5.88,5.91,6.09,6.12,6.21]}
+{"root":"본판 bb473c5d","weapon":"kusanagi","stick":0.45,"n":64,"in":57,"fell":7,"late":0,"stalled":10,"closeMps":0.45,"fellAtS":[12.9,13.2,13.6,12.8,9.7,13.5,16],"fellAtM":[2.14,2.51,2.99,3.04,4,2.71,3.67],"fellGaps":[5.22,5.46,5.55,5.73,5.79,6.24,6.27]}
+{"root":"본판 bb473c5d","weapon":"kusanagi","stick":0.6,"n":64,"in":62,"fell":0,"late":2,"stalled":2,"closeMps":0.6,"fellAtS":[],"fellAtM":[],"fellGaps":[]}
+{"root":"본판 bb473c5d","weapon":"longsword","stick":0.3,"n":64,"in":32,"fell":0,"late":32,"stalled":47,"closeMps":0.4,"fellAtS":[],"fellAtM":[],"fellGaps":[]}
+{"root":"본판 bb473c5d","weapon":"longsword","stick":0.45,"n":64,"in":5,"fell":0,"late":59,"stalled":59,"closeMps":0.6,"fellAtS":[],"fellAtM":[],"fellGaps":[]}
+{"root":"본판 bb473c5d","weapon":"longsword","stick":0.6,"n":64,"in":0,"fell":0,"late":64,"stalled":64,"closeMps":0,"fellAtS":[],"fellAtM":[],"fellGaps":[]}
+{"root":"본판 bb473c5d","weapon":"monohoshizao","stick":0.3,"n":64,"in":64,"fell":0,"late":0,"stalled":0,"closeMps":0.35,"fellAtS":[],"fellAtM":[],"fellGaps":[]}
+{"root":"본판 bb473c5d","weapon":"monohoshizao","stick":0.45,"n":64,"in":64,"fell":0,"late":0,"stalled":0,"closeMps":0.52,"fellAtS":[],"fellAtM":[],"fellGaps":[]}
+{"root":"본판 bb473c5d","weapon":"monohoshizao","stick":0.6,"n":64,"in":64,"fell":0,"late":0,"stalled":0,"closeMps":0.68,"fellAtS":[],"fellAtM":[],"fellGaps":[]}
+{"root":"본판 bb473c5d","weapon":"muramasa","stick":0.3,"n":64,"in":22,"fell":26,"late":16,"stalled":48,"closeMps":0.27,"fellAtS":[9.6,10,12.5,13.9,10.4,14.4,16.8,10.6,11.3,16.6,15.6,15,15.4,14.4,12.4,13.3,12.9,13.4,20.1,14,14.2,20.6,13.7,13.3,16.8,14.1],"fellAtM":[3.11,4.28,2.19,2.01,3.7,4.66,1.97,3.36,3.62,2.89,3.01,1.78,3.46,1.72,3.64,2.96,3.88,3.34,2.85,2.94,2.64,3.05,4,3.64,3.53,3.27],"fellGaps":[4.53,4.56,4.59,4.62,4.65,4.8,4.86,4.95,5.22,5.25,5.28,5.31,5.4,5.43,5.46,5.49,5.52,5.55,5.64,5.7,5.73,5.76,5.82,5.91,6,6.09]}
+{"root":"본판 bb473c5d","weapon":"muramasa","stick":0.45,"n":64,"in":50,"fell":9,"late":5,"stalled":11,"closeMps":0.44,"fellAtS":[11.1,12.2,12.9,10.9,13.1,13.5,12.9,13.5,14.2],"fellAtM":[3.02,2.23,2.85,1.97,2.13,3.08,2.2,3.04,2.64],"fellGaps":[4.68,5.04,5.28,5.43,5.64,5.73,5.94,6.18,6.39]}
+{"root":"본판 bb473c5d","weapon":"muramasa","stick":0.6,"n":64,"in":64,"fell":0,"late":0,"stalled":0,"closeMps":0.59,"fellAtS":[],"fellAtM":[],"fellGaps":[]}
+{"root":"본판 bb473c5d","weapon":"qinggang","stick":0.3,"n":64,"in":64,"fell":0,"late":0,"stalled":5,"closeMps":0.42,"fellAtS":[],"fellAtM":[],"fellGaps":[]}
+{"root":"본판 bb473c5d","weapon":"qinggang","stick":0.45,"n":64,"in":64,"fell":0,"late":0,"stalled":0,"closeMps":0.71,"fellAtS":[],"fellAtM":[],"fellGaps":[]}
+{"root":"본판 bb473c5d","weapon":"qinggang","stick":0.6,"n":64,"in":64,"fell":0,"late":0,"stalled":0,"closeMps":0.91,"fellAtS":[],"fellAtM":[],"fellGaps":[]}
+{"root":"본판 bb473c5d","weapon":"rapier","stick":0.3,"n":64,"in":62,"fell":0,"late":2,"stalled":41,"closeMps":0.4,"fellAtS":[],"fellAtM":[],"fellGaps":[]}
+{"root":"본판 bb473c5d","weapon":"rapier","stick":0.45,"n":64,"in":14,"fell":0,"late":50,"stalled":52,"closeMps":0.76,"fellAtS":[],"fellAtM":[],"fellGaps":[]}
+{"root":"본판 bb473c5d","weapon":"rapier","stick":0.6,"n":64,"in":10,"fell":0,"late":54,"stalled":55,"closeMps":0.84,"fellAtS":[],"fellAtM":[],"fellGaps":[]}
+{"root":"본판 bb473c5d","weapon":"uchigatana","stick":0.3,"n":64,"in":25,"fell":21,"late":18,"stalled":45,"closeMps":0.28,"fellAtS":[10,14.5,9.9,11.3,12.9,12.3,11.2,16.4,11.9,12.1,11.3,14.3,13.9,17.6,12.6,14.3,18.6,13.8,14.4,16.3,20.8],"fellAtM":[3.26,2.97,3.4,4.16,2.68,2.73,3.31,2.7,3.58,3.4,2.94,2.58,3.24,2.97,2.79,2.74,3.36,3.45,3.55,4.28,3.09],"fellGaps":[4.53,4.56,4.62,4.65,4.74,4.83,4.92,5.01,5.16,5.19,5.22,5.28,5.46,5.55,5.82,5.85,5.91,6.12,6.18,6.21,6.39]}
+{"root":"본판 bb473c5d","weapon":"uchigatana","stick":0.45,"n":64,"in":53,"fell":7,"late":4,"stalled":12,"closeMps":0.45,"fellAtS":[11.4,7.5,13,12,14.2,13.6,13.4],"fellAtM":[2.95,3.53,2.77,2.27,2.64,2.84,2.33],"fellGaps":[4.77,4.86,5.34,5.4,5.58,5.64,5.67]}
+{"root":"본판 bb473c5d","weapon":"uchigatana","stick":0.6,"n":64,"in":63,"fell":0,"late":1,"stalled":2,"closeMps":0.6,"fellAtS":[],"fellAtM":[],"fellGaps":[]}
+{"root":"본판 bb473c5d","weapon":"zweihander","stick":0.3,"n":64,"in":64,"fell":0,"late":0,"stalled":0,"closeMps":0.51,"fellAtS":[],"fellAtM":[],"fellGaps":[]}
+{"root":"본판 bb473c5d","weapon":"zweihander","stick":0.45,"n":64,"in":64,"fell":0,"late":0,"stalled":0,"closeMps":0.72,"fellAtS":[],"fellAtM":[],"fellGaps":[]}
+{"root":"본판 bb473c5d","weapon":"zweihander","stick":0.6,"n":64,"in":64,"fell":0,"late":0,"stalled":0,"closeMps":0.91,"fellAtS":[],"fellAtM":[],"fellGaps":[]}
+{"root":"옛 몸 daffd672","weapon":"kusanagi","stick":0.3,"n":64,"in":64,"fell":0,"late":0,"stalled":0,"closeMps":0.39,"fellAtS":[],"fellAtM":[],"fellGaps":[]}
+{"root":"옛 몸 daffd672","weapon":"kusanagi","stick":0.45,"n":64,"in":64,"fell":0,"late":0,"stalled":0,"closeMps":0.59,"fellAtS":[],"fellAtM":[],"fellGaps":[]}
+{"root":"옛 몸 daffd672","weapon":"kusanagi","stick":0.6,"n":64,"in":64,"fell":0,"late":0,"stalled":0,"closeMps":0.76,"fellAtS":[],"fellAtM":[],"fellGaps":[]}
+{"root":"옛 몸 daffd672","weapon":"longsword","stick":0.3,"n":64,"in":64,"fell":0,"late":0,"stalled":0,"closeMps":0.5,"fellAtS":[],"fellAtM":[],"fellGaps":[]}
+{"root":"옛 몸 daffd672","weapon":"longsword","stick":0.45,"n":64,"in":64,"fell":0,"late":0,"stalled":0,"closeMps":0.7,"fellAtS":[],"fellAtM":[],"fellGaps":[]}
+{"root":"옛 몸 daffd672","weapon":"longsword","stick":0.6,"n":64,"in":64,"fell":0,"late":0,"stalled":0,"closeMps":0.9,"fellAtS":[],"fellAtM":[],"fellGaps":[]}
+{"root":"옛 몸 daffd672","weapon":"monohoshizao","stick":0.3,"n":64,"in":64,"fell":0,"late":0,"stalled":0,"closeMps":0.42,"fellAtS":[],"fellAtM":[],"fellGaps":[]}
+{"root":"옛 몸 daffd672","weapon":"monohoshizao","stick":0.45,"n":64,"in":64,"fell":0,"late":0,"stalled":0,"closeMps":0.62,"fellAtS":[],"fellAtM":[],"fellGaps":[]}
+{"root":"옛 몸 daffd672","weapon":"monohoshizao","stick":0.6,"n":64,"in":64,"fell":0,"late":0,"stalled":0,"closeMps":0.8,"fellAtS":[],"fellAtM":[],"fellGaps":[]}
+{"root":"옛 몸 daffd672","weapon":"muramasa","stick":0.3,"n":64,"in":64,"fell":0,"late":0,"stalled":0,"closeMps":0.38,"fellAtS":[],"fellAtM":[],"fellGaps":[]}
+{"root":"옛 몸 daffd672","weapon":"muramasa","stick":0.45,"n":64,"in":64,"fell":0,"late":0,"stalled":0,"closeMps":0.58,"fellAtS":[],"fellAtM":[],"fellGaps":[]}
+{"root":"옛 몸 daffd672","weapon":"muramasa","stick":0.6,"n":64,"in":64,"fell":0,"late":0,"stalled":0,"closeMps":0.75,"fellAtS":[],"fellAtM":[],"fellGaps":[]}
+{"root":"옛 몸 daffd672","weapon":"qinggang","stick":0.3,"n":64,"in":64,"fell":0,"late":0,"stalled":0,"closeMps":0.55,"fellAtS":[],"fellAtM":[],"fellGaps":[]}
+{"root":"옛 몸 daffd672","weapon":"qinggang","stick":0.45,"n":64,"in":64,"fell":0,"late":0,"stalled":0,"closeMps":0.8,"fellAtS":[],"fellAtM":[],"fellGaps":[]}
+{"root":"옛 몸 daffd672","weapon":"qinggang","stick":0.6,"n":64,"in":64,"fell":0,"late":0,"stalled":0,"closeMps":1.05,"fellAtS":[],"fellAtM":[],"fellGaps":[]}
+{"root":"옛 몸 daffd672","weapon":"rapier","stick":0.3,"n":64,"in":64,"fell":0,"late":0,"stalled":0,"closeMps":0.55,"fellAtS":[],"fellAtM":[],"fellGaps":[]}
+{"root":"옛 몸 daffd672","weapon":"rapier","stick":0.45,"n":64,"in":64,"fell":0,"late":0,"stalled":0,"closeMps":0.81,"fellAtS":[],"fellAtM":[],"fellGaps":[]}
+{"root":"옛 몸 daffd672","weapon":"rapier","stick":0.6,"n":64,"in":64,"fell":0,"late":0,"stalled":0,"closeMps":1.09,"fellAtS":[],"fellAtM":[],"fellGaps":[]}
+{"root":"옛 몸 daffd672","weapon":"uchigatana","stick":0.3,"n":64,"in":64,"fell":0,"late":0,"stalled":0,"closeMps":0.38,"fellAtS":[],"fellAtM":[],"fellGaps":[]}
+{"root":"옛 몸 daffd672","weapon":"uchigatana","stick":0.45,"n":64,"in":64,"fell":0,"late":0,"stalled":0,"closeMps":0.58,"fellAtS":[],"fellAtM":[],"fellGaps":[]}
+{"root":"옛 몸 daffd672","weapon":"uchigatana","stick":0.6,"n":64,"in":64,"fell":0,"late":0,"stalled":0,"closeMps":0.76,"fellAtS":[],"fellAtM":[],"fellGaps":[]}
+{"root":"옛 몸 daffd672","weapon":"zweihander","stick":0.3,"n":64,"in":64,"fell":0,"late":0,"stalled":0,"closeMps":0.52,"fellAtS":[],"fellAtM":[],"fellGaps":[]}
+{"root":"옛 몸 daffd672","weapon":"zweihander","stick":0.45,"n":64,"in":64,"fell":0,"late":0,"stalled":0,"closeMps":0.74,"fellAtS":[],"fellAtM":[],"fellGaps":[]}
+{"root":"옛 몸 daffd672","weapon":"zweihander","stick":0.6,"n":64,"in":64,"fell":0,"late":0,"stalled":0,"closeMps":1,"fellAtS":[],"fellAtM":[],"fellGaps":[]}
