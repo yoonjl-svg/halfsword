@@ -95,7 +95,7 @@ function planP50(H) {
 /** 맞는 순간 길 덧칸 [칼끝 들기 °, 손 뻗기 m, 손 돌리기 °] (없으면 null) */
 const planOf = (f) => (f.techPlan ? [+((f.techPlan.tilt * 180) / Math.PI).toFixed(1), +f.techPlan.reach.toFixed(3), +((f.techPlan.turn * 180) / Math.PI).toFixed(1)] : null);
 
-function holdLow(f, xy) {
+export function holdLow(f, xy = LOW) {
   f.handOffset.set(xy[0], xy[1]);
   const sk = f.skill;
   sk.prev?.set(xy[0], xy[1]);
@@ -137,7 +137,7 @@ class LowFoe extends AI {
     this.me.handOffset.set(LOW[0], LOW[1]);
   }
 }
-const LOW = [0, -0.5];
+export const LOW = [0, -0.5];
 
 /** duel 한 판: 공격마다 첫 몸 맞음. 친 쪽 = 0 번 자리(AI2) · 맞는 쪽 = 1 번 자리(투구 없는 겉모습 — 머리 맞음도 칼날로 셈).
  *  foe 'ai' = 칼을 아래에 둔 채 걷는 AI (LowFoe) · 'still' = 서 있는 몸(AI 없음 · 칼 아래로 붙잡음) */
@@ -315,8 +315,9 @@ const COMBO = (() => {
 /**
  * 사람 제비 베기 한 판 (playerRun 과 같은 꼴 — 공격 = 한 벌): 아래 칼(내려베기 — 제비 베기가 아직 아님) 첫 몸 맞음 · 위 칼(제비 베기로 강화된 긋기) 첫 몸 맞음 · 두 칼 상처 합.
  *  rows[].hit = 위 칼 첫 맞음(duelSummary 의 공격당 · 맞음 · 빠르기 · 에너지) · down = 아래 칼 첫 맞음 · sevDown · sevUp · sevAll(= 둘 합) · fired = 위 칼이 제비 베기로 강화됨
+ *  approach = 닿는 거리 밖에서 다가가는 스틱(기본 0.45 — 12/13: 새 몸의 일본 걸음은 0.45 로 걸어 들어가다 넘어지는 판이 있어 칸으로 둠 · docs/strike/physics2_notes/r55_goals.md §15-54)
  */
-export function tsubameRun(seed, { dur = 40, foe = 'still', spd = [3, 5.5], jit = 0.04, foeW = 'longsword', low = LOW, immortal = false, weapon = 'uchigatana', trad = null, ghostDown = false, onStep = null } = {}) {
+export function tsubameRun(seed, { dur = 40, foe = 'still', spd = [3, 5.5], jit = 0.04, foeW = 'longsword', low = LOW, immortal = false, weapon = 'uchigatana', trad = null, ghostDown = false, onStep = null, approach = 0.45 } = {}) {
   const G = newRound({ walls: true, seed, weapon, weapon2: foeW, AIClass: foe === 'ai' ? LowFoe : AI, persona: { proficiency: 4 } });
   const P = G.player;
   const D = G.enemy;
@@ -392,7 +393,7 @@ export function tsubameRun(seed, { dur = 40, foe = 'still', spd = [3, 5.5], jit 
         fy = P.handOffset.y;
       }
     }
-    const fwd = P.stamina.exhausted || !P.alive ? 0 : queue.length && dist > CONTACT ? 0.6 : dist < CONTACT + 0.1 ? -0.55 : dist > REACH + 0.25 ? 0.45 : 0;
+    const fwd = P.stamina.exhausted || !P.alive ? 0 : queue.length && dist > CONTACT ? 0.6 : dist < CONTACT + 0.1 ? -0.55 : dist > REACH + 0.25 ? approach : 0;
     P.move.set(0, fwd);
     P.stickX = 0;
     P.stickY = fwd;

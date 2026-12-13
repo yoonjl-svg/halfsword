@@ -152,8 +152,8 @@ test('공격하는 쪽 (실제 고르기): 손을 자세에 둔 AI 의 pickTech 
 });
 
 /** 사람(하네스 플레이어 — AI 없음)이 자세 pad 를 잡고 걸어 들어옴 → 상대 AI 가 읽어 덮은 줄 (read 1 로 굴림을 늘 나오게) */
-function humanWalkIn(weapon, pad) {
-  const G0 = newRound({ seed: 2, walls: true, weapon, weapon2: 'longsword', persona: { proficiency: 6 } });
+function humanWalkIn(weapon, pad, seed = 2) {
+  const G0 = newRound({ seed, walls: true, weapon, weapon2: 'longsword', persona: { proficiency: 6 } });
   const P = G0.player, ai = G0.ai;
   ai.mind = null; // 유파 마음가짐 (11/18): 독일 거리 1 의 선(상대 칼끝 안 0.2)이면 들어옴이 늘 걸음에 치기 띠(내 칼끝 + 0.3) 안 — 걸음에 치기가 먼저 굴림. 이 읽기 시험은 옛 선(마음가짐 없는 몸)으로
   ai.level = { ...ai.level, read: 1 };
@@ -182,23 +182,32 @@ function humanWalkIn(weapon, pad) {
   }
 }
 
+// 12/13 다시 못박음(새 몸 기준 — 기록 docs/strike/physics2_notes/r55_goals.md §15-53 ③ · §15-54): 읽기는 굴림이라(AI 가 읽기 앞에 치는 쪽을 고르는 씨앗이 있음) 씨앗 하나(2)에 묶지 않는다.
+//  새 몸 씨앗 1 ~ 8: 어깨 지붕 읽기 2 · 3 · 4 · 6 · 쟁기 읽기 1 · 3 · 4 · 7 · 자세 밖은 여덟 모두 안 읽음. 옛 몸은 어깨 지붕이 씨앗 3 · 4 에서 안 읽혔다.
+//  전제를 줄로: 자세마다 씨앗 셋 가운데 적어도 하나에서 읽기가 남. 지키는 것: 읽기가 난 씨앗은 모두 약속한 줄 · 덮는 꼴 · 손 자리 / 자세 밖은 세 씨앗 모두 안 읽음.
+//  고장 내 본 값: AI 읽기를 끔(level.read 0) → '읽기가 난 씨앗 0' 깨짐 · 약속한 줄 표(mainLines)를 다른 줄로 바꿈 → 줄 값이 깨짐.
+const READ_SEEDS = [2, 3, 4];
 test('읽는 쪽 (사람 상대): 걸어 들어오는 사람의 보이는 자세가 약속한 기본 줄을 미리 덮음 · 늦게 본 손으로', () => {
-  // 독일 어깨 지붕 → 실하우(곁눈 베기 — 분노의 베기 자리를 가져감) 기본 → 오른쪽 위에서 옴(내 오른쪽 위 highR)
-  const r = humanWalkIn('longsword', G.tagR);
-  assert.ok(r.human, '사람 자리 (AI 없음)');
-  assert.ok(r.got.length, `읽기 나옴 ${JSON.stringify(r.stats)}`);
-  const g = r.got[0];
-  assert.equal(g.seen?.guard, 'tagR', '늦게 본 손 자세');
-  assert.equal(g.line, 'highR');
-  assert.equal(g.line, mainLines(resolveSwordArt(getWeapon('longsword')).school, 'german').tagR);
-  assert.deepEqual(r.cover, { mode: 'defend', pre: true, glCover: 'highR', defLine: 'highR' }, '미리 줄 닫기 꼴로 그 줄');
-  assert.deepEqual(r.hand, [...r.parry.highR], '손 = 그 줄 막기 자리');
-  // 독일 쟁기 → 찌르기 기본 → 가운데(thrust)
-  const r2 = humanWalkIn('longsword', G.pflugR);
-  assert.equal(r2.got[0]?.line, 'thrust');
+  const lines = mainLines(resolveSwordArt(getWeapon('longsword')).school, 'german');
+  // 독일 어깨 지붕 → 실하우(곁눈 베기 — 분노의 베기 자리를 가져감) 기본 → 오른쪽 위에서 옴(내 오른쪽 위 highR) · 독일 쟁기 → 찌르기 기본 → 가운데(thrust)
+  for (const [guard, pad, line] of [['tagR', G.tagR, 'highR'], ['pflugR', G.pflugR, 'thrust']]) {
+    assert.equal(lines[guard], line, `${guard} 의 약속한 줄`);
+    let read = 0;
+    for (const seed of READ_SEEDS) {
+      const r = humanWalkIn('longsword', pad, seed);
+      assert.ok(r.human, '사람 자리 (AI 없음)');
+      if (!r.got.length) continue; // 이 씨앗은 AI 가 읽기 앞에 다른 쪽을 고름 — 읽기가 난 씨앗만 줄을 봄
+      read++;
+      const g = r.got[0];
+      assert.equal(g.seen?.guard, guard, `${guard} 씨앗 ${seed}: 늦게 본 손 자세`);
+      assert.equal(g.line, line, `${guard} 씨앗 ${seed}: 약속한 줄`);
+      assert.deepEqual(r.cover, { mode: 'defend', pre: true, glCover: line, defLine: line }, `${guard} 씨앗 ${seed}: 미리 줄 닫기 꼴로 그 줄`);
+      assert.deepEqual(r.hand, [...r.parry[line]], `${guard} 씨앗 ${seed}: 손 = 그 줄 막기 자리`);
+    }
+    assert.ok(read >= 1, `전제 — ${guard}: 씨앗 ${READ_SEEDS.join(' · ')} 가운데 읽기가 난 씨앗 ${read}`);
+  }
   // 자세 밖(어느 자세에서도 0.2 넘게)이면 읽지 않음 — 미리 줄 닫기 읽기(낌새)는 그대로 굴림
-  const r3 = humanWalkIn('longsword', [0.32, -0.02]);
-  assert.equal(r3.got.length, 0, '자세 없음 — 읽지 않음');
+  for (const seed of READ_SEEDS) assert.equal(humanWalkIn('longsword', [0.32, -0.02], seed).got.length, 0, `자세 없음 씨앗 ${seed} — 읽지 않음`);
 });
 
 test('읽는 쪽 (AI 상대): 덮은 줄 = 늦게 본 상대 손 자세의 기본 줄 · 휘두름이 보이면 실제 칼로 고쳐 겨눔', () => {
