@@ -8,7 +8,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CONFIG, newRound, DT, AI } from './harness_m.mjs';
-import { duelRun, duelSummary, playerRun, tsubameRun, tsubameSummary } from './schielhau_strike.mjs';
+import { duelRun, duelSummary, playerRun, tsubameRun, tsubameSummary, holdLow } from './schielhau_strike.mjs';
 import { TRADITIONS } from '../../src/schools.js';
 import { PLAYER_UNIQUE, uniqueDef, PlayerUniqueAssist } from '../../src/unique_assist.js';
 
@@ -129,10 +129,63 @@ test('덧칸 셈: 토막에서 손이 간 몫만큼 섞음 · 따라 베기는 �
 
 
 
+// 12/13 다시 못박음(새 몸 기준 — 기록 docs/strike/physics2_notes/r55_goals.md §15-54 ①): 낡은 것은 제비 베기가 아니라 장면의 걸음이다 —
+//  새 몸의 일본 걸음은 스틱 0.45 로 걸어 들어가다 닿는 거리에 들기 앞에 넘어지는 판이 있다(세운 거리 열두 가지 가운데 2 ~ 3 · 옛 몸 0 · 이 장면은 12.4 s 에 넘어져 한 벌 0).
+//  그 흠은 따로 적고(시간을 늘려 덮지 않음) 이 줄은 다가가는 스틱 0.7(열두 판 모두 듦)로 본다. 씨앗은 봇의 주사위(빠르기 · 흔들림)를 바꾼다 — 셋.
+//  전제를 줄로: 첫 한 벌 앞에 넘어지지 않음. 잰 값(씨앗 1 · 2 · 3): 한 벌 5 · 4 · 4 · 제비 베기 2 · 2 · 2 · 아래 칼 닿음 0.
+//  고장 내 본 값: 다가가는 스틱을 0.45 로 되돌림 → '첫 한 벌 앞에 넘어짐' 깨짐 · ghostDown 을 끔 → 아래 칼 닿음 3 ~ 4 로 깨짐.
+const TSU_SEEDS = [1, 2, 3];
+const TSU_APPROACH = 0.7;
 test('제비 베기 견줌 판 (10/25 20:3x — 재기 도구만): 정수리 내려베기 → 곧장 위로 한 벌이 제비 베기로 강화됨 · ghostDown 이면 아래 칼 맞음 없음 · 게임 값 그대로', () => {
-  const r = tsubameRun(1, { immortal: true, dur: 14, ghostDown: true });
-  const d = tsubameSummary([r]);
-  assert.ok(d.combos >= 2, `한 벌 ${d.combos}`);
-  assert.ok(d.firedCombos >= 1, `제비 베기 ${d.firedCombos} / ${d.combos}`);
-  assert.equal(d.downContacts, 0);
+  for (const seed of TSU_SEEDS) {
+    let first = false, fellBefore = false;
+    const r = tsubameRun(seed, { immortal: true, dur: 14, ghostDown: true, approach: TSU_APPROACH, onStep: (G0, P, cur) => { if (cur) first = true; else if (!first && P.state !== 'stand') fellBefore = true; } });
+    const d = tsubameSummary([r]);
+    assert.equal(fellBefore, false, `전제 — 씨앗 ${seed}: 첫 한 벌 앞에 넘어짐`);
+    assert.ok(d.combos >= 2, `씨앗 ${seed}: 한 벌 ${d.combos}`);
+    assert.ok(d.firedCombos >= 1, `씨앗 ${seed}: 제비 베기 ${d.firedCombos} / ${d.combos}`);
+    assert.equal(d.downContacts, 0, `씨앗 ${seed}: 아래 칼 닿음`);
+  }
+});
+
+// 12/13 새 줄 — 되살릴 과녁(총괄 12/13 · 기록 docs/strike/physics2_notes/r55_goals.md §15-54 ①): 위 견줌 판의 장면이 본디 쓰던 걸음.
+//  일본 걸음(우치가타나) 사람 몸이 스틱 0.45 로 가만히 선 상대(위 도구처럼 칼을 낮게 붙잡음 — 몸에 안 닿음)에게 걸어 들어가 가슴 사이 1.6 m 에 들 때까지 넘어지지 않는가.
+//  옛 몸은 세운 거리 열둘 모두 듦. 새 몸(12/13 본판)은 열둘 가운데 셋(5.2 · 5.4 · 5.6 m)이 들기 앞에 넘어짐 — 스틱 0.7 · 1.0 은 열둘 모두 듦. 상대는 가만히 있어 씨앗이 판을 바꾸지 않으므로 세운 거리로 판을 가른다.
+const WALK_GAPS = [5.0, 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7, 5.8, 5.9, 6.0, 6.1]; // 세운 가슴 사이 (m)
+const WALK_STICK = 0.45; // 다가가는 스틱 (위 도구의 기본 approach)
+const WALK_IN = 1.6; // 든 것으로 치는 가슴 사이 (m)
+const WALK_T = 16; // 판 길이 (s — 옛 몸은 가장 먼 6.1 m 도 10 s 안에 듦)
+const WALK_HOLD = 1.5; // 판 시작 정지가 풀린 뒤부터 밂 (s)
+function walkIn(gap) {
+  const G = newRound({ walls: true, seed: 1, weapon: 'uchigatana', weapon2: 'longsword', gap, AIClass: AI, persona: { proficiency: 4 } });
+  const P = G.player;
+  const D = G.enemy;
+  G.ai.update = () => {};
+  D.applyWound = () => {};
+  let tIn = null;
+  let fell = null;
+  G.before = () => {
+    holdLow(D);
+    const y = G.t > WALK_HOLD && tIn == null ? WALK_STICK : 0;
+    P.move.set(0, y);
+    P.stickX = 0;
+    P.stickY = y;
+  };
+  try {
+    while (G.t < WALK_T && tIn == null && fell == null) {
+      G.step();
+      if (P.foeDistance() < WALK_IN) tIn = G.t;
+      else if (P.state !== 'stand') fell = G.t;
+    }
+    return { gap, tIn, fell };
+  } finally {
+    G.world.free();
+  }
+}
+test('스틱 0.45 로 걸어 들어가다 넘어지지 않음 — 일본 걸음(우치가타나) · 가만히 선 상대 · 세운 거리 열둘 12 / 12', () => {
+  const R = WALK_GAPS.map(walkIn);
+  const fell = R.filter((r) => r.fell != null).map((r) => `${r.gap} m (${r.fell.toFixed(1)} s)`);
+  const late = R.filter((r) => r.fell == null && r.tIn == null).map((r) => `${r.gap} m`);
+  assert.deepEqual(fell, [], `들기 앞에 넘어진 판 ${fell.length} / ${R.length}`);
+  assert.deepEqual(late, [], `${WALK_T} s 안에 못 든 판 ${late.length} / ${R.length}`);
 });
