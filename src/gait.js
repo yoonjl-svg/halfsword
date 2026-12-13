@@ -925,9 +925,10 @@ export class Gait {
     //   떨어져 붙잡기 반사로 몸이 거의 선다(그 걸음은 그 유파 보통 첫 걸음). 옆 박차기는 그대로(가는 쪽 발을 짧게 옮겨 늦게 차도 발이 땅에 닿음)
     // 뒤 박찬 걸음이 걸릴 몸인가 — 아래 거는 조건 가운데 '걷기 시작 순간'과 '두 발 땅'을 뺀 나머지(서 있음 · 스틱 곧장 뒤나 비스듬히 뒤 · 독일 보법). 자세 고쳐 딛기(③)가 같이 읽는다:
     //  이런 몸은 걷기가 시작되기 앞의 짧은 사이에 고쳐 딛는 발을 새로 떼지 않는다(떼면 걷기 시작 때 '두 발 땅'이 깨져 박차지 못하고 보통 뒷걸음으로 물러난다)
-    const backBurstDue = !this.walking && pl && this.P.burst !== false && !!mv && !this.burstBrake && !(f.finish?.amt > 0.5) && mv.y < 0 && Math.abs(mv.x) <= Math.abs(mv.y)
+    const burstOk = !this.walking && pl && this.P.burst !== false && !!mv && !this.burstBrake && !(f.finish?.amt > 0.5); // 첫 걸음 박차기를 걸 수 있는 몸 — 아래 뒤 박찬 걸음 몫(backBurstDue)과 거는 줄이 함께 읽는다 (12/13 감사 N-053: 같은 조건을 한 번만)
+    const backBurstDue = burstOk && mv.y < 0 && Math.abs(mv.x) <= Math.abs(mv.y)
       && mv.length() >= GAIT.burstStick && Math.hypot(this.vf.x, this.vf.z) < GAIT.burstStandV && footworkTradition(f) === 'german';
-    if (walkNow && !this.walking && pl && this.P.burst !== false && mv && !this.burstBrake && !(f.finish?.amt > 0.5)) {
+    if (walkNow && burstOk) {
       const m = mv.length();
       const side = Math.abs(mv.x) > Math.abs(mv.y) ? Math.sign(mv.x) : 0;
       if (m >= GAIT.burstStick && mv.y / m < GAIT.burstFwdMax && Math.hypot(this.vf.x, this.vf.z) < GAIT.burstStandV && (side || (this.legs.F.stance && this.legs.B.stance))) {
