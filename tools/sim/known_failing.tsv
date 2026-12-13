@@ -11,7 +11,7 @@ tools/sim/de_dirty.test.mjs	되살릴 과녁	칼 씨름 1] (기본 켬): 묶인 
 tools/sim/de_dirty.test.mjs	되살릴 과녁	파고들기 몸: 서서 앞으로 세게 밀면 박찬 앞 걸음 둘(× digV ÷ 앞 걷는 빠르기 · 파고들기 걸음 표시) · 기력 pushCost 한 번 · 셋째 걸음은 보통 · 넘어지지 않음 · 보통 걸음보다 1 m 에 빨리 닿음
 tools/sim/finger_cut.test.mjs	되살릴 과녁	켬 = 의도대로: 허공 긋기 — arm · gain 은 칼끝 · 손이 빨라짐 (롱소드 · 우치가타나)
 tools/sim/iai_obi.test.mjs	되살릴 과녁	⑩ 누운 몸 — 네 방향 쓰러짐에서 땅 · 몸통 · 다리 안 뚫음 · 칼집 쪽이 위인 몸도 칼집이 허공으로 서지 않음
-tools/sim/iai_obi.test.mjs	다시 못박음	⑭ 칼끝이 칼집 입으로 들어감 — 칼집 몸 옆으로 드는 스텝 없음 (사람 · AI 허리 대기 × 우치가타나 · 무라마사 · 쿠사나기)
+tools/sim/iai_obi.test.mjs	되살릴 과녁	⑭ 쿠사나기 — 칼끝이 칼집 입으로 들어감 · 칼집 몸 옆으로 드는 스텝 없음 (사람 · AI 허리 대기)
 tools/sim/it_back_cap.test.mjs	되살릴 과녁	실제 몸: 이어 물러서면 다섯째 디딤부터 뒷걸음 × 0.7 — 꾸준한 뒷걸음이 한도 없는 판의 0.6 ~ 0.8 배 · 멈추면 셈 0
 tools/sim/motion_regress.test.mjs	되살릴 과녁	맞는 긋기(걸어 들어가 곁눈 베기): C 물리 두 수(걸음 운동량 · 칼날 자리 무게)를 빼면 11/16 값 그대로 — 차이는 C 몫뿐
 tools/sim/motion_regress.test.mjs	되살릴 과녁	허공 kote: 걸린 시간 · 칼끝 길 · 칼끝 최고 = 11/16 ± 5 % · 같은 수가 남
