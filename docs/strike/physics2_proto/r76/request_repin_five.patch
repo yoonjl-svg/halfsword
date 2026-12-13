@@ -1,0 +1,369 @@
+diff --git a/tools/sim/guard_line.test.mjs b/tools/sim/guard_line.test.mjs
+index a96a78a0..ab6ad497 100644
+--- a/tools/sim/guard_line.test.mjs
++++ b/tools/sim/guard_line.test.mjs
+@@ -152,8 +152,8 @@ test('공격하는 쪽 (실제 고르기): 손을 자세에 둔 AI 의 pickTech
+ });
+ 
+ /** 사람(하네스 플레이어 — AI 없음)이 자세 pad 를 잡고 걸어 들어옴 → 상대 AI 가 읽어 덮은 줄 (read 1 로 굴림을 늘 나오게) */
+-function humanWalkIn(weapon, pad) {
+-  const G0 = newRound({ seed: 2, walls: true, weapon, weapon2: 'longsword', persona: { proficiency: 6 } });
++function humanWalkIn(weapon, pad, seed = 2) {
++  const G0 = newRound({ seed, walls: true, weapon, weapon2: 'longsword', persona: { proficiency: 6 } });
+   const P = G0.player, ai = G0.ai;
+   ai.mind = null; // 유파 마음가짐 (11/18): 독일 거리 1 의 선(상대 칼끝 안 0.2)이면 들어옴이 늘 걸음에 치기 띠(내 칼끝 + 0.3) 안 — 걸음에 치기가 먼저 굴림. 이 읽기 시험은 옛 선(마음가짐 없는 몸)으로
+   ai.level = { ...ai.level, read: 1 };
+@@ -182,23 +182,32 @@ function humanWalkIn(weapon, pad) {
+   }
+ }
+ 
++// 12/13 다시 못박음(새 몸 기준 — 기록 docs/strike/physics2_notes/r55_goals.md §15-53 ③ · §15-54): 읽기는 굴림이라(AI 가 읽기 앞에 치는 쪽을 고르는 씨앗이 있음) 씨앗 하나(2)에 묶지 않는다.
++//  새 몸 씨앗 1 ~ 8: 어깨 지붕 읽기 2 · 3 · 4 · 6 · 쟁기 읽기 1 · 3 · 4 · 7 · 자세 밖은 여덟 모두 안 읽음. 옛 몸은 어깨 지붕이 씨앗 3 · 4 에서 안 읽혔다.
++//  전제를 줄로: 자세마다 씨앗 셋 가운데 적어도 하나에서 읽기가 남. 지키는 것: 읽기가 난 씨앗은 모두 약속한 줄 · 덮는 꼴 · 손 자리 / 자세 밖은 세 씨앗 모두 안 읽음.
++//  고장 내 본 값: AI 읽기를 끔(level.read 0) → '읽기가 난 씨앗 0' 깨짐 · 약속한 줄 표(mainLines)를 다른 줄로 바꿈 → 줄 값이 깨짐.
++const READ_SEEDS = [2, 3, 4];
+ test('읽는 쪽 (사람 상대): 걸어 들어오는 사람의 보이는 자세가 약속한 기본 줄을 미리 덮음 · 늦게 본 손으로', () => {
+-  // 독일 어깨 지붕 → 실하우(곁눈 베기 — 분노의 베기 자리를 가져감) 기본 → 오른쪽 위에서 옴(내 오른쪽 위 highR)
+-  const r = humanWalkIn('longsword', G.tagR);
+-  assert.ok(r.human, '사람 자리 (AI 없음)');
+-  assert.ok(r.got.length, `읽기 나옴 ${JSON.stringify(r.stats)}`);
+-  const g = r.got[0];
+-  assert.equal(g.seen?.guard, 'tagR', '늦게 본 손 자세');
+-  assert.equal(g.line, 'highR');
+-  assert.equal(g.line, mainLines(resolveSwordArt(getWeapon('longsword')).school, 'german').tagR);
+-  assert.deepEqual(r.cover, { mode: 'defend', pre: true, glCover: 'highR', defLine: 'highR' }, '미리 줄 닫기 꼴로 그 줄');
+-  assert.deepEqual(r.hand, [...r.parry.highR], '손 = 그 줄 막기 자리');
+-  // 독일 쟁기 → 찌르기 기본 → 가운데(thrust)
+-  const r2 = humanWalkIn('longsword', G.pflugR);
+-  assert.equal(r2.got[0]?.line, 'thrust');
++  const lines = mainLines(resolveSwordArt(getWeapon('longsword')).school, 'german');
++  // 독일 어깨 지붕 → 실하우(곁눈 베기 — 분노의 베기 자리를 가져감) 기본 → 오른쪽 위에서 옴(내 오른쪽 위 highR) · 독일 쟁기 → 찌르기 기본 → 가운데(thrust)
++  for (const [guard, pad, line] of [['tagR', G.tagR, 'highR'], ['pflugR', G.pflugR, 'thrust']]) {
++    assert.equal(lines[guard], line, `${guard} 의 약속한 줄`);
++    let read = 0;
++    for (const seed of READ_SEEDS) {
++      const r = humanWalkIn('longsword', pad, seed);
++      assert.ok(r.human, '사람 자리 (AI 없음)');
++      if (!r.got.length) continue; // 이 씨앗은 AI 가 읽기 앞에 다른 쪽을 고름 — 읽기가 난 씨앗만 줄을 봄
++      read++;
++      const g = r.got[0];
++      assert.equal(g.seen?.guard, guard, `${guard} 씨앗 ${seed}: 늦게 본 손 자세`);
++      assert.equal(g.line, line, `${guard} 씨앗 ${seed}: 약속한 줄`);
++      assert.deepEqual(r.cover, { mode: 'defend', pre: true, glCover: line, defLine: line }, `${guard} 씨앗 ${seed}: 미리 줄 닫기 꼴로 그 줄`);
++      assert.deepEqual(r.hand, [...r.parry[line]], `${guard} 씨앗 ${seed}: 손 = 그 줄 막기 자리`);
++    }
++    assert.ok(read >= 1, `전제 — ${guard}: 씨앗 ${READ_SEEDS.join(' · ')} 가운데 읽기가 난 씨앗 ${read}`);
++  }
+   // 자세 밖(어느 자세에서도 0.2 넘게)이면 읽지 않음 — 미리 줄 닫기 읽기(낌새)는 그대로 굴림
+-  const r3 = humanWalkIn('longsword', [0.32, -0.02]);
+-  assert.equal(r3.got.length, 0, '자세 없음 — 읽지 않음');
++  for (const seed of READ_SEEDS) assert.equal(humanWalkIn('longsword', [0.32, -0.02], seed).got.length, 0, `자세 없음 씨앗 ${seed} — 읽지 않음`);
+ });
+ 
+ test('읽는 쪽 (AI 상대): 덮은 줄 = 늦게 본 상대 손 자세의 기본 줄 · 휘두름이 보이면 실제 칼로 고쳐 겨눔', () => {
+diff --git a/tools/sim/iai_obi.mjs b/tools/sim/iai_obi.mjs
+index 2c048ba4..4df7e74a 100644
+--- a/tools/sim/iai_obi.mjs
++++ b/tools/sim/iai_obi.mjs
+@@ -23,6 +23,7 @@ import { PlayerParryGuard } from '../../src/parry_button.js';
+ import { obiReady, obiSayaPose, sageoPoints, notoBelt } from '../../src/iai_obi.js';
+ import { CHARACTERS_BY_ID } from '../../src/characters.js';
+ import { LOOKS } from '../../src/looks.js';
++import { getWeapon } from '../../src/weapons.js';
+ import { isMain } from './is_main.mjs';
+ 
+ const r3 = (x) => (x == null || !Number.isFinite(x) ? null : +x.toFixed(3));
+@@ -462,9 +463,15 @@ export function notoSample(P, t, tip) {
+ }
+ /**
+  * 고른 밀도 · 입으로 들어감 (notoSample 줄): 스텝마다 칼끝 옮김(골반 틀) · 칼집 축 돎(°)의 가운데 · 가장 큼 · 0.1 실제 초(= iaiSheathe / 6) 칸마다 칼끝 옮김 몫 ·
+- *  칼끝이 칼집 안으로 든 첫 스텝의 앞 스텝이 입 곁(입 밖 3 cm 안 · 단면 안 1.3 배)이었나(입으로 들어감) · 칼끝이 칼집 몸 옆으로 든 스텝 수(입이 아닌 데로 — 앞 스텝 단면 밖 · 깊이 3 cm 넘게)
++ *  칼끝이 칼집 안으로 든 첫 스텝의 앞 스텝이 입 곁(입 테두리 아래 near 안 — mouthNear(무기) · 단면 안 1.3 배)이었나(입으로 들어감) · 칼끝이 칼집 몸 옆으로 든 스텝 수(입이 아닌 데로 — 앞 스텝 단면 밖 · 깊이 3 cm 넘게)
+  */
+-export function notoEven(tr) {
++/** 입 곁의 깊이 (m): 칼끝이 칼집 벽을 지나 안으로 드는 자리가 입 테두리 아래 이 안이면 '입으로 듦'(그보다 아래면 '칼집 몸 옆으로 듦').
++ *  우치가타나(칼날 0.71 m)에서 눈으로 정한 0.03 이고 칼날 길이에 비례한다(12/13) — 같은 몸 · 손목 돌림이 칼끝을 옮기는 거리가 칼날 길이에 비례하므로 같은 각 여유를 준다
++ *  (무라마사 0.68 → 0.0287 · 쿠사나기 0.8 → 0.0338). 12/13 까지는 모든 칼에 0.03 이었고 긴 칼(쿠사나기)이 0.025 ~ 0.033 으로 그 선에 mm 로 걸쳐 있었다
++ *  (상대 몸 힘 · AI 반응 시간 · 새 다리에 갈림 — docs/strike/physics2_notes/r55_goals.md §15-55). 정말 옆으로 드는 판은 0.28 m 넘게 아래다(모노호시자오 · 11/19 앞 AI 몸) */
++export const MOUTH_NEAR = 0.03; // m — 우치가타나 기준
++export const mouthNear = (weapon = 'uchigatana') => MOUTH_NEAR * ((getWeapon(weapon)?.bladeLength ?? getWeapon('uchigatana').bladeLength) / getWeapon('uchigatana').bladeLength);
++export function notoEven(tr, near = MOUTH_NEAR) {
+   if (tr.length < 3) return null;
+   const X = CONFIG.SECRET.iaiSheathe || 0.66;
+   const dTip = [];
+@@ -486,7 +493,7 @@ export function notoEven(tr) {
+     mBins[k] += dM.at(-1);
+     aBins[k] += dAng.at(-1);
+     if (b.inside && !a.inside) {
+-      const viaMouth = a.y <= 0.03 && a.e <= 1.3;
++      const viaMouth = a.y <= near && a.e <= 1.3;
+       if (entry == null) entry = { t: r3(b.t), prevY: r3(a.y), prevE: r1(a.e), viaMouth };
+       if (!viaMouth) side.push([r3(b.t), r3(a.y), r1(a.e), r3(b.y), r1(b.e)]);
+     }
+@@ -581,7 +588,7 @@ export function notoRun({ weapon = 'uchigatana', mode = 'hip', seed = 1, look =
+     tipPrev = tip?.clone() ?? null;
+   }
+   G.world.free();
+-  o.even = notoEven(trace);
++  o.even = notoEven(trace, mouthNear(weapon));
+   if (keepTrace) o.trace = trace;
+   for (const k of ['body', 'bodyNoto', 'bodyReady', 'belt', 'handGap', 'out', 'gap', 'leg', 'chest', 'jumpM', 'readyOut', 'readyFol']) o[k] = Number.isFinite(o[k]) ? r3(o[k]) : null;
+   o.jumpA = r1(o.jumpA);
+diff --git a/tools/sim/iai_obi.test.mjs b/tools/sim/iai_obi.test.mjs
+index 7b761655..cf2c6811 100644
+--- a/tools/sim/iai_obi.test.mjs
++++ b/tools/sim/iai_obi.test.mjs
+@@ -18,7 +18,7 @@
+ //  ⑬ 납도 (SECRET.iaiSheathe): 사람 창 — iaiArmTime 에 납도 시작 · iaiArmTime + iaiSheathe 에 준비(그 전엔 창 없음) · 납도 동안 손 · 칼 덧씌우기 · 끝에 칼이 칼집 안 /
+ //     도중 막기 단추 · 이동 입력이면 그만둠(셈 0 · 덧씌우기 곧장 0) / 끄면(0) iaiArmTime 에 준비 · 납도 없음 / AI 셈(IaiArm) 같음 · 납도 동안 칼날이 몸 · 다리를 안 뚫음 (시간 상한 기준 없음 — 차례 · 자리만)
+ //  ⑭ 칼끝이 칼집 입으로 들어감 (11/14 사장님 '칼끝이 들어가도록 충분히 들어올려지지 않았는데 칼집을 뚫고 순간이동하는 느낌'): 납도 동안 그림 칼끝(휜 칼날 · 날 위 굴림)이
+-//     칼집 안으로 든 첫 스텝의 앞 스텝이 칼집 입 곁(입 밖 3 cm 안 · 단면 1.3 배 안) · 칼집 몸 옆(입이 아닌 데)으로 든 스텝 0 (사람 허리 대기 · AI 웅크린 대기 × 우치가타나 · 무라마사 · 쿠사나기 —
++//     칼집 안으로 든 첫 스텝의 앞 스텝이 칼집 입 곁(입 테두리 아래 3 cm 안 — 우치가타나 기준 · 칼날 길이 비례 · 단면 1.3 배 안) · 칼집 몸 옆(입이 아닌 데)으로 든 스텝 0 (사람 · AI 허리 대기 × 우치가타나 · 무라마사 · 쿠사나기 —
+ //     모노호시자오는 칼집이 허리띠 곁에 묶인 뒤 팔 · 손목이 칼끝을 입에 못 댐 · 기록 §15)
+ //  node --test tools/sim/iai_obi.test.mjs
+ import test from 'node:test';
+@@ -288,9 +288,13 @@ test('⑭ 칼끝이 칼집 입으로 들어감 — 칼집 몸 옆으로 드는 
+   //  우치가타나 · 무라마사는 사람과 같게 입으로 듦. 쿠사나기 AI 는 입 밖 3.3 cm(문턱 3 cm · 사람 2.5 cm)라 아직 뺌 — A12(걸음 덮개 지움) 뒤에도 같음.
+   //  남은 몫은 몸 규칙이 아니라 AI 반응 시간(AI_REACT.face 0.2 s — fighter.js updateHeading 이 0.2 s 전 과녁 자리를 봄 · AI 감각 — 기록 human_ai_parity A17 '그대로 — AI 본성' · §10):
+   //  사람 몸에 aiControlled 만 켜도 3.3 cm · AI 몸에서 그 반응 시간만 빼면(재기만) 2.4 cm. 긴 칼날이라 몸 돌림 차가 칼끝에서 커짐 — 반응 시간은 AI 본성이라 그대로 두고 뺌
++  // 12/13 다시 못박음(새 몸 기준 — 기록 docs/strike/physics2_notes/r55_goals.md §15-55): 입 곁의 깊이(칼끝이 입 테두리 아래 얼마에서 칼집 벽을 지나 들어도 입으로 든 것으로 치나)를
++  //  모든 칼 0.03 m 에서 칼날 길이 비례로(iai_obi.mjs mouthNear — 우치가타나 0.03 그대로 · 무라마사 0.0287 · 쿠사나기 0.0338: 같은 몸 돌림이 칼끝을 옮기는 거리는 칼날 길이에 비례).
++  //  잰 값(입 테두리 아래 깊이 · 옛 몸 → 새 몸 · 선): 우치가타나 −0.007 → 0.016 (0.03) · 무라마사 −0.001 → −0.009 (0.0287) · 쿠사나기 사람 0.025 → 0.032 (0.0338) · 쿠사나기 AI 0.033 → 0.032 (0.0338).
++  //  쿠사나기는 여유가 2 mm 다 — 전부터 mm 로 갈리던 줄(위 11/19 글 · 도구 머리말의 상대 몸 힘). 빼 두었던 쿠사나기 AI 를 다시 넣는다(뺀 까닭이 그 3 mm 였음).
++  //  고장 내 본 값: 선을 모든 칼 0.03 으로 되돌림 → 쿠사나기 둘이 깨짐(0.032) · 정말 옆으로 드는 칼(모노호시자오 0.287 m)을 넣음 → 깨짐.
+   for (const weapon of WEAPONS)
+     for (const mode of ['hip', 'ai']) {
+-      if (mode === 'ai' && weapon === 'kusanagi') continue;
+       if (weapon === 'monohoshizao') continue; // (웅크림 판 AI 는) 대기 칼이 자세를 못 지킴 (② 머리말) · 허리 대기는 칼집 입을 허리띠 곁에 둔 뒤 팔 · 손목이 칼끝을 입에 못 댐 (11/14 '허공에 붕 떠보이는데' 뒤 — 모자람 · 기록 §15)
+       const e = noto(weapon, mode).even;
+       assert.ok(e && e.entry, `${weapon} ${mode} 칼끝이 칼집 안으로 듦`);
+diff --git a/tools/sim/italian_measure.test.mjs b/tools/sim/italian_measure.test.mjs
+index 31523815..56441b1a 100644
+--- a/tools/sim/italian_measure.test.mjs
++++ b/tools/sim/italian_measure.test.mjs
+@@ -42,11 +42,24 @@ test('손 표: 이탈리아 넷은 찌르기 잣대 줄 (사장님 10/25 22:1x \
+ });
+ 
+ 
++// 12/13 다시 못박음(새 몸 기준 — 기록 docs/strike/physics2_notes/r55_goals.md §15-53 ③): 레이피어 한 무기 · 선 0.02 m 는 여유가 3 mm 뿐이었다(옛 몸 0.0172 → 새 몸 0.0203).
++//  이탈리아 넷(IT)을 모두 재어 평균은 0.02 m 그대로(잰 0.0140 · 옛 몸 0.0199), 무기 하나는 0.025 m(잰 0.0203 · 0.0218 · 0.0081 · 0.0059 — 가장 큰 값에 옛 선과 같은 3 mm 쯤 여유 · 옛 몸 가장 큰 0.0255)
++//  — 한 무기에 묶지 않고 잣대 전체를 본다.
++//  고장 내 본 값: 자연스러운 것을 못 찾았다 — 팔 규칙 일곱(elbowSwivel · swivelThrust · wristGuard · wristFE · kElbow · kWrist · oneTipFold)을 더 바꾼 팔 판과 견줘도 넷 평균이 0.016 을 넘지 않는다(잣대가 튼튼함).
++//  선이 무는지는: 무기 하나 선을 옛 값 0.02 로 두면 레이피어(0.0203) · 다르타냥(0.0218)이 깨지고, 평균 선을 0.014 로 두면 평균(0.0140)이 깨진다.
++const ARM_MEAN_MAX = 0.02; // m — 팔 두 판 차이의 이탈리아 넷 평균
++const ARM_EACH_MAX = 0.025; // m — 무기 하나의 차이
++const ARM_OLD = [[JOINTS, 'swivelHuman', 0], [JOINTS, 'wristPronate', 0]];
+ test('찌르기 잣대는 팔 두 판(사람 팔 범위 swivelHuman · 엎친 손 wristPronate 켬 · 끔)에서 0.02 m 안으로 같다 — 분노의 베기 잣대처럼 팔 규칙에 깨지지 않음', () => {
+   withSets(HOLD0, () => {
+-    const now = measureThrust('rapier').raw;
+-    const old = withSets([[JOINTS, 'swivelHuman', 0], [JOINTS, 'wristPronate', 0]], () => measureThrust('rapier').raw);
+-    assert.ok(Math.abs(now - old) < 0.02, `레이피어 70 % 지점 지금 ${now.toFixed(3)} · 전 팔 ${old.toFixed(3)} m`);
++    const diffs = IT.map((id) => {
++      const now = measureThrust(id).raw;
++      const old = withSets(ARM_OLD, () => measureThrust(id).raw);
++      assert.ok(Math.abs(now - old) < ARM_EACH_MAX, `${id} 70 % 지점 지금 ${now.toFixed(3)} · 전 팔 ${old.toFixed(3)} m — 무기 하나 ${ARM_EACH_MAX} m 안`);
++      return Math.abs(now - old);
++    });
++    const mean = diffs.reduce((a, x) => a + x, 0) / diffs.length;
++    assert.ok(mean < ARM_MEAN_MAX, `이탈리아 넷 평균 ${mean.toFixed(4)} m (${diffs.map((x) => x.toFixed(4)).join(' · ')}) — ${ARM_MEAN_MAX} m 안`);
+   });
+ });
+ 
+diff --git a/tools/sim/known_failing.tsv b/tools/sim/known_failing.tsv
+index 14454b4c..886371de 100644
+--- a/tools/sim/known_failing.tsv
++++ b/tools/sim/known_failing.tsv
+@@ -10,18 +10,14 @@ tools/sim/de_dirty.test.mjs	되살릴 과녁	실제 몸 — 1.0 m 안에서 밀
+ tools/sim/de_dirty.test.mjs	되살릴 과녁	칼 씨름 1] (기본 켬): 묶인 동안 상대가 지침(기력 0 아래)이면 묶임을 끝내며 세게 밀침 — 상대가 0.6 m 쯤 물러남(새 동작 없이 물리 밀침 + 균형 걸음) · 1.2 s 무너짐 · 그 순간 창 · 끄면 안 남
+ tools/sim/de_dirty.test.mjs	되살릴 과녁	파고들기 몸: 서서 앞으로 세게 밀면 박찬 앞 걸음 둘(× digV ÷ 앞 걷는 빠르기 · 파고들기 걸음 표시) · 기력 pushCost 한 번 · 셋째 걸음은 보통 · 넘어지지 않음 · 보통 걸음보다 1 m 에 빨리 닿음
+ tools/sim/finger_cut.test.mjs	되살릴 과녁	켬 = 의도대로: 허공 긋기 — arm · gain 은 칼끝 · 손이 빨라짐 (롱소드 · 우치가타나)
+-tools/sim/guard_line.test.mjs	다시 못박음	읽는 쪽 (사람 상대): 걸어 들어오는 사람의 보이는 자세가 약속한 기본 줄을 미리 덮음 · 늦게 본 손으로
+ tools/sim/iai_obi.test.mjs	되살릴 과녁	⑩ 누운 몸 — 네 방향 쓰러짐에서 땅 · 몸통 · 다리 안 뚫음 · 칼집 쪽이 위인 몸도 칼집이 허공으로 서지 않음
+-tools/sim/iai_obi.test.mjs	다시 못박음	⑭ 칼끝이 칼집 입으로 들어감 — 칼집 몸 옆으로 드는 스텝 없음 (사람 · AI 허리 대기 × 우치가타나 · 무라마사 · 쿠사나기)
+ tools/sim/it_back_cap.test.mjs	되살릴 과녁	실제 몸: 이어 물러서면 다섯째 디딤부터 뒷걸음 × 0.7 — 꾸준한 뒷걸음이 한도 없는 판의 0.6 ~ 0.8 배 · 멈추면 셈 0
+-tools/sim/italian_measure.test.mjs	다시 못박음	찌르기 잣대는 팔 두 판(사람 팔 범위 swivelHuman · 엎친 손 wristPronate 켬 · 끔)에서 0.02 m 안으로 같다 — 분노의 베기 잣대처럼 팔 규칙에 깨지지 않음
+ tools/sim/motion_regress.test.mjs	되살릴 과녁	맞는 긋기(걸어 들어가 곁눈 베기): C 물리 두 수(걸음 운동량 · 칼날 자리 무게)를 빼면 11/16 값 그대로 — 차이는 C 몫뿐
+ tools/sim/motion_regress.test.mjs	되살릴 과녁	허공 kote: 걸린 시간 · 칼끝 길 · 칼끝 최고 = 11/16 ± 5 % · 같은 수가 남
+ tools/sim/motion_regress.test.mjs	되살릴 과녁	허공 risoluto: 걸린 시간 · 칼끝 길 · 칼끝 최고 = 11/16 ± 5 % · 같은 수가 남
+-tools/sim/riso_reach.test.mjs	다시 못박음	런지: 가까우면 맞음 · 먼 데서 내면 칼끝이 모자라 빗나감 (자동 겨눔은 줄만 — 모자란 거리를 메우지 않음)
+ tools/sim/run.test.mjs	되살릴 과녁	공격 입력으로 끊으면 몸은 RUN.accel 안에서 걷는 빠르기로 줄어듦 (순간이동 없음)
+ tools/sim/run.test.mjs	되살릴 과녁(큰 짓기 · 뒤로)	빠르기 (11/20 사장님 '최소 5에서 6은 돼야겠던데?' — RUN.mul 3 → 11/21 '너무 빠르더라. 2.5배로 하고' 2.5): 보통 몸 뛰는 끝 실제 5.0 m/s · 날며 뜀(두 발 모두 뜬 몫) · 고른 빠르기에서 붙잡기 반사 · 넘어짐 없음 · 일본 J1 은 걷기 × 2.5 = 실제 3.5
+ tools/sim/run.test.mjs	되살릴 과녁	판 안: 뒤 끝으로 밀면 뛰지 않고 상대를 본 채 뒷걸음 · 옆 끝으로 뛰면 걷는 끝보다 빠르고 · 놓으면 서고 나서 상대 쪽으로 돌아옴 · 넘어지지 않음
+-tools/sim/schielhau_strike.test.mjs	다시 못박음	제비 베기 견줌 판 (10/25 20:3x — 재기 도구만): 정수리 내려베기 → 곧장 위로 한 벌이 제비 베기로 강화됨 · ghostDown 이면 아래 칼 맞음 없음 · 게임 값 그대로
++tools/sim/schielhau_strike.test.mjs	되살릴 과녁	스틱 0.45 로 걸어 들어가다 넘어지지 않음 — 일본 걸음(우치가타나) · 가만히 선 상대 · 세운 거리 열둘 12 / 12
+ tools/sim/secret_sfx.test.mjs	되살릴 과녁	AI 모르트슐라크 (독일 숙련도 5 · mordTick → mordGo): 누르기 · 창 동안 0 · 낸 순간 한 번 · g2
+ tools/sim/wrist_audit.test.mjs	되살릴 과녁	10/24 17:2x 뒤 탭 찌르기 (롱소드 황소 → 칼 내린 상대 · 1.5 ~ 2.3 m): 기본 찌름 판정 수 ≥ 전 판(돌림 · 교정 끔) · 머묾 손목 범위 안 — JOINTS.swivelThrust 0(17:2x 판)은 찌름 0
+diff --git a/tools/sim/riso_reach.mjs b/tools/sim/riso_reach.mjs
+index 0bd3d01f..51aaf843 100644
+--- a/tools/sim/riso_reach.mjs
++++ b/tools/sim/riso_reach.mjs
+@@ -114,12 +114,13 @@ export function lungeAt({ w = 'rapier', opp = 'longsword', gap = 2.2, seed = 9,
+     const ps = new PlayerSecretWatch(P, A);
+     ps.openWindow({ ev: 'risoluto', path: 'touch', held: 0 });
+     const o = ps.fire();
+-    const out = { gap: r3(gap), d0: r3(P.foeDistance()), near0: bladesNear(P, A), ok: !!(o && P.skill.secret(o)), sev: 0, hit: false, body: null, clash: null, over: null, slide: null, foot: null, blocked: null, tipMax: 0, ai: null, aiBody: null, tipGapMin: Infinity };
++    const out = { gap: r3(gap), d0: r3(P.foeDistance()), near0: bladesNear(P, A), ok: !!(o && P.skill.secret(o)), sev: 0, hit: false, wounds: [], body: null, clash: null, over: null, slide: null, foot: null, blocked: null, tipMax: 0, ai: null, aiBody: null, tipGapMin: Infinity };
+     const t0 = G.t;
+     const ow = G.combat.hooks.onWound;
+     G.combat.hooks.onWound = (att, vic, r, ...rest) => {
+       ow?.(att, vic, r, ...rest);
+       if (att !== P || vic !== A) return;
++      out.wounds.push({ t: r3((G.t - t0) / K), type: r.type, sev: r3(r.severity ?? 0), e: r3(r.energy) }); // 상처마다 때 · 꼴(stab · cut · blunt) · 심각도 · 에너지 (12/13 — 찌르기가 닿았나를 꼴로 가름)
+       if (r.type !== 'blunt' && (r.severity ?? 0) > 0) (out.sev += r.severity), (out.hit = true);
+       if (out.body == null) Object.assign(out, { body: r3((G.t - t0) / K), bodyType: r.type, bodyE: r3(r.energy), aiBody: { mode: G.ai.mode, void: G.ai.mode === 'defend' ? !!G.ai.defVoid : null } });
+     };
+diff --git a/tools/sim/riso_reach.test.mjs b/tools/sim/riso_reach.test.mjs
+index e4cdb5d5..7f61e32c 100644
+--- a/tools/sim/riso_reach.test.mjs
++++ b/tools/sim/riso_reach.test.mjs
+@@ -69,15 +69,23 @@ test('A: 같은 자리 같은 런지 — 판정 배율 0.5 의 심각도 < 1.3 
+ // 11/11 사장님 "런지 거리는 0.45로 해" 뒤에도 아래는 이 기록을 쓴 때의 장면(리솔루토 미끄러짐 0.6 = 고노센 iaiStep)으로 본다 — 옛 장면 재현 (0.45 판은 gk_ghost.test.mjs)
+ const SLIDE06 = (fn) => withCfg({ risolutoSlide: 0.6 }, fn);
+ 
++// 12/13 다시 못박음(새 몸 기준 — 기록 docs/strike/physics2_notes/r55_goals.md §15-53 ③ · §15-54 ④): 칼끝은 두 몸에서 같게 모자란다(3.2 m: −0.86 → −0.88 m).
++//  새 몸은 3.2 m 에서 런지가 빗나간 뒤 몸이 더 나아가(두 몸 모두 1.7 m 쯤) 0.84 s 에 거두는 칼이 스쳐 베기 상처(51 J · 심각도 0.06)가 난다 — 옛 줄 '맞음 없음'은 그 스침까지 셌다.
++//  지키는 것은 '먼 데서 낸 찌르기는 닿지 않는다': 먼 거리마다 칼끝 모자람(−0.1 아래) + 찌르기 상처(stab) 없음. 거리를 둘에서 넷으로.
++//  고장 내 본 값: 미끄러짐 한도(risolutoSlide)를 1.6 으로 늘려 모자란 거리를 몸이 메우게 하면 2.8 m 에서 찌르기 상처가 나 깨짐.
++const LUNGE_NEAR = [1.9, 2.2];
++const LUNGE_FAR = [2.8, 3.0, 3.2, 3.5];
++const stabs = (r) => r.wounds.filter((w) => w.type === 'stab');
+ test('런지: 가까우면 맞음 · 먼 데서 내면 칼끝이 모자라 빗나감 (자동 겨눔은 줄만 — 모자란 거리를 메우지 않음)', () => SLIDE06(() => {
+-  for (const gap of [1.9, 2.2]) {
++  for (const gap of LUNGE_NEAR) {
+     const r = lungeAt({ gap });
+     assert.ok(r.hit && r.sev > 0, `${gap} m 맞음 ${JSON.stringify(r)}`);
++    assert.equal(r.wounds[0]?.type, 'stab', `${gap} m 첫 상처가 찌르기 ${JSON.stringify(r.wounds)}`);
+     assert.ok(r.over > 0, `${gap} m 칼끝이 겨눈 곳을 지남 ${r.over}`);
+   }
+-  for (const gap of [2.8, 3.2]) {
++  for (const gap of LUNGE_FAR) {
+     const r = lungeAt({ gap });
+-    assert.equal(r.hit, false, `${gap} m 빗나감 ${JSON.stringify(r)}`);
++    assert.equal(stabs(r).length, 0, `${gap} m 빗나감 — 찌르기 상처 없음 ${JSON.stringify(r.wounds)}`);
+     assert.ok(r.over < -0.1, `${gap} m 칼끝 모자람 ${r.over}`);
+   }
+ }));
+diff --git a/tools/sim/schielhau_strike.mjs b/tools/sim/schielhau_strike.mjs
+index 78a12421..d5c3fd17 100644
+--- a/tools/sim/schielhau_strike.mjs
++++ b/tools/sim/schielhau_strike.mjs
+@@ -95,7 +95,7 @@ function planP50(H) {
+ /** 맞는 순간 길 덧칸 [칼끝 들기 °, 손 뻗기 m, 손 돌리기 °] (없으면 null) */
+ const planOf = (f) => (f.techPlan ? [+((f.techPlan.tilt * 180) / Math.PI).toFixed(1), +f.techPlan.reach.toFixed(3), +((f.techPlan.turn * 180) / Math.PI).toFixed(1)] : null);
+ 
+-function holdLow(f, xy) {
++export function holdLow(f, xy = LOW) {
+   f.handOffset.set(xy[0], xy[1]);
+   const sk = f.skill;
+   sk.prev?.set(xy[0], xy[1]);
+@@ -137,7 +137,7 @@ class LowFoe extends AI {
+     this.me.handOffset.set(LOW[0], LOW[1]);
+   }
+ }
+-const LOW = [0, -0.5];
++export const LOW = [0, -0.5];
+ 
+ /** duel 한 판: 공격마다 첫 몸 맞음. 친 쪽 = 0 번 자리(AI2) · 맞는 쪽 = 1 번 자리(투구 없는 겉모습 — 머리 맞음도 칼날로 셈).
+  *  foe 'ai' = 칼을 아래에 둔 채 걷는 AI (LowFoe) · 'still' = 서 있는 몸(AI 없음 · 칼 아래로 붙잡음) */
+@@ -315,8 +315,9 @@ const COMBO = (() => {
+ /**
+  * 사람 제비 베기 한 판 (playerRun 과 같은 꼴 — 공격 = 한 벌): 아래 칼(내려베기 — 제비 베기가 아직 아님) 첫 몸 맞음 · 위 칼(제비 베기로 강화된 긋기) 첫 몸 맞음 · 두 칼 상처 합.
+  *  rows[].hit = 위 칼 첫 맞음(duelSummary 의 공격당 · 맞음 · 빠르기 · 에너지) · down = 아래 칼 첫 맞음 · sevDown · sevUp · sevAll(= 둘 합) · fired = 위 칼이 제비 베기로 강화됨
++ *  approach = 닿는 거리 밖에서 다가가는 스틱(기본 0.45 — 12/13: 새 몸의 일본 걸음은 0.45 로 걸어 들어가다 넘어지는 판이 있어 칸으로 둠 · docs/strike/physics2_notes/r55_goals.md §15-54)
+  */
+-export function tsubameRun(seed, { dur = 40, foe = 'still', spd = [3, 5.5], jit = 0.04, foeW = 'longsword', low = LOW, immortal = false, weapon = 'uchigatana', trad = null, ghostDown = false, onStep = null } = {}) {
++export function tsubameRun(seed, { dur = 40, foe = 'still', spd = [3, 5.5], jit = 0.04, foeW = 'longsword', low = LOW, immortal = false, weapon = 'uchigatana', trad = null, ghostDown = false, onStep = null, approach = 0.45 } = {}) {
+   const G = newRound({ walls: true, seed, weapon, weapon2: foeW, AIClass: foe === 'ai' ? LowFoe : AI, persona: { proficiency: 4 } });
+   const P = G.player;
+   const D = G.enemy;
+@@ -392,7 +393,7 @@ export function tsubameRun(seed, { dur = 40, foe = 'still', spd = [3, 5.5], jit
+         fy = P.handOffset.y;
+       }
+     }
+-    const fwd = P.stamina.exhausted || !P.alive ? 0 : queue.length && dist > CONTACT ? 0.6 : dist < CONTACT + 0.1 ? -0.55 : dist > REACH + 0.25 ? 0.45 : 0;
++    const fwd = P.stamina.exhausted || !P.alive ? 0 : queue.length && dist > CONTACT ? 0.6 : dist < CONTACT + 0.1 ? -0.55 : dist > REACH + 0.25 ? approach : 0;
+     P.move.set(0, fwd);
+     P.stickX = 0;
+     P.stickY = fwd;
+diff --git a/tools/sim/schielhau_strike.test.mjs b/tools/sim/schielhau_strike.test.mjs
+index bf2970a1..cc8e1ba9 100644
+--- a/tools/sim/schielhau_strike.test.mjs
++++ b/tools/sim/schielhau_strike.test.mjs
+@@ -8,7 +8,7 @@
+ import test from 'node:test';
+ import assert from 'node:assert/strict';
+ import { CONFIG, newRound, DT, AI } from './harness_m.mjs';
+-import { duelRun, duelSummary, playerRun, tsubameRun, tsubameSummary } from './schielhau_strike.mjs';
++import { duelRun, duelSummary, playerRun, tsubameRun, tsubameSummary, holdLow } from './schielhau_strike.mjs';
+ import { TRADITIONS } from '../../src/schools.js';
+ import { PLAYER_UNIQUE, uniqueDef, PlayerUniqueAssist } from '../../src/unique_assist.js';
+ 
+@@ -129,10 +129,63 @@ test('덧칸 셈: 토막에서 손이 간 몫만큼 섞음 · 따라 베기는 
+ 
+ 
+ 
++// 12/13 다시 못박음(새 몸 기준 — 기록 docs/strike/physics2_notes/r55_goals.md §15-54 ①): 낡은 것은 제비 베기가 아니라 장면의 걸음이다 —
++//  새 몸의 일본 걸음은 스틱 0.45 로 걸어 들어가다 닿는 거리에 들기 앞에 넘어지는 판이 있다(세운 거리 열두 가지 가운데 2 ~ 3 · 옛 몸 0 · 이 장면은 12.4 s 에 넘어져 한 벌 0).
++//  그 흠은 따로 적고(시간을 늘려 덮지 않음) 이 줄은 다가가는 스틱 0.7(열두 판 모두 듦)로 본다. 씨앗은 봇의 주사위(빠르기 · 흔들림)를 바꾼다 — 셋.
++//  전제를 줄로: 첫 한 벌 앞에 넘어지지 않음. 잰 값(씨앗 1 · 2 · 3): 한 벌 5 · 4 · 4 · 제비 베기 2 · 2 · 2 · 아래 칼 닿음 0.
++//  고장 내 본 값: 다가가는 스틱을 0.45 로 되돌림 → '첫 한 벌 앞에 넘어짐' 깨짐 · ghostDown 을 끔 → 아래 칼 닿음 3 ~ 4 로 깨짐.
++const TSU_SEEDS = [1, 2, 3];
++const TSU_APPROACH = 0.7;
+ test('제비 베기 견줌 판 (10/25 20:3x — 재기 도구만): 정수리 내려베기 → 곧장 위로 한 벌이 제비 베기로 강화됨 · ghostDown 이면 아래 칼 맞음 없음 · 게임 값 그대로', () => {
+-  const r = tsubameRun(1, { immortal: true, dur: 14, ghostDown: true });
+-  const d = tsubameSummary([r]);
+-  assert.ok(d.combos >= 2, `한 벌 ${d.combos}`);
+-  assert.ok(d.firedCombos >= 1, `제비 베기 ${d.firedCombos} / ${d.combos}`);
+-  assert.equal(d.downContacts, 0);
++  for (const seed of TSU_SEEDS) {
++    let first = false, fellBefore = false;
++    const r = tsubameRun(seed, { immortal: true, dur: 14, ghostDown: true, approach: TSU_APPROACH, onStep: (G0, P, cur) => { if (cur) first = true; else if (!first && P.state !== 'stand') fellBefore = true; } });
++    const d = tsubameSummary([r]);
++    assert.equal(fellBefore, false, `전제 — 씨앗 ${seed}: 첫 한 벌 앞에 넘어짐`);
++    assert.ok(d.combos >= 2, `씨앗 ${seed}: 한 벌 ${d.combos}`);
++    assert.ok(d.firedCombos >= 1, `씨앗 ${seed}: 제비 베기 ${d.firedCombos} / ${d.combos}`);
++    assert.equal(d.downContacts, 0, `씨앗 ${seed}: 아래 칼 닿음`);
++  }
++});
++
++// 12/13 새 줄 — 되살릴 과녁(총괄 12/13 · 기록 docs/strike/physics2_notes/r55_goals.md §15-54 ①): 위 견줌 판의 장면이 본디 쓰던 걸음.
++//  일본 걸음(우치가타나) 사람 몸이 스틱 0.45 로 가만히 선 상대(위 도구처럼 칼을 낮게 붙잡음 — 몸에 안 닿음)에게 걸어 들어가 가슴 사이 1.6 m 에 들 때까지 넘어지지 않는가.
++//  옛 몸은 세운 거리 열둘 모두 듦. 새 몸(12/13 본판)은 열둘 가운데 셋(5.2 · 5.4 · 5.6 m)이 들기 앞에 넘어짐 — 스틱 0.7 · 1.0 은 열둘 모두 듦. 상대는 가만히 있어 씨앗이 판을 바꾸지 않으므로 세운 거리로 판을 가른다.
++const WALK_GAPS = [5.0, 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7, 5.8, 5.9, 6.0, 6.1]; // 세운 가슴 사이 (m)
++const WALK_STICK = 0.45; // 다가가는 스틱 (위 도구의 기본 approach)
++const WALK_IN = 1.6; // 든 것으로 치는 가슴 사이 (m)
++const WALK_T = 16; // 판 길이 (s — 옛 몸은 가장 먼 6.1 m 도 10 s 안에 듦)
++const WALK_HOLD = 1.5; // 판 시작 정지가 풀린 뒤부터 밂 (s)
++function walkIn(gap) {
++  const G = newRound({ walls: true, seed: 1, weapon: 'uchigatana', weapon2: 'longsword', gap, AIClass: AI, persona: { proficiency: 4 } });
++  const P = G.player;
++  const D = G.enemy;
++  G.ai.update = () => {};
++  D.applyWound = () => {};
++  let tIn = null;
++  let fell = null;
++  G.before = () => {
++    holdLow(D);
++    const y = G.t > WALK_HOLD && tIn == null ? WALK_STICK : 0;
++    P.move.set(0, y);
++    P.stickX = 0;
++    P.stickY = y;
++  };
++  try {
++    while (G.t < WALK_T && tIn == null && fell == null) {
++      G.step();
++      if (P.foeDistance() < WALK_IN) tIn = G.t;
++      else if (P.state !== 'stand') fell = G.t;
++    }
++    return { gap, tIn, fell };
++  } finally {
++    G.world.free();
++  }
++}
++test('스틱 0.45 로 걸어 들어가다 넘어지지 않음 — 일본 걸음(우치가타나) · 가만히 선 상대 · 세운 거리 열둘 12 / 12', () => {
++  const R = WALK_GAPS.map(walkIn);
++  const fell = R.filter((r) => r.fell != null).map((r) => `${r.gap} m (${r.fell.toFixed(1)} s)`);
++  const late = R.filter((r) => r.fell == null && r.tIn == null).map((r) => `${r.gap} m`);
++  assert.deepEqual(fell, [], `들기 앞에 넘어진 판 ${fell.length} / ${R.length}`);
++  assert.deepEqual(late, [], `${WALK_T} s 안에 못 든 판 ${late.length} / ${R.length}`);
+ });

@@ -1,0 +1,14 @@
+{"root":"본판 bb473c5d","seed":6,"t":14.42,"gap":0.77,"barge":"press","mordS":0.07,"pushShare":0.89,"stiffShare":0,"hilt":"head","fell":false}
+{"root":"본판 bb473c5d","seed":7,"t":11.85,"gap":0.91,"barge":"press","mordS":0.82,"pushShare":0.15,"stiffShare":0.01,"hilt":"neck","fell":true}
+{"root":"본판 bb473c5d","seed":11,"t":21.1,"gap":0.48,"barge":"press","mordS":0.08,"pushShare":0.9,"stiffShare":0,"hilt":"head","fell":false}
+{"root":"본판 bb473c5d","seed":12,"t":14.79,"gap":0.83,"barge":"press","mordS":0.78,"pushShare":0.24,"stiffShare":0.01,"hilt":null,"fell":false}
+{"root":"본판 bb473c5d","seed":13,"t":13.01,"gap":0.63,"barge":"press","mordS":0.78,"pushShare":0.1,"stiffShare":0.01,"hilt":"head","fell":true}
+{"root":"본판 bb473c5d","seed":17,"t":32.31,"gap":0.86,"barge":"press","mordS":0.76,"pushShare":0.08,"stiffShare":0.01,"hilt":"head","fell":false}
+{"root":"본판 bb473c5d","seeds":"1-24","fired":6,"pushedMost":2,"fell":2,"head":4,"neck":1,"noHit":1}
+{"root":"본판 bb473c5d","seed":32,"t":23.47,"gap":0.8,"barge":"press","mordS":0.07,"pushShare":0.88,"stiffShare":0,"hilt":"head","fell":false}
+{"root":"본판 bb473c5d","seed":46,"t":10.11,"gap":0.84,"barge":"press","mordS":0.06,"pushShare":0.86,"stiffShare":0,"hilt":"head","fell":false}
+{"root":"본판 bb473c5d","seeds":"25-48","fired":2,"pushedMost":2,"fell":0,"head":2,"neck":0,"noHit":0}
+{"root":"본판 bb473c5d","seeds":"49-72","fired":0,"pushedMost":0,"fell":0,"head":0,"neck":0,"noHit":0}
+{"root":"본판 bb473c5d","seed":86,"t":11.24,"gap":0.85,"barge":"press","mordS":0.77,"pushShare":0.09,"stiffShare":0.01,"hilt":"head","fell":false}
+{"root":"본판 bb473c5d","seed":87,"t":23.97,"gap":0.93,"barge":"press","mordS":0.08,"pushShare":0.9,"stiffShare":0,"hilt":"head","fell":false}
+{"root":"본판 bb473c5d","seeds":"73-96","fired":2,"pushedMost":1,"fell":0,"head":2,"neck":0,"noHit":0}
