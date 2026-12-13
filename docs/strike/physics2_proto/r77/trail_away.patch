@@ -1,0 +1,20 @@
+diff --git a/src/gait.js b/src/gait.js
+index d03d08cd..18d62b9d 100644
+--- a/src/gait.js
++++ b/src/gait.js
+@@ -1225,8 +1225,13 @@ export class Gait {
+         const trail = ahead === 'F' ? 'B' : 'F';
+         //  (뒤에 남은 발이 엉덩이에서 P.trailReach 넘게 멀어졌으면 그 발부터 따라붙인다 — 다리가 안 닿아 허둥지둥 옮겨 딛기(catch) 전에)
+         const tl = L[trail];
+-        const far = Math.hypot(tl.hip.x - tl.plant.x, tl.hip.z - tl.plant.z) > (this.P.trailReach ?? Infinity);
+-        next = far || (this.lastTD === ahead && this.sinceTD < sT * 1.5) ? trail : ahead;
++        const tdx = tl.hip.x - tl.plant.x, tdz = tl.hip.z - tl.plant.z, tdist = Math.hypot(tdx, tdz);
++        const far = tdist > (this.P.trailReach ?? Infinity);
++        //  (물리 2.0: 방금 따라붙인 그 발이 디딘 뒤에도 멀 때 — 엉덩이가 그 발에서 가려는 빠르기보다 빨리 멀어지고 있으면(벤 걸음 뒤처럼 몸이 발을 두고 달아남) 한 번 더 붙이고,
++        //   아니면 같은 발을 또 옮기지 않는다(이끄는 발 차례). 몸이 못 나가거나 뒤로 밀릴 때 따라붙인 발은 캡처 점 쪽(엉덩이 뒤)에 디뎌 다시 trailReach 밖이 되고,
++        //   그 발만 되풀이해 옮기는 사이 앞발이 0.5 ~ 0.7 m 앞에 남아 주저앉는다)
++        const again = far && this.lastTD === trail && this.sinceTD < sT * 1.5 && this.vf.x * tdx + this.vf.z * tdz <= speed * tdist;
++        next = (far && !again) || (this.lastTD === ahead && this.sinceTD < sT * 1.5) ? trail : ahead;
+         this.trailStep = next !== ahead;
+         if (PR) {
+           // 짝걸음: 따라붙는 발은 짧고 빠르게(Tsw × pair.trail), 이끄는 발은 짝 사이 쉼(gate)이 지난 뒤에 Tsw × pair.lead 로
