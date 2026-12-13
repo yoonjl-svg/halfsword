@@ -1,0 +1,65 @@
+diff --git a/tools/sim/iai_obi.test.mjs b/tools/sim/iai_obi.test.mjs
+index 7b761655..cebe4ba4 100644
+--- a/tools/sim/iai_obi.test.mjs
++++ b/tools/sim/iai_obi.test.mjs
+@@ -18,7 +18,7 @@
+ //  ⑬ 납도 (SECRET.iaiSheathe): 사람 창 — iaiArmTime 에 납도 시작 · iaiArmTime + iaiSheathe 에 준비(그 전엔 창 없음) · 납도 동안 손 · 칼 덧씌우기 · 끝에 칼이 칼집 안 /
+ //     도중 막기 단추 · 이동 입력이면 그만둠(셈 0 · 덧씌우기 곧장 0) / 끄면(0) iaiArmTime 에 준비 · 납도 없음 / AI 셈(IaiArm) 같음 · 납도 동안 칼날이 몸 · 다리를 안 뚫음 (시간 상한 기준 없음 — 차례 · 자리만)
+ //  ⑭ 칼끝이 칼집 입으로 들어감 (11/14 사장님 '칼끝이 들어가도록 충분히 들어올려지지 않았는데 칼집을 뚫고 순간이동하는 느낌'): 납도 동안 그림 칼끝(휜 칼날 · 날 위 굴림)이
+-//     칼집 안으로 든 첫 스텝의 앞 스텝이 칼집 입 곁(입 밖 3 cm 안 · 단면 1.3 배 안) · 칼집 몸 옆(입이 아닌 데)으로 든 스텝 0 (사람 허리 대기 · AI 웅크린 대기 × 우치가타나 · 무라마사 · 쿠사나기 —
++//     칼집 안으로 든 첫 스텝의 앞 스텝이 칼집 입 곁(입 밖 3 cm 안 · 단면 1.3 배 안) · 칼집 몸 옆(입이 아닌 데)으로 든 스텝 0 (사람 · AI 허리 대기 × 우치가타나 · 무라마사 — 쿠사나기는 12/13 부터 따로 '⑭ 쿠사나기' ·
+ //     모노호시자오는 칼집이 허리띠 곁에 묶인 뒤 팔 · 손목이 칼끝을 입에 못 댐 · 기록 §15)
+ //  node --test tools/sim/iai_obi.test.mjs
+ import test from 'node:test';
+@@ -282,19 +282,28 @@ function human(vals, drive) {
+ const notoRuns = {};
+ const noto = (weapon, mode) => (notoRuns[`${weapon} ${mode}`] ??= notoRun({ weapon, mode }));
+ 
+-test('⑭ 칼끝이 칼집 입으로 들어감 — 칼집 몸 옆으로 드는 스텝 없음 (사람 · AI 허리 대기 × 우치가타나 · 무라마사 · 쿠사나기)', () => {
++/** ⑭ 의 한 칸: 칼끝이 칼집 안으로 들고 · 그 앞 스텝이 입 곁(iai_obi.mjs notoEven — 입 테두리 아래 0.03 m 안 · 단면 1.3 배 안) · 칼집 몸 옆으로 든 스텝 0 */
++const MOUTH_OK = ['uchigatana', 'muramasa']; // 모노호시자오는 팔 · 손목이 칼끝을 입에 못 댐(11/14 — 기록 §15) · 쿠사나기는 아래 따로
++function viaMouthOnly(weapon, mode) {
++  const e = noto(weapon, mode).even;
++  assert.ok(e && e.entry, `${weapon} ${mode} 칼끝이 칼집 안으로 듦`);
++  assert.ok(e.entry.viaMouth, `${weapon} ${mode} 칼끝이 칼집 입 곁에서 들어감 (앞 스텝 입 밖 ${e.entry.prevY} m · 단면 ${e.entry.prevE} 배)`);
++  assert.equal(e.sideEntries, 0, `${weapon} ${mode} 칼집 몸 옆으로 든 스텝 ${JSON.stringify(e.sideAt)}`);
++}
++test('⑭ 칼끝이 칼집 입으로 들어감 — 칼집 몸 옆으로 드는 스텝 없음 (사람 · AI 허리 대기 × 우치가타나 · 무라마사)', () => {
+   // 11/19 A11: AI 도 선 채 허리 대기(사장님 'AI 도 원전 꼴' — 전 웅크린 대기는 이 시험을 넘었음) → AI 몸 납도 칼끝이 입 밖 0.28 ~ 0.44 m 에서 칼집 옆으로 들었음.
+   //  11/19 보정 v2 묶음(4 단계): 칼 팔 몸 규칙 A4 ~ A6(손 목표 자르기 · 날 미리 돌리기 · 두손 칼 빈팔 닿는 곳 — 사람과 같은 조건) · 닿음 신호(납도 = 기다리는 꼴 — 앞 바닥 · 엇갈림 막기 꺼짐)로
+   //  우치가타나 · 무라마사는 사람과 같게 입으로 듦. 쿠사나기 AI 는 입 밖 3.3 cm(문턱 3 cm · 사람 2.5 cm)라 아직 뺌 — A12(걸음 덮개 지움) 뒤에도 같음.
+   //  남은 몫은 몸 규칙이 아니라 AI 반응 시간(AI_REACT.face 0.2 s — fighter.js updateHeading 이 0.2 s 전 과녁 자리를 봄 · AI 감각 — 기록 human_ai_parity A17 '그대로 — AI 본성' · §10):
+   //  사람 몸에 aiControlled 만 켜도 3.3 cm · AI 몸에서 그 반응 시간만 빼면(재기만) 2.4 cm. 긴 칼날이라 몸 돌림 차가 칼끝에서 커짐 — 반응 시간은 AI 본성이라 그대로 두고 뺌
+-  for (const weapon of WEAPONS)
+-    for (const mode of ['hip', 'ai']) {
+-      if (mode === 'ai' && weapon === 'kusanagi') continue;
+-      if (weapon === 'monohoshizao') continue; // (웅크림 판 AI 는) 대기 칼이 자세를 못 지킴 (② 머리말) · 허리 대기는 칼집 입을 허리띠 곁에 둔 뒤 팔 · 손목이 칼끝을 입에 못 댐 (11/14 '허공에 붕 떠보이는데' 뒤 — 모자람 · 기록 §15)
+-      const e = noto(weapon, mode).even;
+-      assert.ok(e && e.entry, `${weapon} ${mode} 칼끝이 칼집 안으로 듦`);
+-      assert.ok(e.entry.viaMouth, `${weapon} ${mode} 칼끝이 칼집 입 곁에서 들어감 (앞 스텝 입 밖 ${e.entry.prevY} m · 단면 ${e.entry.prevE} 배)`);
+-      assert.equal(e.sideEntries, 0, `${weapon} ${mode} 칼집 몸 옆으로 든 스텝 ${JSON.stringify(e.sideAt)}`);
+-    }
++  // 12/13 가름(새 몸 기준 — 기록 docs/strike/physics2_notes/r55_goals.md §15-55 · §15-58): 입 곁의 선(칼끝이 입 테두리 아래 얼마에서 칼집 벽을 지나 들어도 입으로 든 것으로 치나)은 모든 칼 0.03 m 그대로.
++  //  잰 값(입 테두리 아래 깊이 · 옛 몸 → 새 몸): 우치가타나 −0.007 → 0.016 · 무라마사 −0.001 → −0.009 · 쿠사나기 사람 0.025 → 0.032 · 쿠사나기 AI 0.033 → 0.032 m.
++  //  쿠사나기는 선을 2 mm 넘는다 — 이 줄에서 떼어 아래 '⑭ 쿠사나기' 로 가르고 되살릴 과녁으로 둔다(선을 넓히지 않음). 11/19 에 빼 두었던 쿠사나기 AI 도 그 줄에서 본다.
++  for (const weapon of MOUTH_OK) for (const mode of ['hip', 'ai']) viaMouthOnly(weapon, mode);
++});
++
++// ⑭ 쿠사나기 — 되살릴 과녁(12/13): 긴 칼날(0.8 m)이라 같은 몸 돌림에 칼끝이 더 가, 새 몸에서 사람 · AI 모두 입 테두리 아래 0.032 m 에서 벽을 스치며 든다(선 0.03 · 옛 몸 사람 0.025 · AI 0.033).
++//  되살리는 길은 선을 넓히는 것이 아니라 납도 손 길이 칼끝을 입 안으로 넣게 하는 것. 지금 깨지는 글: 'kusanagi hip 칼끝이 칼집 입 곁에서 들어감 (앞 스텝 입 밖 0.032 m · 단면 1.2 배)'
++test('⑭ 쿠사나기 — 칼끝이 칼집 입으로 들어감 · 칼집 몸 옆으로 드는 스텝 없음 (사람 · AI 허리 대기)', () => {
++  for (const mode of ['hip', 'ai']) viaMouthOnly('kusanagi', mode);
+ });
+diff --git a/tools/sim/known_failing.tsv b/tools/sim/known_failing.tsv
+index d2878460..2d94a045 100644
+--- a/tools/sim/known_failing.tsv
++++ b/tools/sim/known_failing.tsv
+@@ -11,7 +11,7 @@ tools/sim/de_dirty.test.mjs	되살릴 과녁	칼 씨름 1] (기본 켬): 묶인
+ tools/sim/de_dirty.test.mjs	되살릴 과녁	파고들기 몸: 서서 앞으로 세게 밀면 박찬 앞 걸음 둘(× digV ÷ 앞 걷는 빠르기 · 파고들기 걸음 표시) · 기력 pushCost 한 번 · 셋째 걸음은 보통 · 넘어지지 않음 · 보통 걸음보다 1 m 에 빨리 닿음
+ tools/sim/finger_cut.test.mjs	되살릴 과녁	켬 = 의도대로: 허공 긋기 — arm · gain 은 칼끝 · 손이 빨라짐 (롱소드 · 우치가타나)
+ tools/sim/iai_obi.test.mjs	되살릴 과녁	⑩ 누운 몸 — 네 방향 쓰러짐에서 땅 · 몸통 · 다리 안 뚫음 · 칼집 쪽이 위인 몸도 칼집이 허공으로 서지 않음
+-tools/sim/iai_obi.test.mjs	다시 못박음	⑭ 칼끝이 칼집 입으로 들어감 — 칼집 몸 옆으로 드는 스텝 없음 (사람 · AI 허리 대기 × 우치가타나 · 무라마사 · 쿠사나기)
++tools/sim/iai_obi.test.mjs	되살릴 과녁	⑭ 쿠사나기 — 칼끝이 칼집 입으로 들어감 · 칼집 몸 옆으로 드는 스텝 없음 (사람 · AI 허리 대기)
+ tools/sim/it_back_cap.test.mjs	되살릴 과녁	실제 몸: 이어 물러서면 다섯째 디딤부터 뒷걸음 × 0.7 — 꾸준한 뒷걸음이 한도 없는 판의 0.6 ~ 0.8 배 · 멈추면 셈 0
+ tools/sim/motion_regress.test.mjs	되살릴 과녁	맞는 긋기(걸어 들어가 곁눈 베기): C 물리 두 수(걸음 운동량 · 칼날 자리 무게)를 빼면 11/16 값 그대로 — 차이는 C 몫뿐
+ tools/sim/motion_regress.test.mjs	되살릴 과녁	허공 kote: 걸린 시간 · 칼끝 길 · 칼끝 최고 = 11/16 ± 5 % · 같은 수가 남

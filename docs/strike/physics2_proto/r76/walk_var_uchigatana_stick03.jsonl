@@ -1,0 +1,15 @@
+{"variant":"그대로","set":{},"weapon":"uchigatana","stick":0.3,"n":64,"in":25,"fell":21,"late":18,"stalled":45,"closeMps":0.28}
+{"variant": "박자 2.6", "set": {"cadence0": 2.6}, "weapon": "uchigatana", "stick": 0.3, "n": 64, "in": 64, "fell": 0, "late": 0, "stalled": 1, "closeMps": 0.32}
+{"variant": "동방 걸음 값 통째로", "set": {"all": "CHINESE_GAIT"}, "weapon": "uchigatana", "stick": 0.3, "n": 64, "in": 63, "fell": 1, "late": 0, "stalled": 20, "closeMps": 0.37}
+{"variant": "두 발 닿는 몫 0.18", "set": {"dsFrac": 0.18}, "weapon": "uchigatana", "stick": 0.3, "n": 64, "in": 33, "fell": 11, "late": 20, "stalled": 36, "closeMps": 0.35}
+{"variant": "자세 길이 0.55", "set": {"guardLength": 0.55}, "weapon": "uchigatana", "stick": 0.3, "n": 64, "in": 8, "fell": 38, "late": 18, "stalled": 54, "closeMps": 0.27}
+{"variant": "동방 높이(0.88 · 0.95)", "set": {"guardHeight": 0.88, "walkHeight": 0.95}, "weapon": "uchigatana", "stick": 0.3, "n": 64, "in": 64, "fell": 0, "late": 0, "stalled": 6, "closeMps": 0.36}
+{"variant": "발 들기 0.05", "set": {"lift": 0.05, "liftSettle": 0.03}, "weapon": "uchigatana", "stick": 0.3, "n": 64, "in": 17, "fell": 22, "late": 25, "stalled": 47, "closeMps": 0.27}
+{"variant": "지나 딛기", "set": {"footwork": "pass"}, "weapon": "uchigatana", "stick": 0.3, "n": 64, "in": 64, "fell": 0, "late": 0, "stalled": 0, "closeMps": 0.35}
+{"variant": "닿는 한도 없음", "set": {"reachMax": null}, "weapon": "uchigatana", "stick": 0.3, "n": 64, "in": 61, "fell": 0, "late": 3, "stalled": 14, "closeMps": 0.28}
+{"variant": "자세 길이 고쳐 딛기 끔", "set": {"settleStance": false}, "weapon": "uchigatana", "stick": 0.3, "n": 64, "in": 25, "fell": 21, "late": 18, "stalled": 45, "closeMps": 0.28}
+{"variant": "빠르기 배율 1", "set": {"speedMul": 1}, "weapon": "uchigatana", "stick": 0.3, "n": 64, "in": 57, "fell": 5, "late": 2, "stalled": 11, "closeMps": 0.43}
+{"variant": "버티기 끔", "set": {"steady": 0}, "weapon": "uchigatana", "stick": 0.3, "n": 64, "in": 27, "fell": 21, "late": 16, "stalled": 43, "closeMps": 0.28}
+{"variant": "보폭 0.35", "set": {"maxStride": 0.35}, "weapon": "uchigatana", "stick": 0.3, "n": 64, "in": 25, "fell": 21, "late": 18, "stalled": 45, "closeMps": 0.28}
+{"variant": "따라붙는 거리 0.42", "set": {"trailReach": 0.42}, "weapon": "uchigatana", "stick": 0.3, "n": 64, "in": 57, "fell": 6, "late": 1, "stalled": 11, "closeMps": 0.32}
+{"variant": "앞 무게 0.55", "set": {"weightFront": 0.55}, "weapon": "uchigatana", "stick": 0.3, "n": 64, "in": 40, "fell": 15, "late": 9, "stalled": 35, "closeMps": 0.29}
