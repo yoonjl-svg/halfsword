@@ -7,7 +7,7 @@
 //   길을 갈 때는 몸이 갈 점을 보니(fieldFace) AI 의 간 보기 · 물러남 스틱(상대 쪽 틀)은 뜻이 없어 늘 갈 점으로 (상대가 막이 너머면 쫓아올 수 없음) · 공격 휘두름 · 쓰러짐은 그대로.
 //  원 무대(1:1 · 여정 · 다른 판)는 막이가 없어 곧장 돌아간다 (관문 바이트 같음).
 // ─────────────────────────────────────────────────────────────
-import { fieldOf, inLaneBox, segThroughLane } from './field.js';
+import { fieldOf, inLaneBox, segThroughLane, foeHidden } from './field.js';
 import { pointBody, inPoint } from './capture.js'; // 거점전 두 거점 쥐기 (11/21)
 import { captureGoal, CAPTURE_AI } from './capture_ai.js';
 
@@ -23,6 +23,7 @@ export const FIELD_ROUTE = Object.freeze({
   engage: 1.2, // '싸우는 중' = 동료 ↔ 그 동료의 상대 가슴 사이가 동료 칼끝 + 이만큼(m) 안
   back: 1.5, // 그래도 그 길목이 가장 짧으면 길목 안으로 들어가 동료 뒤에 서지 않고 내 쪽 머리 점에서 이만큼(m) 뒤에서 기다림 [사장님 확인 전]
   stop: 0.5, // 기다리는 자리에 이만큼(m) 다가가면 섬
+  faceNear: 3, // 길을 가도 상대가 보이고 가슴 사이가 이만큼(m) 안이면 상대를 봄 (탑 모서리 너머 · 다리 끝 — 등을 보이지 않게) (12/13)
 });
 
 const reachOf = (g) => g.aiCtl?.M?.reach ?? g.swordArt?.measure?.reach ?? 1.8;
@@ -176,7 +177,7 @@ export function routeThroughField(ai) {
   if (F.kind === 'circle') return;
   const foe = ai.foe;
   f.fieldFace = null;
-  if (!f.alive || !foe?.alive || f.state !== 'stand' || f.feetHeld || f.revival || !f.armed || f.pickup) return; // 칼을 놓쳤으면 제 칼 줍기(pickup.js aiPickup)가 먼저
+  if (!f.alive || !foe?.alive || f.state !== 'stand' || f.revival || !f.armed || f.pickup) return; // 칼을 놓쳤으면 제 칼 줍기(pickup.js aiPickup)가 먼저 · 판 시작 발 묶임(feetHeld) 동안에도 길은 셈해 길목 쪽을 봄 — 스틱은 몸이 읽지 않음 (12/13)
   if (f.capture && captureSteer(ai, F)) return; // 거점전 (11/21): 맡은 거점으로 · 싸우는 중이면 아래 상대 쪽 길로
   const p = f.bodies.pelvis.translation();
   let q = foe.bodies.pelvis.translation();
@@ -217,7 +218,9 @@ export function routeThroughField(ai) {
     ai.fieldLane = r.lane;
   }
   const w = r.way;
-  f.fieldFace = r.hold ? { x: r.hold.cx, y: q.y, z: r.hold.cz } : { x: w.x, y: q.y, z: w.z }; // 바라볼 곳 = 갈 점 (기다리면 길목 가운데) (다음 스텝 — match.js)
+  const fp = foe.bodies.chest.translation(), pc = f.bodies.chest.translation();
+  const faceFoe = !foeHidden(f, foe) && Math.hypot(fp.x - pc.x, fp.z - pc.z) < FIELD_ROUTE.faceNear; // 보이는 가까운 상대 — 길을 가도 상대를 봄 (12/13)
+  f.fieldFace = faceFoe ? null : r.hold ? { x: r.hold.cx, y: q.y, z: r.hold.cz } : { x: w.x, y: q.y, z: w.z }; // 바라볼 곳 = 갈 점 (기다리면 길목 가운데) (다음 스텝 — match.js)
   if (r.hold && Math.hypot(r.hold.x - p.x, r.hold.z - p.z) < FIELD_ROUTE.stop) {
     if (!(ai.mode === 'attack' && (ai.phase === 'strike' || ai.phase === 'follow'))) { f.move.set(0, 0); f.stickX = f.stickY = 0; }
     return;

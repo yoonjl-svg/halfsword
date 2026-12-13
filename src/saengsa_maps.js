@@ -43,6 +43,9 @@ export const SAENGSA_MAPS = Object.freeze([
     point: 1.2, // 거점 원 — 문길 가운데 ((나) 몫)
     camOut: -0.45, // 카메라는 바깥 성벽 안쪽 면에서 이만큼 안 (음수 = 안쪽)
     sweep: { r0: 12.5, h0: 10 }, // 바깥 성벽 위로 훑음 (안뜰 안 · 성벽 둘 위에서 문 둘이 다 보이게)
+    // 안뜰 나무 상자 (12/13 — 전엔 그림만이라 몸 · 칼이 지나갔다): [x, 붙은 바깥 성벽 쪽(z 부호), 너비 x, 깊이 z, 높이] — mapGeo 가 판 가운데 점대칭 짝을 더함(두 편 같게).
+    //  충돌체 · AI 띠(edgeDist — 가까이 가지 않음)이되 길 셈(segBlocked)에는 넣지 않음 (바깥 테두리처럼 — 상자 하나 때문에 문으로 돌아가지 않게) · 시야는 가리지 않음(낮음)
+    props: [[-11.2, -1, 1.3, 0.75, 0.85], [-9.9, -1, 0.8, 0.7, 0.55], [-6.4, 1, 1.0, 0.7, 0.7]],
   }),
 ]);
 export const SAENGSA_MAP_BY_ID = Object.freeze(Object.fromEntries(SAENGSA_MAPS.map((m) => [m.id, m])));
@@ -69,7 +72,7 @@ export const mapOfSetup = (setup) => saengsaMapOf(setup?.round ?? 0, setup?.roun
 /** 표 한 줄 → 셈한 몫 (막이 상자 · 길목 · 충돌체 · 거점 · 시작 자리 · 카메라 테두리) — 그림 · 물리 · AI · 작은 그림이 같이 읽는다 */
 export function mapGeo(m) {
   const hx = m.size[0] / 2, hz = m.size[1] / 2;
-  const blocks = [], lanes = [], colliders = [], rails = [], points = [];
+  const blocks = [], lanes = [], colliders = [], rails = [], points = [], props = [];
   const box = (x0, x1, y0, y1, z0, z1) => colliders.push({ c: [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2], h: [(x1 - x0) / 2, (y1 - y0) / 2, (z1 - z0) / 2] });
   const L = m.lanes, lw = L.width / 2, ll = L.length / 2;
   const laneZ = [-L.z, L.z];
@@ -118,6 +121,14 @@ export function mapGeo(m) {
       box(-ll, ll, G.roof, G.height, zc - lw, zc + lw); // 문루 지붕 (문길 위)
     }
   }
+  // 안뜰 소품 (상자 — 바깥 성벽에 붙임 · 점대칭 짝)
+  for (const [x, s, w, d, h] of m.props ?? []) {
+    for (const k of [1, -1]) {
+      const px = x * k, side = s * k, z0 = side < 0 ? -hz : hz - d, z1 = side < 0 ? -hz + d : hz;
+      props.push({ x0: px - w / 2, x1: px + w / 2, z0, z1, h, kind: 'crate' });
+      box(px - w / 2, px + w / 2, 0, h, z0, z1);
+    }
+  }
   for (const zc of laneZ) {
     const head = m.stream ? 0.6 : 0.6;
     lanes.push({ x0: -ll, x1: ll, z0: zc - lw, z1: zc + lw, ends: [{ x: -ll - head, z: zc }, { x: ll + head, z: zc }] });
@@ -130,6 +141,7 @@ export function mapGeo(m) {
     blocks,
     lanes,
     rails,
+    props, // 소품 (상자 — 충돌체 · edgeDist 만 · 길 셈 · 시야에는 없음)
     colliders,
     points, // 거점 ((나) 몫)
     chokes: lanes.flatMap((l) => l.ends), // 길목 점 = 길목 양쪽 머리 ((나) 몫 · AI 길이 지금 읽음)

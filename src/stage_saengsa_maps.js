@@ -300,12 +300,14 @@ export function buildSaengsaCourt(scene, { hemi, sun } = {}) {
       K.put('outer', box(along ? 0.55 : 0.9, 0.55, along ? 0.9 : 0.55), CC.wall, [x, eh + 0.45, z], [0, 0, 0], 1, { vary: 0.1 });
     }
   }
-  // 가운데 성벽 · 문루 탑 (보이는 꼴 = 막이)
+  // 가운데 성벽 · 문루 탑 (보이는 꼴 = 막이) · 가운데 성벽 위 성가퀴 (바깥 성벽과 같은 꼴 — 12/13 · 문루 탑 위는 지붕이 덮음)
   const inner = [];
   for (const b of G.blocks) {
     const h = b.kind === 'tower' ? m.gate.height : m.wall.height;
     wallBox(b, h, 'inner');
-    inner.push({ ...b, y0: 0, y1: h + 0.2 });
+    const merlon = b.kind === 'wall';
+    if (merlon) for (let t = 0.4; t < b.z1 - b.z0 - 0.3; t += 1.1) K.put('inner', box(b.x1 - b.x0 - 0.3, 0.55, 0.55), CC.wall, [(b.x0 + b.x1) / 2, h + 0.45, b.z0 + t], [0, 0, 0], 1, { vary: 0.1 });
+    inner.push({ ...b, y0: 0, y1: h + (merlon ? 0.75 : 0.2) });
   }
   // 문루 지붕 (문길 위 — 지붕 밑 gate.roof · 위 gate.height) · 기와 덮개 · 들보
   for (const R of G.roofs) {
@@ -320,10 +322,12 @@ export function buildSaengsaCourt(scene, { hemi, sun } = {}) {
     const a = (i / 16) * Math.PI * 2 + r() * 0.2, d = 150 + r() * 80;
     K.put('hill', new THREE.SphereGeometry(1, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), r() < 0.5 ? C.hill : C.hillFar, [Math.cos(a) * d, -2, Math.sin(a) * d], [0, r() * 6, 0], [40 + r() * 50, 16 + r() * 26, 30 + r() * 40], { vary: 0.15 });
   }
-  // 안뜰 소품: 성벽 밑 나무 상자 · 물동이 (막이 밖 — 성벽에 붙여 둠)
-  for (let i = 0; i < 10; i++) {
-    const s = r() < 0.5 ? -1 : 1, x = s * (3 + r() * (hx - 6)), z = (r() < 0.5 ? -1 : 1) * (hz - 0.45);
-    K.put('timber', box(0.6 + r() * 0.3, 0.5 + r() * 0.3, 0.55), CC.timber, [x, 0.3, z], [0, r() * 0.3, 0], 1, { vary: 0.2 });
+  // 안뜰 소품: 바깥 성벽 밑 나무 상자 (12/13 — 자리 · 크기 = 무대 표 props · 충돌체와 같은 상자. 전엔 그림만 무작위 자리라 몸이 지나갔다) — 몸통 · 위아래 테 · 모서리 띠
+  for (const P of G.props) {
+    const w = P.x1 - P.x0, d = P.z1 - P.z0, cx = (P.x0 + P.x1) / 2, cz = (P.z0 + P.z1) / 2;
+    K.put('timber', box(w, P.h, d), CC.timber, [cx, P.h / 2, cz], [0, 0, 0], 1, { uv: 'box', uvScale: 0.6, vary: 0.15 });
+    for (const y of [0.06, P.h - 0.06]) K.put('timber', box(w + 0.04, 0.08, d + 0.04), CC.wallDark, [cx, y, cz], [0, 0, 0], 1, { vary: 0.1 });
+    for (const sx of [-1, 1]) K.put('timber', box(0.07, P.h - 0.02, d + 0.03), CC.wallDark, [cx + sx * (w / 2 - 0.02), P.h / 2, cz], [0, 0, 0], 1, { vary: 0.1 });
   }
 
   const mats = {

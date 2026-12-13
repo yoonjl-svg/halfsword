@@ -1164,7 +1164,10 @@ export class Fighter {
     if (this.state === 'stand' || this.state === 'getup' || this.state === 'kneel') {
       if (this.faceTarget) {
         const p = this.bodies.pelvis.translation();
-        const tg0 = this.aiControlled && AI_REACT.on ? this.reactTarget(dt) : this.faceTarget; // AI 반응 시간(AI_REACT): face s 전의 상대 자리를 본다
+        // AI 반응 시간(AI_REACT): face s 전의 상대 자리를 본다. 길목 점을 보는 동안(faceField — 생사전 전용 맵에서 막이 너머 상대를 두고 길목으로 감)은 그 점을 곧장 —
+        //  12/13 전엔 셋 이상 판(reactTargetFoes — 상대 골반 기록)이 이 점을 버려 벽 너머 상대를 쳐다보며 옆걸음질했다 (사장님 12/13 'ai들이 실제 벽으로 인식 못 하는 듯'). 기록은 늘 이어 적음
+        const rt = this.aiControlled && AI_REACT.on ? this.reactTarget(dt) : null;
+        const tg0 = rt && !this.faceField ? rt : this.faceTarget;
         const tg = this.pickup?.face ?? tg0; // 떨어진 칼을 줍는 동안(웅크려 손을 뻗는 동안만)은 칼 쪽으로 (src/pickup.js)
         const rf = this.run?.back ? runFace(this) : null; // 뛰는 동안은 뛰는 쪽을 봄 (11/18 — src/run.js · 빠르기는 아래 그대로) · 뛰다 멈춰 줄어드는 동안은 가는 쪽 (11/20)
         const want = rf ?? Math.atan2(-(tg.z - p.z), tg.x - p.x);

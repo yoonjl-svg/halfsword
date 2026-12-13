@@ -15,7 +15,7 @@
 import { guarded, rethrowRapier } from './rapier_guard.js'; // 11/17 Rapier 콜백 예외 드러내기
 import * as THREE from 'three';
 import { ANATOMY, ARENA, COMBAT, realS } from './config.js';
-import { fieldOf } from './field.js'; // 지도 꼴 (11/21 — 벽을 등짐: 원 무대는 가운데에서 거리 그대로)
+import { fieldOf, foeHidden } from './field.js'; // 지도 꼴 (11/21 — 벽을 등짐: 원 무대는 가운데에서 거리 그대로) · 벽 너머 상대 (12/13)
 import { prepareRevolverReload, playRevolverReload } from './revolver_reload_audio.js';
 const _rg = {}; // Rapier 콜백 예외 통 (11/17 — rapier_guard.js: 콜백 안 예외를 적고 엔진 부름 뒤 node 에서 다시 던짐)
 
@@ -149,8 +149,9 @@ export function gunPose(f, pose) {
   if (g.h == null) updateAimSpan(g, 0);
   const sw = gunSway(g.t ?? 0, f.index * 2.1, _sw);
   const rs = g.rs ?? { yaw: 0, pitch: 0 };
-  const t = gunAimTarget(foe, g.h, { yaw: sw.yaw + rs.yaw, pitch: sw.pitch + rs.pitch }, _gt);
   const c = f.bodies.chest.translation();
+  // 성벽 안뜰 (12/13): 상대가 벽 너머(안 보임)면 그 몸을 겨누지 않고 몸 앞 5 m 가슴 높이로 (사람 · AI 같음 — 벽에 레이저 점을 찍으며 숨은 상대를 따라가지 않게)
+  const t = foeHidden(f, foe) ? _gt.set(c.x + Math.cos(f.heading) * 5, c.y - 0.1, c.z - Math.sin(f.heading) * 5) : gunAimTarget(foe, g.h, { yaw: sw.yaw + rs.yaw, pitch: sw.pitch + rs.pitch }, _gt);
   _gq.copy(f.yaw).invert();
   _ga.set(t.x - c.x, t.y - c.y, t.z - c.z).applyQuaternion(_gq).sub(_gp.set(S[0], S[1], S[2]));
   if (_ga.lengthSq() < 1e-6) _ga.set(1, 0, 0);
