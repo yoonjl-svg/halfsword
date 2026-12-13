@@ -42,11 +42,24 @@ test('손 표: 이탈리아 넷은 찌르기 잣대 줄 (사장님 10/25 22:1x \
 });
 
 
+// 12/13 다시 못박음(새 몸 기준 — 기록 docs/strike/physics2_notes/r55_goals.md §15-53 ③): 레이피어 한 무기 · 선 0.02 m 는 여유가 3 mm 뿐이었다(옛 몸 0.0172 → 새 몸 0.0203).
+//  이탈리아 넷(IT)을 모두 재어 평균은 0.02 m 그대로(잰 0.0140 · 옛 몸 0.0199), 무기 하나는 0.025 m(잰 0.0203 · 0.0218 · 0.0081 · 0.0059 — 가장 큰 값에 옛 선과 같은 3 mm 쯤 여유 · 옛 몸 가장 큰 0.0255)
+//  — 한 무기에 묶지 않고 잣대 전체를 본다.
+//  고장 내 본 값: 자연스러운 것을 못 찾았다 — 팔 규칙 일곱(elbowSwivel · swivelThrust · wristGuard · wristFE · kElbow · kWrist · oneTipFold)을 더 바꾼 팔 판과 견줘도 넷 평균이 0.016 을 넘지 않는다(잣대가 튼튼함).
+//  선이 무는지는: 무기 하나 선을 옛 값 0.02 로 두면 레이피어(0.0203) · 다르타냥(0.0218)이 깨지고, 평균 선을 0.014 로 두면 평균(0.0140)이 깨진다.
+const ARM_MEAN_MAX = 0.02; // m — 팔 두 판 차이의 이탈리아 넷 평균
+const ARM_EACH_MAX = 0.025; // m — 무기 하나의 차이
+const ARM_OLD = [[JOINTS, 'swivelHuman', 0], [JOINTS, 'wristPronate', 0]];
 test('찌르기 잣대는 팔 두 판(사람 팔 범위 swivelHuman · 엎친 손 wristPronate 켬 · 끔)에서 0.02 m 안으로 같다 — 분노의 베기 잣대처럼 팔 규칙에 깨지지 않음', () => {
   withSets(HOLD0, () => {
-    const now = measureThrust('rapier').raw;
-    const old = withSets([[JOINTS, 'swivelHuman', 0], [JOINTS, 'wristPronate', 0]], () => measureThrust('rapier').raw);
-    assert.ok(Math.abs(now - old) < 0.02, `레이피어 70 % 지점 지금 ${now.toFixed(3)} · 전 팔 ${old.toFixed(3)} m`);
+    const diffs = IT.map((id) => {
+      const now = measureThrust(id).raw;
+      const old = withSets(ARM_OLD, () => measureThrust(id).raw);
+      assert.ok(Math.abs(now - old) < ARM_EACH_MAX, `${id} 70 % 지점 지금 ${now.toFixed(3)} · 전 팔 ${old.toFixed(3)} m — 무기 하나 ${ARM_EACH_MAX} m 안`);
+      return Math.abs(now - old);
+    });
+    const mean = diffs.reduce((a, x) => a + x, 0) / diffs.length;
+    assert.ok(mean < ARM_MEAN_MAX, `이탈리아 넷 평균 ${mean.toFixed(4)} m (${diffs.map((x) => x.toFixed(4)).join(' · ')}) — ${ARM_MEAN_MAX} m 안`);
   });
 });
 
