@@ -114,12 +114,13 @@ export function lungeAt({ w = 'rapier', opp = 'longsword', gap = 2.2, seed = 9, 
     const ps = new PlayerSecretWatch(P, A);
     ps.openWindow({ ev: 'risoluto', path: 'touch', held: 0 });
     const o = ps.fire();
-    const out = { gap: r3(gap), d0: r3(P.foeDistance()), near0: bladesNear(P, A), ok: !!(o && P.skill.secret(o)), sev: 0, hit: false, body: null, clash: null, over: null, slide: null, foot: null, blocked: null, tipMax: 0, ai: null, aiBody: null, tipGapMin: Infinity };
+    const out = { gap: r3(gap), d0: r3(P.foeDistance()), near0: bladesNear(P, A), ok: !!(o && P.skill.secret(o)), sev: 0, hit: false, wounds: [], body: null, clash: null, over: null, slide: null, foot: null, blocked: null, tipMax: 0, ai: null, aiBody: null, tipGapMin: Infinity };
     const t0 = G.t;
     const ow = G.combat.hooks.onWound;
     G.combat.hooks.onWound = (att, vic, r, ...rest) => {
       ow?.(att, vic, r, ...rest);
       if (att !== P || vic !== A) return;
+      out.wounds.push({ t: r3((G.t - t0) / K), type: r.type, sev: r3(r.severity ?? 0), e: r3(r.energy) }); // 상처마다 때 · 꼴(stab · cut · blunt) · 심각도 · 에너지 (12/13 — 찌르기가 닿았나를 꼴로 가름)
       if (r.type !== 'blunt' && (r.severity ?? 0) > 0) (out.sev += r.severity), (out.hit = true);
       if (out.body == null) Object.assign(out, { body: r3((G.t - t0) / K), bodyType: r.type, bodyE: r3(r.energy), aiBody: { mode: G.ai.mode, void: G.ai.mode === 'defend' ? !!G.ai.defVoid : null } });
     };

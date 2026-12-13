@@ -69,15 +69,23 @@ test('A: 같은 자리 같은 런지 — 판정 배율 0.5 의 심각도 < 1.3 �
 // 11/11 사장님 "런지 거리는 0.45로 해" 뒤에도 아래는 이 기록을 쓴 때의 장면(리솔루토 미끄러짐 0.6 = 고노센 iaiStep)으로 본다 — 옛 장면 재현 (0.45 판은 gk_ghost.test.mjs)
 const SLIDE06 = (fn) => withCfg({ risolutoSlide: 0.6 }, fn);
 
+// 12/13 다시 못박음(새 몸 기준 — 기록 docs/strike/physics2_notes/r55_goals.md §15-53 ③ · §15-54 ④): 칼끝은 두 몸에서 같게 모자란다(3.2 m: −0.86 → −0.88 m).
+//  새 몸은 3.2 m 에서 런지가 빗나간 뒤 몸이 더 나아가(두 몸 모두 1.7 m 쯤) 0.84 s 에 거두는 칼이 스쳐 베기 상처(51 J · 심각도 0.06)가 난다 — 옛 줄 '맞음 없음'은 그 스침까지 셌다.
+//  지키는 것은 '먼 데서 낸 찌르기는 닿지 않는다': 먼 거리마다 칼끝 모자람(−0.1 아래) + 찌르기 상처(stab) 없음. 거리를 둘에서 넷으로.
+//  고장 내 본 값: 미끄러짐 한도(risolutoSlide)를 1.6 으로 늘려 모자란 거리를 몸이 메우게 하면 2.8 m 에서 찌르기 상처가 나 깨짐.
+const LUNGE_NEAR = [1.9, 2.2];
+const LUNGE_FAR = [2.8, 3.0, 3.2, 3.5];
+const stabs = (r) => r.wounds.filter((w) => w.type === 'stab');
 test('런지: 가까우면 맞음 · 먼 데서 내면 칼끝이 모자라 빗나감 (자동 겨눔은 줄만 — 모자란 거리를 메우지 않음)', () => SLIDE06(() => {
-  for (const gap of [1.9, 2.2]) {
+  for (const gap of LUNGE_NEAR) {
     const r = lungeAt({ gap });
     assert.ok(r.hit && r.sev > 0, `${gap} m 맞음 ${JSON.stringify(r)}`);
+    assert.equal(r.wounds[0]?.type, 'stab', `${gap} m 첫 상처가 찌르기 ${JSON.stringify(r.wounds)}`);
     assert.ok(r.over > 0, `${gap} m 칼끝이 겨눈 곳을 지남 ${r.over}`);
   }
-  for (const gap of [2.8, 3.2]) {
+  for (const gap of LUNGE_FAR) {
     const r = lungeAt({ gap });
-    assert.equal(r.hit, false, `${gap} m 빗나감 ${JSON.stringify(r)}`);
+    assert.equal(stabs(r).length, 0, `${gap} m 빗나감 — 찌르기 상처 없음 ${JSON.stringify(r.wounds)}`);
     assert.ok(r.over < -0.1, `${gap} m 칼끝 모자람 ${r.over}`);
   }
 }));
