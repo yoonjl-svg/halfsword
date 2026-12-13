@@ -1,0 +1,49 @@
+{"variant": "그대로", "set": {}, "weapon": "kusanagi", "stick": 1, "n": 64, "in": 64, "fell": 0, "late": 0, "stalled": 0, "closeMps": 0.89}
+{"variant": "그대로", "set": {}, "weapon": "muramasa", "stick": 1, "n": 64, "in": 64, "fell": 0, "late": 0, "stalled": 0, "closeMps": 0.88}
+{"variant": "그대로", "set": {}, "weapon": "uchigatana", "stick": 1, "n": 64, "in": 64, "fell": 0, "late": 0, "stalled": 0, "closeMps": 0.89}
+{"variant": "박자 2.4", "set": {"cadence0": 2.4}, "weapon": "uchigatana", "stick": 0.3, "n": 64, "in": 49, "fell": 13, "late": 2, "stalled": 22, "closeMps": 0.28}
+{"variant": "박자 2.4", "set": {"cadence0": 2.4}, "weapon": "uchigatana", "stick": 0.45, "n": 64, "in": 45, "fell": 14, "late": 5, "stalled": 20, "closeMps": 0.38}
+{"variant": "박자 2.5", "set": {"cadence0": 2.5}, "weapon": "uchigatana", "stick": 0.3, "n": 64, "in": 62, "fell": 2, "late": 0, "stalled": 2, "closeMps": 0.3}
+{"variant": "박자 2.5", "set": {"cadence0": 2.5}, "weapon": "uchigatana", "stick": 0.45, "n": 64, "in": 62, "fell": 2, "late": 0, "stalled": 2, "closeMps": 0.43}
+{"variant": "박자 2.8", "set": {"cadence0": 2.8}, "weapon": "uchigatana", "stick": 0.3, "n": 64, "in": 64, "fell": 0, "late": 0, "stalled": 1, "closeMps": 0.31}
+{"variant": "박자 2.8", "set": {"cadence0": 2.8}, "weapon": "uchigatana", "stick": 0.45, "n": 64, "in": 63, "fell": 1, "late": 0, "stalled": 0, "closeMps": 0.46}
+{"variant": "박자 2.6", "set": {"cadence0": 2.6}, "weapon": "kusanagi", "stick": 0.3, "n": 64, "in": 63, "fell": 0, "late": 1, "stalled": 1, "closeMps": 0.32}
+{"variant": "박자 2.6", "set": {"cadence0": 2.6}, "weapon": "kusanagi", "stick": 0.45, "n": 64, "in": 64, "fell": 0, "late": 0, "stalled": 0, "closeMps": 0.45}
+{"variant": "박자 2.6", "set": {"cadence0": 2.6}, "weapon": "kusanagi", "stick": 0.6, "n": 64, "in": 63, "fell": 0, "late": 1, "stalled": 1, "closeMps": 0.57}
+{"variant": "박자 2.6", "set": {"cadence0": 2.6}, "weapon": "kusanagi", "stick": 1, "n": 64, "in": 64, "fell": 0, "late": 0, "stalled": 0, "closeMps": 0.89}
+{"variant": "박자 2.6", "set": {"cadence0": 2.6}, "weapon": "muramasa", "stick": 0.3, "n": 64, "in": 64, "fell": 0, "late": 0, "stalled": 1, "closeMps": 0.32}
+{"variant": "박자 2.6", "set": {"cadence0": 2.6}, "weapon": "muramasa", "stick": 0.45, "n": 64, "in": 64, "fell": 0, "late": 0, "stalled": 0, "closeMps": 0.43}
+{"variant": "박자 2.6", "set": {"cadence0": 2.6}, "weapon": "muramasa", "stick": 0.6, "n": 64, "in": 64, "fell": 0, "late": 0, "stalled": 1, "closeMps": 0.56}
+{"variant": "박자 2.6", "set": {"cadence0": 2.6}, "weapon": "muramasa", "stick": 1, "n": 64, "in": 64, "fell": 0, "late": 0, "stalled": 0, "closeMps": 0.88}
+{"variant": "박자 2.6", "set": {"cadence0": 2.6}, "weapon": "uchigatana", "stick": 0.3, "n": 64, "in": 64, "fell": 0, "late": 0, "stalled": 1, "closeMps": 0.32}
+{"variant": "박자 2.6", "set": {"cadence0": 2.6}, "weapon": "uchigatana", "stick": 0.45, "n": 64, "in": 64, "fell": 0, "late": 0, "stalled": 0, "closeMps": 0.44}
+{"variant": "박자 2.6", "set": {"cadence0": 2.6}, "weapon": "uchigatana", "stick": 0.6, "n": 64, "in": 62, "fell": 1, "late": 1, "stalled": 2, "closeMps": 0.56}
+{"variant": "박자 2.6", "set": {"cadence0": 2.6}, "weapon": "uchigatana", "stick": 1, "n": 64, "in": 64, "fell": 0, "late": 0, "stalled": 0, "closeMps": 0.88}
+{"variant": "다리 닿는 한도 0.55(기본)", "set": {"reachMax": 0.55}, "weapon": "kusanagi", "stick": 0.3, "n": 64, "in": 61, "fell": 2, "late": 1, "stalled": 10, "closeMps": 0.29}
+{"variant": "다리 닿는 한도 0.55(기본)", "set": {"reachMax": 0.55}, "weapon": "kusanagi", "stick": 0.45, "n": 64, "in": 63, "fell": 0, "late": 1, "stalled": 5, "closeMps": 0.45}
+{"variant": "다리 닿는 한도 0.55(기본)", "set": {"reachMax": 0.55}, "weapon": "kusanagi", "stick": 0.6, "n": 64, "in": 60, "fell": 1, "late": 3, "stalled": 7, "closeMps": 0.5}
+{"variant": "다리 닿는 한도 0.55(기본)", "set": {"reachMax": 0.55}, "weapon": "kusanagi", "stick": 1, "n": 64, "in": 64, "fell": 0, "late": 0, "stalled": 0, "closeMps": 0.89}
+{"variant": "다리 닿는 한도 0.55(기본)", "set": {"reachMax": 0.55}, "weapon": "muramasa", "stick": 0.3, "n": 64, "in": 62, "fell": 0, "late": 2, "stalled": 9, "closeMps": 0.29}
+{"variant": "다리 닿는 한도 0.55(기본)", "set": {"reachMax": 0.55}, "weapon": "muramasa", "stick": 0.45, "n": 64, "in": 63, "fell": 0, "late": 1, "stalled": 2, "closeMps": 0.46}
+{"variant": "다리 닿는 한도 0.55(기본)", "set": {"reachMax": 0.55}, "weapon": "muramasa", "stick": 0.6, "n": 64, "in": 64, "fell": 0, "late": 0, "stalled": 6, "closeMps": 0.51}
+{"variant": "다리 닿는 한도 0.55(기본)", "set": {"reachMax": 0.55}, "weapon": "muramasa", "stick": 1, "n": 64, "in": 64, "fell": 0, "late": 0, "stalled": 0, "closeMps": 0.88}
+{"variant": "다리 닿는 한도 0.55(기본)", "set": {"reachMax": 0.55}, "weapon": "uchigatana", "stick": 0.3, "n": 64, "in": 61, "fell": 0, "late": 3, "stalled": 14, "closeMps": 0.28}
+{"variant": "다리 닿는 한도 0.55(기본)", "set": {"reachMax": 0.55}, "weapon": "uchigatana", "stick": 0.45, "n": 64, "in": 62, "fell": 1, "late": 1, "stalled": 6, "closeMps": 0.45}
+{"variant": "다리 닿는 한도 0.55(기본)", "set": {"reachMax": 0.55}, "weapon": "uchigatana", "stick": 0.6, "n": 64, "in": 62, "fell": 0, "late": 2, "stalled": 4, "closeMps": 0.52}
+{"variant": "다리 닿는 한도 0.55(기본)", "set": {"reachMax": 0.55}, "weapon": "uchigatana", "stick": 1, "n": 64, "in": 64, "fell": 0, "late": 0, "stalled": 0, "closeMps": 0.89}
+{"variant": "다리 닿는 한도 0.6", "set": {"reachMax": 0.6}, "weapon": "uchigatana", "stick": 0.3, "n": 64, "in": 49, "fell": 7, "late": 8, "stalled": 28, "closeMps": 0.28}
+{"variant": "다리 닿는 한도 0.6", "set": {"reachMax": 0.6}, "weapon": "uchigatana", "stick": 0.45, "n": 64, "in": 62, "fell": 0, "late": 2, "stalled": 6, "closeMps": 0.44}
+{"variant": "다리 닿는 한도 0.65", "set": {"reachMax": 0.65}, "weapon": "uchigatana", "stick": 0.3, "n": 64, "in": 26, "fell": 22, "late": 16, "stalled": 42, "closeMps": 0.28}
+{"variant": "다리 닿는 한도 0.65", "set": {"reachMax": 0.65}, "weapon": "uchigatana", "stick": 0.45, "n": 64, "in": 58, "fell": 2, "late": 4, "stalled": 6, "closeMps": 0.44}
+{"variant": "다리 닿는 한도 0.45", "set": {"reachMax": 0.45}, "weapon": "uchigatana", "stick": 0.3, "n": 64, "in": 64, "fell": 0, "late": 0, "stalled": 1, "closeMps": 0.3}
+{"variant": "다리 닿는 한도 0.45", "set": {"reachMax": 0.45}, "weapon": "uchigatana", "stick": 0.45, "n": 64, "in": 63, "fell": 0, "late": 1, "stalled": 3, "closeMps": 0.45}
+{"variant": "다리 닿는 한도 0.45", "set": {"reachMax": 0.45}, "weapon": "uchigatana", "stick": 0.6, "n": 64, "in": 61, "fell": 2, "late": 1, "stalled": 5, "closeMps": 0.52}
+{"variant": "다리 닿는 한도 0.5", "set": {"reachMax": 0.5}, "weapon": "uchigatana", "stick": 0.3, "n": 64, "in": 64, "fell": 0, "late": 0, "stalled": 4, "closeMps": 0.3}
+{"variant": "다리 닿는 한도 0.5", "set": {"reachMax": 0.5}, "weapon": "uchigatana", "stick": 0.45, "n": 64, "in": 63, "fell": 0, "late": 1, "stalled": 3, "closeMps": 0.45}
+{"variant": "다리 닿는 한도 0.5", "set": {"reachMax": 0.5}, "weapon": "uchigatana", "stick": 0.6, "n": 64, "in": 62, "fell": 0, "late": 2, "stalled": 6, "closeMps": 0.52}
+{"variant": "한도 0.55 + 앞발 먼저 걸음 빠르기 한도 0.6", "set": {"reachMax": 0.55, "followVmax": 0.6}, "weapon": "uchigatana", "stick": 0.3, "n": 64, "in": 61, "fell": 0, "late": 3, "stalled": 14, "closeMps": 0.28}
+{"variant": "한도 0.55 + 앞발 먼저 걸음 빠르기 한도 0.6", "set": {"reachMax": 0.55, "followVmax": 0.6}, "weapon": "uchigatana", "stick": 0.45, "n": 64, "in": 62, "fell": 1, "late": 1, "stalled": 6, "closeMps": 0.45}
+{"variant": "한도 0.55 + 앞발 먼저 걸음 빠르기 한도 0.6", "set": {"reachMax": 0.55, "followVmax": 0.6}, "weapon": "uchigatana", "stick": 0.6, "n": 64, "in": 64, "fell": 0, "late": 0, "stalled": 0, "closeMps": 0.68}
+{"variant": "한도 0.55 + 앞 무게 0.55", "set": {"reachMax": 0.55, "weightFront": 0.55}, "weapon": "uchigatana", "stick": 0.3, "n": 64, "in": 59, "fell": 0, "late": 5, "stalled": 21, "closeMps": 0.29}
+{"variant": "한도 0.55 + 앞 무게 0.55", "set": {"reachMax": 0.55, "weightFront": 0.55}, "weapon": "uchigatana", "stick": 0.45, "n": 64, "in": 63, "fell": 0, "late": 1, "stalled": 9, "closeMps": 0.43}
+{"variant": "한도 0.55 + 앞 무게 0.55", "set": {"reachMax": 0.55, "weightFront": 0.55}, "weapon": "uchigatana", "stick": 0.6, "n": 64, "in": 60, "fell": 2, "late": 2, "stalled": 0, "closeMps": 0.54}
