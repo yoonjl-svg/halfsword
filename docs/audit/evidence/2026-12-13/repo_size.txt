@@ -1,0 +1,5 @@
+# 저장소 크기 — git ls-tree -r -l origin/main (262f82ad)
+262f82ad 3475 194200045
+de33a91c 3471 194170671 (지난 감사)
+vendor/rapier3d-compat/ 52 파일 7,917,168 B
+tools/engine_build/ 7 파일 53,960 B

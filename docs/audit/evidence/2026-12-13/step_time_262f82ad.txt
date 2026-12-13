@@ -1,0 +1,20 @@
+# 걸음 시간 — 262f82ad(head) 대 de33a91c(base) · node step_<나무>.mjs 12 15 · 번갈아 head base ×3
+## run 1 main
+using deprecated parameters for the initialization function; pass a single object instead
+{"fights":12,"secs":15,"meanMs":1.04,"medianMs":0.979,"p95":1.53,"p99":2.291,"perFightMean":[1.32,1.15,0.85,1.22,0.92,1.01,1.24,1.06,0.9,0.89,0.93,0.99]}
+## run 1 base
+using deprecated parameters for the initialization function; pass a single object instead
+{"fights":12,"secs":15,"meanMs":1.051,"medianMs":0.973,"p95":1.64,"p99":2.285,"perFightMean":[1.46,1.35,1,1.16,0.9,0.91,0.94,0.95,1.28,0.93,0.84,0.89]}
+## run 2 main
+using deprecated parameters for the initialization function; pass a single object instead
+{"fights":12,"secs":15,"meanMs":1.011,"medianMs":0.941,"p95":1.585,"p99":2.086,"perFightMean":[1.17,1.05,1.25,1.17,1.2,0.78,0.8,1.13,1.03,1.01,0.8,0.75]}
+## run 2 base
+using deprecated parameters for the initialization function; pass a single object instead
+{"fights":12,"secs":15,"meanMs":1.068,"medianMs":1.013,"p95":1.644,"p99":2.313,"perFightMean":[1.36,1.06,0.82,0.96,1.01,1.22,1.01,1.18,0.99,1.1,0.95,1.14]}
+## run 3 main
+using deprecated parameters for the initialization function; pass a single object instead
+{"fights":12,"secs":15,"meanMs":1.136,"medianMs":1.004,"p95":1.981,"p99":2.621,"perFightMean":[1.6,1.51,1.22,1.32,1.02,1,0.92,0.97,1.02,0.99,1.05,0.99]}
+## run 3 base
+using deprecated parameters for the initialization function; pass a single object instead
+{"fights":12,"secs":15,"meanMs":1.021,"medianMs":0.906,"p95":1.686,"p99":2.351,"perFightMean":[1.62,1.05,0.88,1.15,0.93,0.82,0.84,0.9,0.9,0.86,1.25,1.04]}
+평균: head (1.04+1.011+1.136)/3 = 1.062 ms · base (1.051+1.068+1.021)/3 = 1.047 ms

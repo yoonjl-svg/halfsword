@@ -1,0 +1,4 @@
+# 빌드 — 262f82ad · npm ci 뒤 tools/gate/measure.sh 안의 npm run build (exit 0) · dist 는 measure.sh 가 막 만든 것을 그대로 씀 (따로 다시 빌드 안 함)
+dist 전체: 502 파일 · 12111099 B
+처음 내려받기(pwa-build.json): {"version":"bca6cc49c7a32d0649eeab3b","files":494,"totalBytes":10526335,"excludedDirectories":["saengsa","physics2"],"legacyFiles":6,"legacyBytes":1511195,"commit":null}
+가장 큰 청크: main-CXjqzSKW.js 3616821 B

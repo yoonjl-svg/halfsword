@@ -1,0 +1,16 @@
+# 관문 재기 — 262f82ad · bash tools/gate/measure.sh --check (종료 코드 0)
+fights12 d595f882
+live 83f082b4
+ft 7a04784e
+ftd ead7ada0
+hon 1bb0d893
+hon_share 0.2
+corr 12/12
+smoke 34/34
+smoke_hash 82583ac6
+match_twin d595f882
+team_fights eafa8b82
+build 0
+namepolicy 0
+GATE OK
+# stderr
