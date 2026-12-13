@@ -5,9 +5,9 @@
 //   2) 걷는 한도 패치(docs/strike/physics2_proto/r73/cap12_try.patch — 한도 1.2 · 뒷걸음 한도 1.1 은 그대로)의 src 몫만 그 사본에 붙인다 — 이 가지의 src 는 건드리지 않는다
 //   2-2) 사본의 한도 값 한 줄을 '페이지가 고른 값'을 읽게 바꾼다 — 주소 끝 ?walk=1.1 ~ 1.4 (0.05 칸) · 화면 왼쪽 아래 귀퉁이의 값 넷을 눌러도 됨 · 고른 값은 시험판 저장에 남아 다른 화면으로 넘어가도 이어짐 · 안 고르면 1.2
 //       (시험 사본에만 있는 줄 — 본판 코드에는 고르는 칸이 생기지 않는다. 1.1 이면 뒷걸음 한도와 같아져 지금 본판과 같은 걸음)
-//   2-3) 첫걸음 후보 패치(docs/strike/physics2_proto/r78/first_step_try.patch — 걸음 시작 문턱 walkGate · '뗀 걸음은 끝까지' stepCommit)의 src 몫도 사본에 붙이고,
-//       사본의 값 석 줄을 '페이지가 고른 후보'를 읽게 바꾼다 (12/13 감사 — 첫걸음 후보 둘을 사장님이 손으로 고르시게): 주소 끝 ?first=main · A · B · 화면 왼쪽 아래 귀퉁이의 셋을 눌러도 됨 · 안 고르면 본판
-//       본판 = 지금 값(오름 한도 1.5 · 문턱 0.2 · 규칙 끔) · A = 가려는 빠르기 오름 한도 2 · B = 걸음 시작 문턱 0.1 + 뗀 걸음은 끝까지. 시험 사본에만 있는 줄 — 본판 코드에는 고르는 칸이 생기지 않는다
+//   2-3) 첫걸음 후보 패치(docs/strike/physics2_proto/r78/first_step_try.patch — 걸음 시작 문턱 walkGate · '뗀 걸음은 끝까지' stepCommit · 멈춤 stopCap)의 src 몫도 사본에 붙이고,
+//       사본의 값 넉 줄을 '페이지가 고른 후보'를 읽게 바꾼다 (12/13 감사 — 첫걸음 후보를 사장님이 손으로 고르시게): 주소 끝 ?first=main · A · B · C · 화면 왼쪽 아래 귀퉁이의 넷을 눌러도 됨 · 안 고르면 본판
+//       본판 = 지금 값(오름 한도 1.5 · 문턱 0.2 · 규칙 끔) · A = 가려는 빠르기 오름 한도 2 · B = 걸음 시작 문턱 0.1 + 뗀 걸음은 끝까지 · C = B + 멈춤(스틱을 줄일 때 조종 속도를 걷는 한도에서 내리기 시작 — 감사 12/14 01:03 KST). 시험 사본에만 있는 줄 — 본판 코드에는 고르는 칸이 생기지 않는다
 //   3) 그 사본을 vite 로 빌드해 outDir 에 낸다
 //  본판 빌드(vite.config.js)와 다른 점 — 모두 이 파일 안에서 빌드 때만 한다(게임 코드에 켬/끔이 생기지 않는다):
 //   - 저장 가르기: 페이지 머리에 trial_storage.js 를 그대로 넣는다 → 같은 출처의 본 게임 저장(localStorage)을 읽지도 고치지도 않는다.
@@ -33,7 +33,7 @@ if (fs.existsSync(outDir) && fs.readdirSync(outDir).length) { console.error('시
 
 const PATCH = 'docs/strike/physics2_proto/r73/cap12_try.patch';
 const PATCH_FIRST = 'docs/strike/physics2_proto/r78/first_step_try.patch'; // 첫걸음 후보 B 의 규칙(값은 아래 FIRST 가 고른 대로)
-const FIRST = { def: 'main', picks: [['main', '본판'], ['A', 'A 빠르기 빨리'], ['B', 'B 발 일찍']], goAccel: { main: 1.5, A: 2 }, walkGate: { main: 0.2, B: 0.1 } }; // 첫걸음 후보: 안 고르면 본판
+const FIRST = { def: 'main', picks: [['main', '본판'], ['A', 'A 빠르기 빨리'], ['B', 'B 발 일찍'], ['C', 'C 발 일찍 + 멈춤']], goAccel: { main: 1.5, A: 2 }, walkGate: { main: 0.2, B: 0.1 } }; // 첫걸음 후보: 안 고르면 본판 (C = B 의 값 + 멈춤)
 const WALK = { def: 1.2, min: 1.1, max: 1.4, picks: [1.1, 1.2, 1.3, 1.4] }; // 걷는 한도(m/s): 안 고르면 def · 고를 수 있는 값 picks · 주소로는 min ~ max 를 0.05 칸으로
 const LABEL = '물리 2.0 시험판';
 const PREFIX = 'stillness.p2trial.';
@@ -111,15 +111,16 @@ const blocks = applySrc(PATCH, 'physics2_src.patch');
   if (code.split(line).length !== 2 || !/\n  legVback: 1\.1,/.test(code)) throw new Error('시험 페이지: 걷는 한도 패치가 붙지 않았다(src/config.js 의 legVmax · legVback 줄)');
   fs.writeFileSync(cfg, code.replace(line, `  legVmax: (globalThis.__stillnessP2Walk ?? ${WALK.def}), // [시험 사본] 다리가 따라갈 수 있는 걷는 빠르기 한도`));
 }
-// 2-3) 첫걸음 후보: 규칙 패치를 붙이고, 사본의 값 석 줄이 페이지 머리 글이 정한 후보(window.__stillnessP2First)를 읽게 — 줄이 없으면 멈춘다
+// 2-3) 첫걸음 후보: 규칙 패치를 붙이고, 사본의 값 넉 줄이 페이지 머리 글이 정한 후보(window.__stillnessP2First)를 읽게 — 줄이 없으면 멈춘다
 const blocksFirst = applySrc(PATCH_FIRST, 'physics2_first.patch');
 {
   const cfg = path.join(stage, 'src', 'config.js');
   let code = fs.readFileSync(cfg, 'utf8');
   const swap = (line, to) => { if (code.split(line).length !== 2) throw new Error('시험 페이지: 첫걸음 후보의 값 줄을 못 찾음 — ' + line.trim()); code = code.replace(line, to); };
   swap(`  goAccel: ${FIRST.goAccel.main},`, `  goAccel: (globalThis.__stillnessP2First === 'A' ? ${FIRST.goAccel.A} : ${FIRST.goAccel.main}), // [시험 사본]`);
-  swap(`  walkGate: ${FIRST.walkGate.main},`, `  walkGate: (globalThis.__stillnessP2First === 'B' ? ${FIRST.walkGate.B} : ${FIRST.walkGate.main}), // [시험 사본]`);
-  swap('  stepCommit: 0,', "  stepCommit: (globalThis.__stillnessP2First === 'B' ? 1 : 0), // [시험 사본]");
+  swap(`  walkGate: ${FIRST.walkGate.main},`, `  walkGate: (globalThis.__stillnessP2First === 'B' || globalThis.__stillnessP2First === 'C' ? ${FIRST.walkGate.B} : ${FIRST.walkGate.main}), // [시험 사본]`);
+  swap('  stepCommit: 0,', "  stepCommit: (globalThis.__stillnessP2First === 'B' || globalThis.__stillnessP2First === 'C' ? 1 : 0), // [시험 사본]");
+  swap('  stopCap: 0,', "  stopCap: (globalThis.__stillnessP2First === 'C' ? 1 : 0), // [시험 사본]");
   fs.writeFileSync(cfg, code);
 }
 
@@ -138,7 +139,7 @@ const badge = `<div id="p2TrialBadge" aria-hidden="true" style="position:fixed;l
 // 걷는 한도 고르기: 머리 글이 값을 정하고(주소 ?walk= → 시험판 저장 → 기본) · 왼쪽 아래 귀퉁이에 지금 값과 고를 값 넷을 둔다(누르면 주소의 다른 값은 그대로 두고 walk 만 바꿔 이 화면을 다시 연다)
 const walkScript = `(function(){var D=${WALK.def},q=null,s=null;try{q=new URLSearchParams(location.search).get('walk')}catch(e){}try{s=window.localStorage.getItem('walkCap')}catch(e){}var v=parseFloat(q!=null?q:s);if(!(v>=${WALK.min}&&v<=${WALK.max}))v=D;v=Math.round(v*20)/20;try{window.localStorage.setItem('walkCap',String(v))}catch(e){}window.__stillnessP2Walk=v;document.addEventListener('DOMContentLoaded',function(){var n=document.getElementById('p2WalkNow');if(n)n.textContent=String(v);var a=document.querySelectorAll('#p2WalkPick a');for(var i=0;i<a.length;i++){try{var u=new URL(location.href);u.searchParams.set('walk',a[i].getAttribute('data-v'));a[i].setAttribute('href',u.toString())}catch(e){}if(parseFloat(a[i].getAttribute('data-v'))===v){a[i].style.opacity='1';a[i].style.textDecoration='underline'}}})})();`;
 // 첫걸음 후보 고르기: 머리 글이 후보를 정하고(주소 ?first= → 시험판 저장 → 본판) · 걷는 한도 줄 위에 셋을 둔다(누르면 주소의 다른 값은 그대로 두고 first 만 바꿔 이 화면을 다시 연다)
-const firstScript = `(function(){var q=null,s=null;try{q=new URLSearchParams(location.search).get('first')}catch(e){}try{s=window.localStorage.getItem('firstStep')}catch(e){}var v=q!=null?q:s;if(v!=='A'&&v!=='B')v='${FIRST.def}';try{window.localStorage.setItem('firstStep',v)}catch(e){}window.__stillnessP2First=v;document.addEventListener('DOMContentLoaded',function(){var a=document.querySelectorAll('#p2FirstPick a');for(var i=0;i<a.length;i++){try{var u=new URL(location.href);u.searchParams.set('first',a[i].getAttribute('data-v'));a[i].setAttribute('href',u.toString())}catch(e){}if(a[i].getAttribute('data-v')===v){a[i].style.opacity='1';a[i].style.textDecoration='underline'}}})})();`;
+const firstScript = `(function(){var q=null,s=null;try{q=new URLSearchParams(location.search).get('first')}catch(e){}try{s=window.localStorage.getItem('firstStep')}catch(e){}var v=q!=null?q:s;if(v!=='A'&&v!=='B'&&v!=='C')v='${FIRST.def}';try{window.localStorage.setItem('firstStep',v)}catch(e){}window.__stillnessP2First=v;document.addEventListener('DOMContentLoaded',function(){var a=document.querySelectorAll('#p2FirstPick a');for(var i=0;i<a.length;i++){try{var u=new URL(location.href);u.searchParams.set('first',a[i].getAttribute('data-v'));a[i].setAttribute('href',u.toString())}catch(e){}if(a[i].getAttribute('data-v')===v){a[i].style.opacity='1';a[i].style.textDecoration='underline'}}})})();`;
 const firstPick = `<div id="p2FirstPick" style="position:fixed;left:4px;bottom:42px;z-index:2147483647;visibility:visible!important;font:600 11px/1.2 system-ui,sans-serif;letter-spacing:.02em;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000"><span style="opacity:.6;pointer-events:none">첫걸음 ·</span>${FIRST.picks.map(([v, t]) => ` <a data-v="${v}" href="?first=${v}" style="color:#fff;opacity:.6;text-decoration:none;padding:7px 4px">${t}</a>`).join('')}</div>`;
 const walkPick = `<div id="p2WalkPick" style="position:fixed;left:4px;bottom:15px;z-index:2147483647;visibility:visible!important;font:600 11px/1.2 system-ui,sans-serif;letter-spacing:.02em;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000"><span style="opacity:.6;pointer-events:none">걷는 한도 <span id="p2WalkNow">${WALK.def}</span> m/s ·</span>${WALK.picks.map((v) => ` <a data-v="${v}" href="?walk=${v}" style="color:#fff;opacity:.6;text-decoration:none;padding:7px 4px">${v}${v === 1.1 ? '(본판)' : ''}</a>`).join('')}</div>`;
 const must = (page, what, before, after) => { if (after === before) throw new Error(`시험 페이지: ${page} — ${what} 을(를) 못 고침`); return after; };
@@ -216,4 +217,4 @@ for (const f of allFiles(outDir).filter((x) => /\.(js|html)$/.test(x))) if (/ser
 if (!allFiles(outDir).some((f) => /\.js$/.test(f) && fs.readFileSync(f, 'utf8').includes('__stillnessP2Walk'))) throw new Error('시험 페이지: 낸 게임 코드가 고른 걷는 한도를 읽지 않는다');
 if (!allFiles(outDir).some((f) => /\.js$/.test(f) && fs.readFileSync(f, 'utf8').includes('__stillnessP2First'))) throw new Error('시험 페이지: 낸 게임 코드가 고른 첫걸음 후보를 읽지 않는다');
 const bytes = allFiles(outDir).reduce((s, f) => s + fs.statSync(f).size, 0);
-console.log(`물리 2.0 시험 페이지: ${outDir} · ${(bytes / 1048576).toFixed(1)} MB · 패치 src 파일 ${blocks.length} + ${blocksFirst.length} 개 · 첫걸음 후보 본판 / A / B(안 고르면 본판) · 걷는 한도 ${WALK.min} ~ ${WALK.max}(안 고르면 ${WALK.def})`);
+console.log(`물리 2.0 시험 페이지: ${outDir} · ${(bytes / 1048576).toFixed(1)} MB · 패치 src 파일 ${blocks.length} + ${blocksFirst.length} 개 · 첫걸음 후보 ${FIRST.picks.map((x) => x[0] === 'main' ? '본판' : x[0]).join(' / ')}(안 고르면 본판) · 걷는 한도 ${WALK.min} ~ ${WALK.max}(안 고르면 ${WALK.def})`);

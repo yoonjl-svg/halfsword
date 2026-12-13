@@ -1,21 +1,39 @@
 diff --git a/src/config.js b/src/config.js
-index 07e7e5f0..39ce1646 100644
+index 07e7e5f0..bf0c2040 100644
 --- a/src/config.js
 +++ b/src/config.js
-@@ -246,6 +246,8 @@ export const GAIT = {
+@@ -246,6 +246,9 @@ export const GAIT = {
    burstT: 0.22, // 그 첫 걸음의 발 뜬 시간(s, 절대값 — 그 걸음 제 시간보다 길게는 안 함)
    // 옆 박차기는 옆을 누르면 첫 걸음에 늘(이베리아 burstSide) · 뒤 박차기는 무기 유파 독일만 [사장님 10/15 · 10/21 · 가름 자리 확인 전]
    airFoot: 0.04, // 딛은 발 발바닥이 이만큼(m) 넘게 떠 있으면 그 발부터 다시 딛는다
 +  walkGate: 0.2, // [첫걸음 후보 B · 시험] 걷기 시작 문턱(m/s) — 서 있던 몸이 걷기로 바뀌는 걸러진 가려는 빠르기(걸음 장치의 문턱만 — 다른 데서 읽는 walkMin 은 그대로). 본판은 walkMin 과 같은 0.2
 +  stepCommit: 0, // [첫걸음 후보 B · 시험] 1 이면 스틱을 줄이기 시작한 그때 떠 있던 걷는 걸음은 디딜 때까지 조종 속도를 줄이지 않는다(새로 떼는 걸음은 안 붙잡음 · 사람 · AI 같은 줄)
++  stopCap: 0, // [첫걸음 후보 C · 시험] 1 이면 스틱을 줄이기 시작할 때 조종 속도를 다리 한도(걷는 한도)에서 내리기 시작한다(잘리지 않은 윗몫을 쥔 채 내리지 않음 · 사람 · AI 같은 줄)
    walkMin: 0.2, // 이 속도(m/s)보다 빨리 가려 하면 걷는다 (아니면 제자리에서 자세만 고친다)
    walkFilter: 8, // 걷기 판단에 쓰는 속도를 거르는 빠르기(1/s)
    convertMinT: 0.28, // 자세 고치던 발을 걷는 걸음으로 바꿀 때 남길 최소 시간(초)
 diff --git a/src/fighter.js b/src/fighter.js
-index fbb2230d..4865c864 100644
+index fbb2230d..001274e6 100644
 --- a/src/fighter.js
 +++ b/src/fighter.js
-@@ -2987,7 +2987,14 @@ export class Fighter {
+@@ -2982,12 +2982,30 @@ export class Fighter {
+       const tx = want.x;
+       const tz = want.z;
+       const t2 = tx * tx + tz * tz;
+-      const c2 = c.x * c.x + c.z * c.z;
++      let c2 = c.x * c.x + c.z * c.z;
++      // [첫걸음 후보 C · 시험] 멈춤: 줄일 때는 다리가 실제로 따라가던 빠르기에서 내린다 — 걸음 장치는 가려는 속도를 다리 한도(gait.js legVRun)로 잘라 쓰므로 그 위 몫은 몸이 따라간 적이 없다.
++      //  그 몫을 쥔 채 내리면 스틱을 놓고도 그 몫이 다 빠질 때까지 다 걷는 빠르기로 더 간다. 줄이기 시작할 때 한도(와 새 목표 가운데 큰 쪽)로 맞춘 뒤 stopDecel 로 내린다. 새 값 없음
++      if (GAIT.stopCap && t2 < c2 && !G.kickNow()) {
++        const cap = Math.max(G.legVRun(), Math.sqrt(t2));
++        if (c2 > cap * cap) {
++          const k = cap / Math.sqrt(c2);
++          c.x *= k;
++          c.z *= k;
++          c2 = c.x * c.x + c.z * c.z;
++        }
++      }
+       if (c2 > 1e-8 || t2 > 1e-8) {
          const dx = tx - c.x;
          const dz = tz - c.z;
          const d = Math.hypot(dx, dz);
