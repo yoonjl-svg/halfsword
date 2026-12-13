@@ -40,7 +40,7 @@ jobs:
         continue-on-error: true
         timeout-minutes: 5
         with:
-          ref: d2da6dd6d99f554dccdc93ff49a584c7d1ad5769
+          ref: e057a1523014a1f536ad223ab84b6b7744e55e45
           path: .p2
       - name: physics2 trial page
         if: steps.p2.outcome == 'success'
