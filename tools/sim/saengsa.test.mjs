@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 const mem = new Map();
 globalThis.localStorage = { getItem: (k) => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k) };
 const { SAENGSA } = await import('../../src/config.js');
+const THREE = { ...SAENGSA, entrantsMax: 3 }; // 3:3 꼴 (11/20 ~ 12/13 기본 — 12/13 사장님 '생사전 최대 출전 인원 다시 2명으로 바꿔.' 뒤에도 셋째 문턱 · 결승 모두 · 셋 대 셋 셈이 그대로 도는지)
 SAENGSA.anytime = false; // 본판 임시 상시 열림(사장님 11/21 — config SAENGSA.anytime)은 끈 판에서 일정 규칙을 시험 · 켠 판은 saengsa.test 의 따로 시험
 const C = await import('../../src/saengsa_clock.js');
 const R = await import('../../src/saengsa_rules.js');
@@ -302,7 +303,8 @@ test('나은 흔적 (11/21 — 경상이 나으면 woundMin − restEdge 0.09 �
   assert.ok(R.power(f('a', [light])) < R.power(f('a')));
   const w = { weapon: 'w1', school: 'german', tier: 'common' };
   assert.equal(R.armScore(f('a', [trace]), w), R.armScore(f('a'), w));
-  assert.deepEqual(R.aiPick([f('0', [trace, trace], 70), f('1', [], 70), f('2', [light], 70)]), ['0', '1', '2']); // 흔적이 있어도 힘 차례 그대로(같은 힘이면 열쇠 차례)
+  assert.deepEqual(R.aiPick([f('0', [trace, trace], 70), f('1', [], 70), f('2', [light], 70)], THREE), ['0', '1', '2']); // 흔적이 있어도 힘 차례 그대로(같은 힘이면 열쇠 차례 · 셋 차례를 다 보려고 THREE)
+  assert.deepEqual(R.aiPick([f('0', [trace, trace], 70), f('1', [], 70), f('2', [light], 70)]), ['0', '1'], '기본 2: 흔적 있는 사람이 경상보다 앞');
   // 쉼: 흔적은 단계 글 없음 · 그대로 남음
   const team = [f('0-0', [trace, light], 50)];
   const got = R.rest(team, []);
@@ -330,8 +332,8 @@ test('코마 (11/21 (나)) 결과 적기 · 다음 쉼: 체력 10 · 중상 → 
   R.advance(t, at(30, 10));
   const team = t.teams[0].members;
   const m0 = R.myMatch(t);
-  const r0 = R.finishMine(t, m0, ['0-0', '0-1', '0-2'], at(30, 10, 5), winFor(t, m0, {
-    '0-0': { hp: 70, injuries: [], alive: true }, '0-1': { hp: 55, injuries: [{ part: 'arm', sev: 0.3, rests: 0 }], alive: true },
+  const r0 = R.finishMine(t, m0, ['0-1', '0-2'], at(30, 10, 5), winFor(t, m0, { // 12/13 다시 2 — 0-0 은 쉼
+    '0-1': { hp: 55, injuries: [{ part: 'arm', sev: 0.3, rests: 0 }], alive: true },
     '0-2': { hp: 10, injuries: [{ part: 'leg', sev: 0.5, rests: 0 }, { part: 'arm', sev: 0.2, rests: 0 }], alive: true, downed: true },
   }));
   assert.equal(r0.fighters['0-2'].downed, true);
@@ -1060,36 +1062,43 @@ test('본판 임시 상시 열림 (사장님 11/21 \'생사전은 일시적으�
 });
 
 test('3:3 (사장님 11/20 \'생사전에서 3:3 쓸게.\'): 나서는 사람 셋까지 · 상대 고르기(11/21 쉼 규칙 아래 — 센 둘 + 셋째는 체력 aiThirdHp 이상 · 결승은 모두) · 빠른 셈 3:3', () => {
-  assert.equal(SAENGSA.entrantsMax, 3);
+  assert.equal(SAENGSA.entrantsMax, 2, '12/13 사장님 \'생사전 최대 출전 인원 다시 2명으로 바꿔.\' — 3:3 꼴은 아래 THREE 판으로 계속 봄');
   assert.equal(SAENGSA.teamSize, 3);
   assert.equal(SAENGSA.aiThirdHp, 60);
   assert.equal(SAENGSA.aiPairHp, undefined, '전 문턱(체력 40 이상 모두 · 둘 밑이면 하나) 걷음');
   // 상대 고르기 (aiPick): 산 사람을 센 차례로 · 센 둘은 늘 · 셋째(가장 약한 사람)는 체력 H 이상일 때만 · 결승은 모두 · 죽은 사람은 빼고
   const f = (key, hp, tier = 'common', dead = false, injuries = []) => ({ key, id: key, weapon: 'w', school: 'german', tier, prof: { ...PROF }, hp, injuries, dead });
   const H = SAENGSA.aiThirdHp;
-  assert.deepEqual(R.aiPick([f('1-0', 100), f('1-1', 80), f('1-2', H)]), ['1-0', '1-1', '1-2']);
-  assert.deepEqual(R.aiPick([f('1-0', 100), f('1-1', H - 1), f('1-2', 90, 'legend')]), ['1-2', '1-0'], '셋째가 체력 H 밑이면 쉼');
-  assert.deepEqual(R.aiPick([f('1-0', 100), f('1-1', H - 1), f('1-2', 90, 'legend')], SAENGSA, { final: true }), ['1-2', '1-0', '1-1'], '결승은 모두 (뒤에 쉼이 없음)');
-  assert.deepEqual(R.aiPick([f('1-0', H - 1), f('1-1', 100), f('1-2', 20)]), ['1-1', '1-0'], '센 둘은 지쳤어도 나감 (전 규칙은 하나만)');
+  assert.deepEqual(R.aiPick([f('1-0', 100), f('1-1', 80), f('1-2', H)], THREE), ['1-0', '1-1', '1-2']);
+  assert.deepEqual(R.aiPick([f('1-0', 100), f('1-1', H - 1), f('1-2', 90, 'legend')], THREE), ['1-2', '1-0'], '셋째가 체력 H 밑이면 쉼');
+  assert.deepEqual(R.aiPick([f('1-0', 100), f('1-1', H - 1), f('1-2', 90, 'legend')], THREE, { final: true }), ['1-2', '1-0', '1-1'], '결승은 모두 (뒤에 쉼이 없음)');
+  assert.deepEqual(R.aiPick([f('1-0', 100), f('1-1', H - 1), f('1-2', 90, 'legend')], SAENGSA, { final: true }), ['1-2', '1-0'], '기본(2): 결승도 센 둘까지');
+  assert.deepEqual(R.aiPick([f('1-0', H - 1), f('1-1', 100), f('1-2', 20)], THREE), ['1-1', '1-0'], '센 둘은 지쳤어도 나감 (전 규칙은 하나만)');
   assert.deepEqual(R.aiPick([f('1-0', 100), f('1-1', 100, 'common', true), f('1-2', 30)]), ['1-0', '1-2'], '산 사람이 둘이면 둘 다');
   assert.deepEqual(R.aiPick([f('1-0', 10), f('1-1', 5)]), ['1-0', '1-1']);
   assert.deepEqual(R.aiPick([f('1-0', 10, 'common', true), f('1-1', 5), f('1-2', 0, 'common', true)]), ['1-1']);
-  assert.deepEqual(R.aiPick([f('1-0', 100), f('1-1', 100), f('1-2', 100, 'common', false, [{ part: 'leg', sev: 0.8, rests: 0 }])]), ['1-0', '1-1', '1-2'], '문턱은 체력만 (부상은 센 차례에만)');
+  assert.deepEqual(R.aiPick([f('1-0', 100), f('1-1', 100), f('1-2', 100, 'common', false, [{ part: 'leg', sev: 0.8, rests: 0 }])], THREE), ['1-0', '1-1', '1-2'], '문턱은 체력만 (부상은 센 차례에만)');
   // 2 일 때: 센 둘
   const TWO = { ...SAENGSA, entrantsMax: 2 };
   assert.deepEqual(R.aiPick([f('1-0', 100), f('1-1', 80), f('1-2', H)], TWO), ['1-0', '1-1']);
   // 결승 가름 (대진 넷째)
   const tt = make(7);
   assert.deepEqual(tt.matches.filter((x) => R.isFinal(tt, x)).map((x) => x.round), [3]);
-  // 내 고름: 한 명 ~ 세 명 · 넷 · 겹침은 안 됨 → 엔진 판 setup 이 셋 대 셋
+  // 내 고름: 기본(2)은 한 명 ~ 두 명 · 셋째부터 안 됨 / THREE 판은 한 명 ~ 세 명 · 넷 · 겹침은 안 됨 → 엔진 판 setup 이 셋 대 셋
   const t = make(7);
   R.advance(t, at(30, 10));
   const m = R.myMatch(t);
-  assert.equal(R.validPicks(t, ['0-0', '0-1', '0-2']), true);
-  assert.equal(R.validPicks(t, ['0-0', '0-1', '0-2', '0-0']), false);
-  assert.equal(R.validPicks(t, ['0-0', '0-1', '0-1']), false);
+  assert.equal(R.validPicks(t, ['0-0', '0-1']), true);
+  assert.equal(R.validPicks(t, ['0-0', '0-1', '0-2']), false, '기본(2): 셋은 안 됨');
+  assert.equal(R.validPicks(t, ['0-0', '0-1', '0-2'], THREE), true);
+  assert.equal(R.validPicks(t, ['0-0', '0-1', '0-2', '0-0'], THREE), false);
+  assert.equal(R.validPicks(t, ['0-0', '0-1', '0-1'], THREE), false);
   assert.equal(R.validPicks(t, ['0-0', '0-1', '0-2'], TWO), false);
-  const setup = R.matchSetup(t, m, ['0-2', '0-0', '0-1'], at(30, 10));
+  assert.equal(R.matchSetup(t, m, ['0-2', '0-0', '0-1'], at(30, 10)), null, '기본(2): 셋을 고르면 판이 안 섬');
+  const two = R.matchSetup(t, m, ['0-2', '0-0'], at(30, 10));
+  assert.equal(two.entrants[two.mineSide].length, 2);
+  assert.equal(two.entrants[two.mineSide === 'a' ? 'b' : 'a'].length, 2, '첫 경기 상대(기본 2)는 센 둘 — 둘 대 둘');
+  const setup = R.matchSetup(t, m, ['0-2', '0-0', '0-1'], at(30, 10), THREE);
   assert.equal(setup.control, 'player');
   assert.deepEqual(setup.entrants[setup.mineSide], ['0-2', '0-0', '0-1']);
   const foeSide = setup.mineSide === 'a' ? 'b' : 'a';
@@ -1104,10 +1113,10 @@ test('3:3 (사장님 11/20 \'생사전에서 3:3 쓸게.\'): 나서는 사람 �
     assert.ok(sides[r.winner].some((x) => r.fighters[x.key].alive), `씨앗 ${s}`);
   }
   assert.ok(R.sidePower(sides.b) > R.sidePower(sides.b.slice(0, 2)));
-  // 상대끼리 경기(빠른 셈)도 셋씩 나감: 신청 직후 끝난 16 강 경기 결과의 나선 사람 수
+  // 상대끼리 경기(빠른 셈)도 기본(2)이면 둘씩 나감: 신청 직후 끝난 16 강 경기 결과의 나선 사람 수 (12/13 — 전 3:3 기본은 셋씩)
   const done = t.matches.filter((x) => x.result && x.result.by === 'quick');
   assert.ok(done.length >= 7);
-  assert.ok(done.every((x) => x.result.entrants.a.length === 3 && x.result.entrants.b.length === 3), '첫 대진은 모두 체력 100 — 셋 대 셋');
+  assert.ok(done.every((x) => x.result.entrants.a.length === 2 && x.result.entrants.b.length === 2), '첫 대진은 모두 체력 100 — 기본(2) 둘 대 둘');
 });
 
 test('팔다리 잘림 · 이탈 (11/21 C — 사장님 \'팔다리 부상은 권고대로 할게 but 은퇴 대신 이탈\'): 잃은 팔다리는 대회 끝까지 · 쉼으로도 안 돌아옴 · 칼 팔 · 다리 = 이탈(못 나섬 · AI 고르기 뺌 · 무기 안 받음) · 빈손 팔만 = 나섬 · 힘 × oneArmK', () => {
@@ -1127,11 +1136,11 @@ test('팔다리 잘림 · 이탈 (11/21 C — 사장님 \'팔다리 부상은 �
   R.advance(t, at(30, 10));
   const team = t.teams[0].members;
   const m0 = R.myMatch(t);
-  R.finishMine(t, m0, ['0-0', '0-1', '0-2'], at(30, 10, 5), winFor(t, m0, {
+  const r0 = R.finishMine(t, m0, ['0-0', '0-1'], at(30, 10, 5), winFor(t, m0, { // 12/13 다시 2 — 0-2 는 쉼
     '0-0': { hp: 60, injuries: [{ part: 'arm', sev: 1, rests: 0 }], alive: true, lost: ['armO'] },
     '0-1': { hp: 40, injuries: [{ part: 'leg', sev: 1, rests: 0 }], alive: true, lost: ['legF'] },
-    '0-2': { hp: 70, injuries: [], alive: true },
   }));
+  assert.ok(r0, '두 사람 출전');
   assert.deepEqual([team[0].lost, team[1].lost, team[2].lost], [['armO'], ['legF'], undefined]);
   R.advance(t, at(30, 10, 5));
   const m1 = R.myMatch(t);
@@ -1303,9 +1312,11 @@ test('쉼 물건 — AI 팀 (11/21 E · F 사장님 \'ai도 상황에 따라 무
   assert.equal(R.aiGift(hurt), 'aid', '상자가 쓸모없으면 약');
   // ④ 부러진 무기 하나 · 더미에 성한 같은 유파 칼 → 상자가 약보다 큼 (부러짐 × 0.7)
   const broken = mk([f('1-0', { injuries: [{ part: 'arm', sev: 0.3, rests: 0 }] }), f('1-1'), f('1-2')], [W('l1', 'german'), W('l2', 'german'), { ...W('l3', 'german'), broken: true }], [W('g5', 'german'), W('g6', 'german')]);
-  R.aiArm(broken);
+  R.aiArm(broken, THREE);
   assert.ok(broken.members.some((x) => x.broken));
-  assert.equal(R.aiGift(broken), 'box');
+  assert.equal(R.aiGift(broken, THREE), 'box', '셋 다 나서면(THREE) 부러진 칼 쥔 사람도 나섬 → 상자');
+  // 기본 2: 부러진 칼 쥔 사람(힘 × 0.7)은 나서지 않음 → 상자 이득(그 사람이 성한 칼로 둘째 자리에 듦)이 약 이득(1-0 팔 경상 → 흔적)을 넘지 못함 → 약
+  assert.equal(R.aiGift(broken), 'aid', '나서지 않을 사람의 칼은 덜 급함');
   // ⑤ 더미가 없으면 응급처치약 · 다음 상자만 좋아도 평균이 낮으면 약 (다음 상자를 보지 않음)
   assert.equal(R.aiGift({ ...structuredClone(off), boxes: [] }), 'aid');
   const peek = mk([f('1-0', { injuries: [{ part: 'leg', sev: 0.7, rests: 0 }] }), f('1-1', { injuries: [{ part: 'torso', sev: 0.7, rests: 0 }] }), f('1-2')], [W('l1', 'german'), W('l2', 'german'), W('r1', 'italian')], [W('g9', 'german', 'legend'), ...Array.from({ length: 8 }, (_, i) => W(`x${i}`, 'chinese'))]);
