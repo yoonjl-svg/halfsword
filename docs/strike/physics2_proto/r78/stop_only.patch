@@ -1,0 +1,33 @@
+diff --git a/src/fighter.js b/src/fighter.js
+index fbb2230d..b264f657 100644
+--- a/src/fighter.js
++++ b/src/fighter.js
+@@ -2982,7 +2982,17 @@ export class Fighter {
+       const tx = want.x;
+       const tz = want.z;
+       const t2 = tx * tx + tz * tz;
+-      const c2 = c.x * c.x + c.z * c.z;
++      let c2 = c.x * c.x + c.z * c.z;
++      // 멈춤 (12/13): 줄일 때는 다리가 실제로 따라가던 빠르기에서 내린다 — 걸음 장치는 가려는 속도(조종 속도 × 유파 배율)를 다리 한도로 잘라 쓰므로(gait.js clipK) 그 위 몫은 몸이 따라간 적이 없다.
++      //  그 몫을 쥔 채 내리면 스틱을 놓고도 그 몫이 다 빠질 때까지 다 걷는 빠르기로 더 간다. 줄이기 시작할 때 조종 속도를 걸음 장치가 자른 그 비로 줄인 뒤(새 목표 아래로는 안 감) stopDecel 로 내린다. 새 값 없음
++      if (t2 < c2 && !G.kickNow()) {
++        const k = Math.max(G.clipK ?? 1, Math.sqrt(t2 / c2));
++        if (k < 1) {
++          c.x *= k;
++          c.z *= k;
++          c2 = c.x * c.x + c.z * c.z;
++        }
++      }
+       if (c2 > 1e-8 || t2 > 1e-8) {
+         const dx = tx - c.x;
+         const dz = tz - c.z;
+--- a/src/gait.js
++++ b/src/gait.js
+@@ -1465,6 +1465,7 @@
+     {
+       const sp = Math.hypot(want.x, want.z);
+       const vmax = Math.max(this.legVRun(), this.fastK > 1 && this.kickNow() ? this.legV() * (GAIT.digV / GAIT.moveSpeed) : 0); // 뛰는 걸음은 그 걸음의 한도까지 · 독일 박찬 걸음은 걷는 한도 × 박찬 배율(파고들기 digV ÷ 걷는 끝 = 1.375 — 지금 게임과 같은 비) · 둘 다 아니면 legV 그대로
++      this.clipK = sp > vmax ? vmax / sp : 1; // 이번 스텝에 다리 한도가 가려는 속도를 자른 비(유파 배율을 곱한 뒤의 값에서) — fighter.driveBalance 의 멈춤이 읽는다
+       if (sp > vmax) want.multiplyScalar(vmax / sp);
+     }
+     // ④ (좌우 무게 옮기기 — 한 발로 서는 동안 '속도'로 무게를 딛은 발 쪽에 밀던 몫 — 는 없다: 발을 떼기 앞서 무게를 옮기고(아래 ⑤ · liftOk), 한 발로 선 동안은 그 발 위에 붙든다)
