@@ -1,5 +1,5 @@
 diff --git a/src/gait.js b/src/gait.js
-index d03d08cd..4404187f 100644
+index d03d08cd..01b99fdb 100644
 --- a/src/gait.js
 +++ b/src/gait.js
 @@ -1226,7 +1226,11 @@ export class Gait {
@@ -7,10 +7,10 @@ index d03d08cd..4404187f 100644
          const tl = L[trail];
          const far = Math.hypot(tl.hip.x - tl.plant.x, tl.hip.z - tl.plant.z) > (this.P.trailReach ?? Infinity);
 -        next = far || (this.lastTD === ahead && this.sinceTD < sT * 1.5) ? trail : ahead;
-+        //  (물리 2.0: 방금 걷는 걸음으로 따라붙인 그 발이 디딘 뒤에도 멀면 같은 발을 또 옮기지 않는다 — 한 번 따라붙였으면 이끄는 발 차례.
-+        //   몸이 뒤로 밀릴 때 따라붙인 발은 캡처 점 쪽(엉덩이 뒤)에 디뎌 다시 trailReach 밖이 되고, 그 발만 되풀이해 옮기는 사이 앞발이 0.5 ~ 0.7 m 앞에 남아 주저앉는다.
-+        //   끌어붙임 · 기술 걸음 · 받아 딛기 · 자세 고치기로 디딘 발은 '방금 따라붙인 발'로 치지 않는다 — 벤 뒤 끌어붙인 뒷발은 전처럼 한 번 더 붙인다(아래 옆걸음 가지와 같은 가름))
-+        const again = far && this.lastTD === trail && this.lastTDKind === 'walk' && this.sinceTD < sT * 1.5;
++        //  (물리 2.0: 방금 따라붙인 그 발이 디딘 뒤에도 멀 때 — 몸이 가려는 빠르기보다 빨리 가고 있으면(벤 걸음 뒤처럼 몸이 발을 두고 달아남) 한 번 더 붙이고,
++        //   아니면 같은 발을 또 옮기지 않는다(이끄는 발 차례). 몸이 못 나가거나 뒤로 밀릴 때 따라붙인 발은 캡처 점 쪽(엉덩이 뒤)에 디뎌 다시 trailReach 밖이 되고,
++        //   그 발만 되풀이해 옮기는 사이 앞발이 0.5 ~ 0.7 m 앞에 남아 주저앉는다)
++        const again = far && this.lastTD === trail && this.sinceTD < sT * 1.5 && this.vf.x * want.x + this.vf.z * want.z <= speed * speed;
 +        next = (far && !again) || (this.lastTD === ahead && this.sinceTD < sT * 1.5) ? trail : ahead;
          this.trailStep = next !== ahead;
          if (PR) {
