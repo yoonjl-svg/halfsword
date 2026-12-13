@@ -44,3 +44,7 @@
 - 아는 깨짐 목록(24): 되살릴 과녁 18 · 되살릴 과녁(큰 짓기 · 뒤로) 1 · 다시 못박음 5.
 - 원격 가지: `git ls-remote --heads origin | wc -l` → 268.
 - 사람 쪽 몸을 가리키는 표시가 둘: `aiControlled` 57곳(18 파일) · `humanInput` 25곳(9 파일). 뜻이 조금 다르다(앞은 "AI가 몰지 않음", 뒤는 "사람 입력이 몲") — 이번에는 권고로 올리지 않고 적어만 둠.
+
+## 바로잡음 (12/13 10:40) — 3의 표
+
+위 표의 "10개"는 길이 본판에 있는지만 센 수다. 가리키는 줄을 읽으면 physics-2 글 일곱은 이미 "physics-2 가지의 …"라고 적혀 있고(`src/config.js` 360 · 784줄), `tools/sim/gilmok_pair_probe.mjs` 는 지운 커밋 `84c6a85d` 가 적혀 있다(`src/fighter.js` 3976줄). 설명 없이 가리키던 것은 둘(`tools/audio/slash_draw_candidate.mjs` — `src/slash_draw.js` 2줄 · `docs/design/kusanagi_20261021/measured.json` — `src/weapon_measured.js` 79줄)뿐이다.
