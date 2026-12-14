@@ -31,7 +31,7 @@ index 49896a06..8063a989 100644
    walkFilter: 8, // 걷기 판단에 쓰는 속도를 거르는 빠르기(1/s)
    convertMinT: 0.28, // 자세 고치던 발을 걷는 걸음으로 바꿀 때 남길 최소 시간(초)
 diff --git a/src/fighter.js b/src/fighter.js
-index 34db2106..bcafb4aa 100644
+index 34db2106..088bfa9a 100644
 --- a/src/fighter.js
 +++ b/src/fighter.js
 @@ -2985,13 +2985,35 @@ export class Fighter {
@@ -40,8 +40,8 @@ index 34db2106..bcafb4aa 100644
        const t2 = tx * tx + tz * tz;
 -      const c2 = c.x * c.x + c.z * c.z;
 +      let c2 = c.x * c.x + c.z * c.z;
-+      // [멈춤 고침 · 시험] 멈춤: 줄일 때는 다리가 실제로 따라가던 빠르기에서 내린다 — 걸음 장치는 가려는 속도(조종 속도 × 유파 배율)를 다리 한도로 잘라 쓰므로(gait.js clipK) 그 위 몫은 몸이 따라간 적이 없다.
-+      //  줄이기 시작할 때 조종 속도를 걸음 장치가 자른 그 비로 줄인 뒤(새 목표 아래로는 안 감) stopDecel 로 내린다. 새 값 없음 (12/13 반박 뒤 고침 — 전에는 한도 값 그대로 깎아 배율 있는 몸에서 지나쳤음)
++      // [멈춤 고침 · 시험] 멈춤: 줄일 때는 걷는 몸이 따라가던 빠르기에서 내린다 — 걸음 장치는 걷는 가려는 속도(조종 속도 × 유파 배율)를 다리 한도로 잘라 쓰므로(gait.js clipK) 그 위 몫은 몸이 따라간 적이 없다.
++      //  목표가 지금 조종 속도보다 작아지면(까닭을 가리지 않음) 조종 속도를 그 비로 줄인 뒤(새 목표 아래로는 안 감) stopDecel 로 내린다. 새 값 없음 (12/14 둘째 반박 뒤 고침 — 비를 기술 걸음 · 짝걸음 박자 몫을 얹기 앞에서 잼)
 +      if (GAIT.stopCap && t2 < c2 && !G.kickNow()) {
 +        const k = Math.max(G.clipK ?? 1, Math.sqrt(t2 / c2));
 +        if (k < 1) {
@@ -74,10 +74,28 @@ index 34db2106..bcafb4aa 100644
            c.x += (dx / d) * lim;
            c.z += (dz / d) * lim;
 diff --git a/src/gait.js b/src/gait.js
-index 86a1e574..a2215a7d 100644
+index 86a1e574..7eea7ddf 100644
 --- a/src/gait.js
 +++ b/src/gait.js
-@@ -934,7 +934,7 @@ export class Gait {
+@@ -919,6 +919,17 @@ export class Gait {
+       const sp = Math.hypot(want.x, want.z);
+       if (sp > vMax) want.multiplyScalar(vMax / sp);
+     }
++    // [멈춤 고침 · 시험] 멈춤이 읽는 비: 걷는 가려는 속도(조종 속도 × 유파 배율 · 느려짐 · 도는 한도까지 건 값 — 런지 채비 · 짝걸음 박자 · 빠른 걸음 · 기술 걸음 몫을 얹기 앞)가 다리 한도를 넘는 비.
++    //  그 위 몫은 걷는 몸이 따라간 적이 없다 — 스틱을 줄일 때 조종 속도를 이 비로 줄인 데서 내린다(fighter.driveBalance). 시험 사본은 뒷걸음 한도(legVback)로 더 잘리는 몫까지 센다(한도 1.1 이면 본판 후보와 같은 값)
++    {
++      const sp = Math.hypot(want.x, want.z);
++      const vr = this.legVRun();
++      let k = sp > vr ? vr / sp : 1;
++      const back = vr - this.legV() * (1 - GAIT.legVback / GAIT.legVmax);
++      const wf = (want.x * fwd.x + want.z * fwd.z) * k;
++      if (wf < -back - 1e-9) k = Math.min(1, Math.hypot(want.x * k + fwd.x * (-back - wf), want.z * k + fwd.z * (-back - wf)) / sp);
++      this.clipK = k;
++    }
+     // 런지 채비 (다섯째 판 E2 · physics-2 가지의 docs/strike/physics2_notes/r5_e2.md): 앞으로 내딛는 런지 부탁을 받은 뒤 런지 발이 뜨기까지 몸은 앞으로는 서려 한다(가려는 속도의 앞뒤 몫 0 · 옆 몫은 그대로 — 옆으로 걷던 몸을 한 번에 세우면 옆으로 넘어간다: 비스듬히 걷는 런지 넘어진 판 2 · 2 · 4 → 0 · 4 · 6 과 앞발 104 → 116/144 를 맞바꿈).
+     //  앞으로 가고 있는 몸만(뒤로 물러나던 몸은 런지 쪽 조종을 그대로 따라 멈춘다 — 물러나다 큰 런지 biglunge 레이피어 24 판: 채비를 걸면 15 · 안 걸면 22 · b4 21) — 걷던 몸이면 떠 있던 발이 캡처 점 쪽으로 짧게 딛어 몸을 세우고(멈춰 딛기),
+     //  그래도 못 받으면 뒷발을 모아 딛는다(update ③ gather). 선 몸은 곧장 런지 발이 뜨므로 바뀌는 것이 없다. 런지 몸의 앞 몫은 런지 걸음 동안 아래 기술 걸음 몫이 낸다
+@@ -934,7 +945,7 @@ export class Gait {
      // 부탁 걸음을 디딘 뒤 조종을 놓고 있으면 곧 '서 있음'으로 본다 — 걸러진 속도(speedF)의 여운으로 걷는 걸음을 하나 더 떼면 그 발은 걷는 박자(0.38 s)로 가서 런지로 실린 몸을 못 받는다
      //  (잰 값 · 선 채 탭 찌르기: 앞발을 디딘 0.08 s 뒤 뒷발이 걷는 걸음으로 떠 0.6 m 뒤에 닿고 몸은 1.2 m/s 로 넘어감 — 선 몸이면 받아 딛기(0.26 s · 캡처 점)가 그 발을 앞발 곁에 딛는다)
      const reqHalt = this.lastTDKind === 'req' && !(mv && mv.lengthSq() > 1e-6);
@@ -86,19 +104,7 @@ index 86a1e574..a2215a7d 100644
      // 첫 걸음 박차기 (10/15 — docs/strike/step_burst_2026-10-15.md): 서 있던 몸(걷지 않았고 골반이 burstStandV 보다 느림)이 지금 걷기 시작하고
      //  스틱을 burstStick 넘게 뒤·옆(앞 몫 < burstFwdMax)으로 밀었으면 건다 → 첫 걸음을 뗄 때 fastBegin 이 쓴다. 지금은 플레이어만(AI 가 몰면 aiControlled) ·
      //  유파 걸음 칸 burst: false(이탈리아 — 박자 걸음 첫 디딤과 겹침)는 받지 않음 · 박찬 몸이 아직 박찬 빠르기를 다 줄이기 전(burstBrake)엔 다시 걸지 않음 ·
-@@ -1483,9 +1483,11 @@ export class Gait {
-     //  몸을 미는 밖 힘이 없으므로 '가려는 속도'를 다리가 따라갈 수 있는 값으로 자른다(박차기 · 런지 · 뛰기 몫도 여기서 잘린다 — 그 걸음들은 이 시제품에서 다시 맞추지 않음)
-     //  뒷걸음은 걷는 한도와 따로 뒷걸음 한도(GAIT.legVback)까지 — 셈은 legCut 한 곳: 크기를 한도까지(뛰는 걸음은 그 걸음의 한도 · 독일 박찬 걸음은 뒷걸음 한도 × 박찬 배율 — 앞 · 뒤 모두 전과 같은 값) · 그 뒤에도 뒤 몫이 넘으면 그만큼 되돌림
-     {
-+      const sp0 = Math.hypot(want.x, want.z);
-       const k = this.legCut(want.x, want.z, fwd);
-       if (k < 1) want.multiplyScalar(k);
-       if (this.cutB > 0) want.addScaledVector(fwd, this.cutB);
-+      this.clipK = this.cutB > 0 && sp0 > 1e-9 ? Math.min(1, Math.hypot(want.x, want.z) / sp0) : k; // [멈춤 고침 · 시험] 이번 스텝에 다리 한도가 가려는 속도를 자른 비(유파 배율을 곱한 뒤의 값에서 · 뒷걸음 한도로 더 자른 몫까지) — fighter.driveBalance 의 멈춤이 읽는다
-     }
-     // ④ (좌우 무게 옮기기 — 한 발로 서는 동안 '속도'로 무게를 딛은 발 쪽에 밀던 몫 — 는 없다: 발을 떼기 앞서 무게를 옮기고(아래 ⑤ · liftOk), 한 발로 선 동안은 그 발 위에 붙든다)
-     // ⑤ 가만히 서 있을 땐 무게중심을 두 발 사이(앞발 쪽으로 조금)에 둔다 → 서서 미끄러지지 않는다
-@@ -1995,6 +1997,7 @@ export class Gait {
+@@ -1995,6 +2006,7 @@ export class Gait {
    }
  
    begin(l, kind, T) {
