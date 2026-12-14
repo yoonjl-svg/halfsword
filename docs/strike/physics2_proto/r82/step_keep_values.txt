@@ -45,3 +45,50 @@ exit 1
 # 새로 깨짐: 한 판: 띠 높음 독일은 읽고 박찬 수만 박차고 박찬 칼은 모두 닿는 칼 (판 셈이 맞물림)
 # 새로 깨짐: 읽는 쪽 (사람 상대): 걸어 들어오는 사람의 보이는 자세가 약속한 기본 줄을 미리 덮음 · 늦게 본 손으로
 #  새로 깨진 둘은 본판 칸에서는 통과(de_band3.test.mjs 7 / 7 · guard_line.test.mjs 7 / 7) · 후보 칸에서 6 / 7 씩. 둘 다 씨앗을 못박은 장면의 전제(그 씨앗의 판에서 그 일이 한 번은 남)가 안 선 것: de_band3 — 씨앗 3 의 30 s 판에서 backSee 0 · guard_line — pflugR 씨앗 2 · 3 · 4 가운데 읽기가 난 씨앗 0
+# 맞바꿈 표 — 표준 넘어짐 도구(fall_context · 1152 판 · 씨앗 밀기 7000 ~) · 무기끼리 1728 판(duel_tally · 씨앗 9581 ~) · 바탕 = 재는 바탕 v4($S/r77/std · AI 싸움은 본판과 글자까지 같음을 두 묶음에서 확인) · node r77/sum_all.mjs <모은 폴더> v4 cand
+## (가)(나) AI 싸움 — 1152 판(묶음 24) · 넘어짐 v4 → cand
+- 모든 무기 · 모든 넘어짐: 1136 → 1131 (-0.4 % · z -0.10)
+- 모든 무기 · 제풀에 넘어짐: 261 → 233 (-10.7 % · z -1.04)
+- longsword · 모든 넘어짐: 286 → 307 (+7.3 % · z 0.91)
+- longsword · 제풀에 넘어짐: 51 → 42 (-17.6 % · z -0.93)
+- rapier · 모든 넘어짐: 657 → 623 (-5.2 % · z -0.95)
+- rapier · 제풀에 넘어짐: 154 → 137 (-11.0 % · z -0.92)
+- zweihander · 모든 넘어짐: 193 → 201 (+4.1 % · z 0.29)
+- zweihander · 제풀에 넘어짐: 56 → 54 (-3.6 % · z -0.13)
+## (라) 무기끼리 — 1728 판 · v4 → cand (죽인 · 죽은 · 넘어짐 · 받은 상처 · 준 상처 수 · 준 세기 합)
+- rapier: 죽인 201 → 242 (+20 %) · 죽은 429 → 415 (-3 %) · 넘어짐 966 → 924 · 받은 상처 4013 → 3894 (0.97 배) · 준 상처 1722 → 1819 (+6 %) · 준 세기 948 → 1023 (+8 %)
+- zweihander: 죽인 337 → 333 (-1 %) · 죽은 166 → 199 (+20 %) · 넘어짐 308 → 309 · 받은 상처 1866 → 2025 (1.09 배) · 준 상처 4595 → 4552 (-1 %) · 준 세기 2735 → 2713 (-1 %)
+- longsword: 죽인 314 → 323 (+3 %) · 죽은 257 → 284 (+11 %) · 넘어짐 429 → 422 · 받은 상처 3055 → 3114 (1.02 배) · 준 상처 2617 → 2662 (+2 %) · 준 세기 1658 → 1693 (+2 %)
+- 모두: 상처 수 4467 → 4516 · 세기 합 2670 → 2715 · 같은 줄(글자까지) 0 / 1728
+# 같은 씨앗 짝 — node r78/pair_stats.mjs <모은 폴더> v4 cand
+rapier (짝 1152): kill n1 156 n2 197 |차| 41 · 2√합 37.6 / death n1 259 n2 245 |차| 14 · 2√합 44.9
+  gave: 바탕 1722 · 차 +97 (5.6 %) · z 1.24
+  gaveSev: 바탕 948 · 차 +75 (7.9 %) · z 1.23
+  took: 바탕 4013 · 차 -119 (-3.0 %) · z -1.15
+  tookSev: 바탕 2647 · 차 -87.5 (-3.3 %) · z -0.98
+  downs: 바탕 966 · 차 -42 (-4.3 %) · z -1.04
+  대 zweihander (576 판): 죽인 87 → 118 · 죽은 194 → 173 · 준 세기 412 → 481 · 넘어짐 671 → 630
+  대 longsword (576 판): 죽인 114 → 124 · 죽은 235 → 242 · 준 세기 537 → 542 · 넘어짐 295 → 294
+zweihander (짝 1152): kill n1 234 n2 230 |차| 4 · 2√합 43.1 / death n1 138 n2 171 |차| 33 · 2√합 35.2
+  gave: 바탕 4595 · 차 -43 (-0.9 %) · z -0.38
+  gaveSev: 바탕 2735 · 차 -21.7 (-0.8 %) · z -0.22
+  took: 바탕 1866 · 차 +159 (8.5 %) · z 1.94
+  tookSev: 바탕 1052 · 차 +63.1 (6.0 %) · z 0.89
+  downs: 바탕 308 · 차 +1 (0.3 %) · z 0.04
+  대 rapier (576 판): 죽인 194 → 173 · 죽은 87 → 118 · 준 세기 1629 → 1500 · 넘어짐 69 → 82
+  대 longsword (576 판): 죽인 143 → 160 · 죽은 79 → 81 · 준 세기 1105 → 1212 · 넘어짐 239 → 227
+longsword (짝 1152): kill n1 196 n2 205 |차| 9 · 2√합 40.0 / death n1 189 n2 216 |차| 27 · 2√합 40.2
+  gave: 바탕 2617 · 차 +45 (1.7 %) · z 0.51
+  gaveSev: 바탕 1658 · 차 +35.1 (2.1 %) · z 0.45
+  took: 바탕 3055 · 차 +59 (1.9 %) · z 0.6
+  tookSev: 바탕 1642 · 차 +112.8 (6.9 %) · z 1.36
+  downs: 바탕 429 · 차 -7 (-1.6 %) · z -0.22
+  대 rapier (576 판): 죽인 235 → 242 · 죽은 114 → 124 · 준 세기 1018 → 1059 · 넘어짐 68 → 53
+  대 zweihander (576 판): 죽인 79 → 81 · 죽은 143 → 160 · 준 세기 640 → 634 · 넘어짐 361 → 369
+# 표준 묶음을 무기 짝으로 가름 — MIX=1 PAIR=k(1 긴칼 · 레이피어 / 2 레이피어 · 츠바이핸더 / 0 츠바이핸더 · 긴칼) · 384 판씩 · PRE=mixp<k> node r78/mord_chain_sum.mjs <폴더> 0
+pair1 base {"hold":0,"files":24,"fights":384,"simS":8263.68,"closeShare":0.004,"eps":61,"epLong":1,"epEnd":{"fall":32,"shove":0,"plain":26},"epFallShare":0.525,"bargeStep":34,"press":2,"pressMeanS":1.6,"pressFull":1,"windows":0,"mord":0,"windowPerPress":0,"mordPerWindow":null,"mordPerFight":0,"hilt":{"head":4,"neck":3,"other":23},"shoves":34,"falls":200,"fallsPerFight":0.52,"fallsIn":0,"fallsAfter":2,"fallsOut":198,"outS":8233.89,"fallsOutPer100sOut":2.4,"fallsOutPerFight":0.52,"fallsInAfterPerEp":0.033,"deaths":240,"deathsPerFight":0.63,"simSPerFight":21.5,"pressEnd":{"release":1,"apart":1},"pressLen":{"<0.5":0,"0.5-1":0,"1-1.5":1,">=1.5":1},"winLeftOpen":0,"winFiredLater":0,"winLost":{},"go":{},"stepEnd":{"thrust":7,"swing":18,"dropped":5,"apart":2}}
+pair1 cand {"hold":0,"files":24,"fights":384,"simS":7795.26,"closeShare":0.007,"eps":93,"epLong":6,"epEnd":{"fall":48,"shove":2,"plain":39},"epFallShare":0.516,"bargeStep":43,"press":4,"pressMeanS":1.47,"pressFull":1,"windows":0,"mord":0,"windowPerPress":0,"mordPerWindow":null,"mordPerFight":0,"hilt":{"head":6,"neck":6,"other":19},"shoves":43,"falls":216,"fallsPerFight":0.56,"fallsIn":1,"fallsAfter":2,"fallsOut":213,"outS":7739.5,"fallsOutPer100sOut":2.75,"fallsOutPerFight":0.55,"fallsInAfterPerEp":0.032,"deaths":251,"deathsPerFight":0.65,"simSPerFight":20.3,"pressEnd":{"release":1,"apart":1,"swing":2},"pressLen":{"<0.5":0,"0.5-1":0,"1-1.5":3,">=1.5":1},"winLeftOpen":0,"winFiredLater":0,"winLost":{},"go":{},"stepEnd":{"swing":27,"apart":2,"thrust":4,"dropped":4,"state":2}}
+pair2 base {"hold":0,"files":24,"fights":384,"simS":9927.02,"closeShare":0.004,"eps":72,"epLong":2,"epEnd":{"fall":58,"shove":0,"plain":9},"epFallShare":0.806,"bargeStep":11,"press":2,"pressMeanS":1.32,"pressFull":0,"windows":0,"mord":0,"windowPerPress":0,"mordPerWindow":null,"mordPerFight":0,"hilt":{"head":8,"neck":3,"other":18},"shoves":11,"falls":508,"fallsPerFight":1.32,"fallsIn":0,"fallsAfter":0,"fallsOut":508,"outS":9888.51,"fallsOutPer100sOut":5.14,"fallsOutPerFight":1.32,"fallsInAfterPerEp":0,"deaths":191,"deathsPerFight":0.5,"simSPerFight":25.9,"pressEnd":{"apart":2},"pressLen":{"<0.5":0,"0.5-1":0,"1-1.5":2,">=1.5":0},"winLeftOpen":0,"winFiredLater":0,"winLost":{},"go":{},"stepEnd":{"swing":4,"apart":1,"thrust":3,"dropped":1}}
+pair2 cand {"hold":0,"files":24,"fights":384,"simS":9980.23,"closeShare":0.006,"eps":97,"epLong":4,"epEnd":{"fall":83,"shove":1,"plain":7},"epFallShare":0.856,"bargeStep":22,"press":2,"pressMeanS":1.32,"pressFull":0,"windows":0,"mord":0,"windowPerPress":0,"mordPerWindow":null,"mordPerFight":0,"hilt":{"head":6,"neck":4,"other":28},"shoves":22,"falls":489,"fallsPerFight":1.27,"fallsIn":5,"fallsAfter":3,"fallsOut":481,"outS":9922.92,"fallsOutPer100sOut":4.85,"fallsOutPerFight":1.25,"fallsInAfterPerEp":0.082,"deaths":186,"deathsPerFight":0.48,"simSPerFight":26,"pressEnd":{"apart":2},"pressLen":{"<0.5":0,"0.5-1":0,"1-1.5":2,">=1.5":0},"winLeftOpen":0,"winFiredLater":0,"winLost":{},"go":{},"stepEnd":{"swing":15,"dropped":3,"apart":1,"thrust":1}}
+pair0 base {"hold":0,"files":24,"fights":384,"simS":9803.73,"closeShare":0.011,"eps":214,"epLong":7,"epEnd":{"fall":121,"shove":8,"plain":81},"epFallShare":0.565,"bargeStep":125,"press":10,"pressMeanS":1.64,"pressFull":2,"windows":0,"mord":0,"windowPerPress":0,"mordPerWindow":null,"mordPerFight":0,"hilt":{"head":6,"neck":4,"other":114},"shoves":125,"falls":389,"fallsPerFight":1.01,"fallsIn":1,"fallsAfter":5,"fallsOut":383,"outS":9692.57,"fallsOutPer100sOut":3.95,"fallsOutPerFight":1,"fallsInAfterPerEp":0.028,"deaths":165,"deathsPerFight":0.43,"simSPerFight":25.5,"pressEnd":{"release":3,"swing":2,"apart":1,"restep":2,"armFull":2},"pressLen":{"<0.5":0,"0.5-1":0,"1-1.5":8,">=1.5":2},"winLeftOpen":0,"winFiredLater":0,"winLost":{},"go":{},"stepEnd":{"dropped":11,"swing":94,"apart":7,"state":1,"release":2}}
+pair0 cand {"hold":0,"files":24,"fights":384,"simS":9946.84,"closeShare":0.015,"eps":255,"epLong":14,"epEnd":{"fall":125,"shove":10,"plain":112},"epFallShare":0.49,"bargeStep":156,"press":9,"pressMeanS":1.76,"pressFull":3,"windows":0,"mord":0,"windowPerPress":0,"mordPerWindow":null,"mordPerFight":0,"hilt":{"head":13,"neck":10,"other":130},"shoves":157,"falls":357,"fallsPerFight":0.93,"fallsIn":4,"fallsAfter":11,"fallsOut":342,"outS":9799.54,"fallsOutPer100sOut":3.49,"fallsOutPerFight":0.89,"fallsInAfterPerEp":0.059,"deaths":152,"deathsPerFight":0.4,"simSPerFight":25.9,"pressEnd":{"release":4,"swing":2,"apart":1,"state":1,"restep":1},"pressLen":{"<0.5":0,"0.5-1":0,"1-1.5":6,">=1.5":3},"winLeftOpen":0,"winFiredLater":0,"winLost":{},"go":{},"stepEnd":{"swing":133,"dropped":9,"apart":3,"release":2}}
