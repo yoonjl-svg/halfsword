@@ -21,6 +21,7 @@ const CH = { pressEnd: {}, pressLen: { '<0.5': 0, '0.5-1': 0, '1-1.5': 0, '>=1.5
 const bump = (o, k, n = 1) => { o[k] = (o[k] ?? 0) + n; };
 const P5 = process.env.P5 ? { proficiency: { german: 5 } } : null; // P5=1: 두 AI 모두 독일 숙련 5(비기를 쓰는 몸) — 없으면 기본 인물
 for (let seed = +s0; seed <= +s1; seed++) {
+  if (MIX && process.env.PAIR != null && seed % 3 !== +process.env.PAIR) continue; // 표준 묶음을 무기 짝으로 가름: 씨앗 % 3 = 1 긴칼 대 레이피어 · 2 레이피어 대 츠바이핸더 · 0 츠바이핸더 대 긴칼
   const g = MIX ? newRound({ walls: true, seed, weapon: FW[(seed - 1) % FW.length], weapon2: FW[seed % FW.length], AI2Class: AI }) : newRound({ weapon: w1, weapon2: w2, seed, walls: true, AIClass: AI, AI2Class: AI, ...(P5 ? { persona: P5, persona2: P5 } : {}) });
   holdForward(g, +(process.env.HOLD ?? 0));
   const win = [null, null];
