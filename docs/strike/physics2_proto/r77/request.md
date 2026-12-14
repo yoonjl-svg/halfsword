@@ -69,3 +69,8 @@
 - 칸: 본판 `git worktree add <칸> 4a66976e` · 고친 칸 = 그 위에 이 패치.
 - 과녁 칸 `node docs/strike/physics2_proto/r76/walk_in64.mjs` · 어려운 조건 `r77/` 의 조건 대본 · 표 `node docs/strike/physics2_proto/r77/sum_all.mjs <출력 폴더> base v4` · 짝마다 `r77/pairs.mjs`.
 - 값: `docs/strike/physics2_proto/r77/*.jsonl` · 기록 `docs/strike/physics2_notes/r55_goals.md` §15-59 ~ §15-82.
+
+## 덧붙임 (12/14 01:30 UTC — 본판에 들어간 뒤 · 우치가타나 동작 탐침 나머지)
+- 우치가타나 동작 탐침 열일곱 가지 × 256 판 = 4352 판이 모두 끝남: 넘어진 판 **26 → 26**(바탕 → 고침) · 동작마다 같음(뛰다 찌르기 10 · 걸어 찌르기 13 · 뛰다 걷기 2 · 뛰다 멈춤 1 · 나머지 0) · **묶음 짝 68 개가 글자까지 같음**. 레이피어(111 → 111 · 68 짝 같음)와 같은 결과 — 고친 줄은 이 탐침들에서 지나지 않는다.
+- 다시 짓기: `node docs/strike/physics2_proto/r77/sum_all.mjs $S/r77/big base v4`.
+
