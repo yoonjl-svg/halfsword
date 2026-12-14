@@ -13,6 +13,7 @@ for (const h of hs.length ? hs : ['0', '0.6', '1']) {
     const c = o.chain; CH.wins += c.wins; CH.winFired += c.winFired;
     for (const k of ['pressEnd', 'pressLen', 'winLost', 'go', 'stepEnd']) for (const [a, b] of Object.entries(c[k] ?? {})) CH[k][a] = (CH[k][a] ?? 0) + b;
   }
+  if (!files) { console.log(JSON.stringify({ hold: +h, files: 0 })); continue; }
   const windows = CH.wins + (T.mord - CH.winFired), other = T.falls - T.endFall;
   console.log(JSON.stringify({ hold: +h, files, fights: T.fights, simS: r(T.simS), closeShare: r(T.closeS / T.simS, 3), eps: T.eps, epLong: T.epLong, epEnd: { fall: T.endFall, shove: T.endShove, plain: T.endPlain }, epFallShare: r(T.endFall / T.eps, 3),
     bargeStep: T.bargeStep, press: T.press, pressMeanS: r(T.pressS / T.press), pressFull: T.pressFull, windows, mord: T.mord, windowPerPress: r(windows / T.press, 3), mordPerWindow: r(T.mord / windows, 3), mordPerFight: r(T.mord / T.fights, 3),
