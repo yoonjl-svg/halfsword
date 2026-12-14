@@ -25,8 +25,8 @@ export function fieldGuardOf(F) {
   if (guards.has(F)) return guards.get(F);
   const G = F.geo;
   const boxes = [
-    ...G.blocks.filter((b) => b.sight).map((b) => Object.freeze({ k: 'box', x0: b.x0, x1: b.x1, z0: b.z0, z1: b.z1, y0: 0, y1: b.h + (b.kind === 'wall' ? 0.75 : 0.2) })), // 가운데 성벽은 성가퀴 위 끝까지 (12/13)
-    ...G.roofs.map((r) => Object.freeze({ k: 'box', x0: r.x0, x1: r.x1, z0: r.z0, z1: r.z1, y0: r.y0, y1: r.y1 + 0.4 })),
+    ...G.blocks.filter((b) => b.sight).map((b) => Object.freeze({ k: 'box', x0: b.x0, x1: b.x1, z0: b.z0, z1: b.z1, y0: 0, y1: b.h + (b.kind === 'wall' ? 0.75 : 1.0) })), // 가운데 성벽은 성가퀴 위 끝까지 (12/13) · 문루 탑은 맞배지붕까지 (12/14)
+    ...G.roofs.map((r) => Object.freeze({ k: 'box', x0: r.x0, x1: r.x1, z0: r.z0, z1: r.z1, y0: r.y0, y1: r.y1 + 1.0 })), // 맞배지붕 용마루까지 (12/14 · 전 평지붕 0.4)
   ];
   const guard = Object.freeze({ camera: Object.freeze(boxes), seekSight: false, field: F });
   guards.set(F, guard);
