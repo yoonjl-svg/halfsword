@@ -1,0 +1,111 @@
+[
+ {
+  "verdict": "stands_with_flaws",
+  "must_fix": [],
+  "should_note": [
+   {
+    "claim": "일부러 '서 있음'(앞 몫 정확히 0)을 고른 결정이 한 걸음 동안 앞으로 덮인다. 롱소드 P5에서 가장 큰 것은 독일 출발 읽기 deLeave.set이고, 그다음이 오코리(okoriHold)이다. 패치 설명은 뒤로 가는 뜻만 놓아준다고 적었고, 0인 '서기' 뜻이 덮인다는 점은 적지 않았다.",
+    "evidence": "주입 계측(로더 훅, 셀은 고치지 않음). 롱소드 P5 16판: 덮인 스텝 14607개, 그중 원래 값 0이 1752개(watch 597, withdraw 535, attack:windup 353, attack:approach 267). deLeave.set 중 덮인 스텝 1292개. 우치가타나 16판: 원래 값 0이 1994개(windup 715, approach 1132). windup에서 0이 나오는 길은 okoriHold뿐이다(msWindupFeet는 -0.21 이하라 바로 풀림). main과 후보 비교(롱소드 P5, 시드 17-40, 24판씩): deLeave.set 동안 move.y>0인 시간 38.8 s/156.2 s → 43.5 s/146.2 s. 박차기 leave 77 → 100, 가를 수 없음.",
+    "repro": "P5=1 nice -n 10 node --import ./reg.mjs probe.mjs <wtA> longsword longsword 1 16 (skeptic_code 폴더)"
+   },
+   {
+    "claim": "iaiArm 준비(fwd=side=0)와 고노센 선 지킴(v=min(v,0))도 걸음이 끝날 때까지 앞으로 덮인다. 코드로는 막히지 않는다. iaiArm이 덮이면 gnsMoving(stickY≠0)이 참이 되어 준비 셈이 최대 한 걸음 동안 0으로 돌아가고, 고노센 선은 한 걸음만큼 넘을 수 있다. 내가 돌린 판에서는 두 경우 모두 0번이라 재지 못했다.",
+    "evidence": "secret.js gnsMoving = hypot(stickX, stickY) > 0. ai.js의 gnsArmTick가 gnsMoving(me)를 읽는다. 고노센 v=min(v,0)은 패치보다 앞 줄이라 패치가 덮는다. probe의 iaiPrep, gnsLine 플래그는 롱소드 P5와 우치가타나 기본 인물 모두 0이었다(그 인물이 아님)."
+   },
+   {
+    "claim": "최대값 래칫 때문에 짧게 낸 큰 앞 뜻이 그 걸음 끝까지 남는다. 덮인 스텝의 약 10~8 %는 원래 값보다 0.5 이상 높다. 다만 붙든 걸음 하나의 최대 길이는 0.66 s이고, 디딜 때 풀리므로 끝없이 남지는 않는다.",
+    "evidence": "롱소드 P5: bigLift(덮은 값−원래 값 ≥ 0.5) 1551/14607 스텝. 우치가타나: 2477/29410 스텝. 붙든 걸음 하나의 길이 분포(롱소드): <0.3 s 526, 0.3-0.6 s 413, 0.6-1 s 3, 최대 0.658 s. 우치가타나 최대 0.583 s. 연달아 이어진 묶음(디딘 스텝에 새 앞 뜻으로 다시 잡음)은 최대 4.45 s와 6.73 s였다."
+   },
+   {
+    "claim": "탈진 2.5 s, 부활 대기, 판 시작 정지, 총 AI 같은 길에서는 moveFeet를 건너뛰는데, 이때 stepKeep를 지우지 않는다. 돌아왔을 때 K.leg가 비어 있고 마침 발 하나가 떠 있으면, 옛 K.y(최대 1)로 한 걸음을 민다. 쓰러짐(down)은 state 확인으로 풀린다.",
+    "evidence": "ai.js 880-892 탈진 분기는 return 하면서 move와 stick만 0으로 만들고 stepKeep는 그대로 둔다. 1:1 32판 계측에서 moveFeet가 불리지 않은 스텝에 K가 남아 있던 경우(stale)는 0이었다. 드물고 한 걸음으로 묶인다."
+   },
+   {
+    "claim": "주석이 일부 틀렸다. '아래 줄들(울타리 …)은 전처럼 이 값을 덮는다'고 적었지만, 울타리 줄은 fwd<0일 때만 앞뒤 몫을 줄이고 양수 앞 몫은 건드리지 않는다. 그래서 붙든 앞 몫은 울타리가 덮지 않는다(옆 몫만 바꾼다).",
+    "evidence": "ai.js 울타리 블록: if (fwd < 0 && outBack > 0.3) fwd *= 1 - k * 0.8; 그 밖에는 side만 바꾼다."
+   },
+   {
+    "claim": "독일 '밀 마음' 굴림이 줄었다. 원인은 가리지 못했다(누르기가 늘어 closeWant나 barge 조건에 걸리는 것으로 보이지만 확인하지 않음).",
+    "evidence": "롱소드 P5 시드 17-40, 24판씩: pushTry 226 → 183(차 43 > 40.4, 감소), pushGo 128 → 76(차 52 > 28.6, 감소). 넘어짐 43 → 53, 가를 수 없음. 죽음 13 → 13."
+   }
+  ],
+  "could_not_break": [
+   "stepKeep가 끝없이 붙는 경우: 붙든 걸음 하나의 최대 길이 0.66 s(롱소드)와 0.58 s(우치가타나). 디딤, 걷기 꺼짐, 서 있지 않음으로 모두 풀린다.",
+   "-0.2 규칙: K는 fwd ≥ 0일 때만 값을 올리고 fwd<0이면 바로 풀린다. 그래서 main이 -0.21로 자동 내딛기를 막던 스텝은 그대로 막힌다. emoMods.move(>0) 배율도 부호를 바꾸지 않는다.",
+   "밀치기 걸쇠: closeInside 줄이 패치 뒤에 있어 0이나 1로 덮는다. 붙든 스틱 때문에 closeWant 없이 시작된 밀치기는 롱소드 177번 중 0번, 우치가타나 26번 중 1번이었다.",
+   "사람 입력 경로: src에서 바뀐 파일은 ai.js 하나뿐이다(diff -rq). stepKeep를 읽는 곳은 ai.js 밖에 없다. 몸과 걸음 코드는 읽기만 한다. 무기나 유파 이름 가름, 숨은 힘, 새 숫자는 없다.",
+   "무릎 꿇음과 쓰러짐: state !== 'stand'이면 K가 null이 된다. kneeling이면 move는 뒤 줄에서 0이 된다."
+  ],
+  "sim_runs": 80,
+  "files_written": [
+   "$S/r82/skeptic_code/hook.mjs",
+   "$S/r82/skeptic_code/reg.mjs",
+   "$S/r82/skeptic_code/probe.mjs",
+   "$S/r82/skeptic_code/destat.mjs",
+   "$S/r82/skeptic_code/probe_ls.json",
+   "$S/r82/skeptic_code/probe_uchi.json",
+   "$S/r82/skeptic_code/de_main.json",
+   "$S/r82/skeptic_code/de_cand.json"
+  ],
+  "summary": "80판을 계측했다(1:1 계측 32판, main과 후보 비교 48판). 규칙 위반은 찾지 못했다. 바뀐 파일은 ai.js 하나이고, stepKeep를 읽는 곳도 ai.js 안뿐이며, 새 숫자와 무기 가름은 없다. 붙든 걸음 하나는 최대 0.66 s로 끝나고, -0.2 규칙도 지켜진다. 결함은 일부러 '서 있음'(0)을 고른 결정이 한 걸음 동안 덮인다는 점이다. 롱소드 P5 16판에서 1752 스텝(deLeave 1292 포함)이 덮였고, 우치가타나에서는 오코리 windup 715 스텝이 덮였다. iaiArm 준비와 고노센 선 지킴도 코드로는 똑같이 덮이지만, 해당 인물이 판에 나오지 않아 재지 못했다. 그 밖에 탈진 뒤 묵은 K가 남는 경우, 울타리에 관한 주석 오류, 독일 pushTry와 pushGo 감소(226→183, 128→76)를 공개할 것으로 적었다."
+ },
+ {
+  "verdict": "stands_with_flaws",
+  "must_fix": [],
+  "should_note": [
+   {
+    "claim": "붙듦이 '물러남(withdraw)' 모드와 공격 '감기(windup)'에서도 앞 몫을 올린다. 설명은 뒤로 당기는 뜻만 풀린다고 했지만, withdraw 에서 앞 몫이 0 이상이면 앞으로 민다.",
+    "evidence": "후보 롱소드 P5 씨앗 1-24(790.9 s): 앞 몫이 붙듦 때문에 올라간 스텝 = watch/ready 18223 · attack/approach 1850 · attack/windup 721 · withdraw/ready 717 · watch/guard 6. strike · follow · defend 에서는 0. 지친 동안 붙든 시간은 9.9 s 로 지친 시간 197.6 s 의 5 %. main 은 0 (블록이 없음). 판정 방법: stepKeep 에 Proxy 를 씌워, 한 번의 moveFeet 호출에서 K.y 를 두 번 읽고 한 번도 쓰지 않으면 앞 몫이 올라간 것으로 셈. moveFeet 는 매 스텝 불림(4판 9291 호출 = 9291 스텝).",
+    "repro": "P5=1 nice -n 10 node $S/r82/skeptic_beh/side.mjs <wtA> longsword longsword 1 24"
+   },
+   {
+    "claim": "독일 플랜의 '띠 높음 출발 읽기'(deLeave: 일부러 fwd=0 · side=0 으로 서서 읽음)를 붙듦이 덮는다. 이 줄은 블록보다 위에 있어서, 걷는 중이면 서서 읽는 대신 앞으로 민다. 같은 꼴의 iaiArm(고노센 준비, fwd=0)도 코드상 위에 있어 덮인다(측정에서는 0 스텝이라 확인 못 함).",
+    "evidence": "후보 롱소드 P5 씨앗 1-4, 20 s: deLeave 가 켜진 스텝 2293 중 173(7.5 %)에서 붙듦이 앞 몫을 올림(측 0: 1042 중 64, 측 1: 1251 중 109). 코드: src/ai.js deLeave 블록(fwd=0; sideLock) 바로 다음에 새 블록이 옴.",
+    "repro": "P5=1 nice -n 10 node $S/r82/skeptic_beh/check.mjs <wtA> longsword longsword 1 4 20"
+   },
+   {
+    "claim": "우치가타나끼리 싸울 때 받은 상처가 늘었다. 넘어짐도 늘었지만 가를 수 없음(문턱 바로 밑).",
+    "evidence": "씨앗 1-8, 기본 인물: 받은 상처 main 122 -> 후보 168 (46 > 2*sqrt(290)=34, 증가). 넘어짐 11 -> 22 (11 < 11.5, 가를 수 없음). 죽음 1 -> 0. 싸운 시간 289.8 s -> 320 s.",
+    "repro": "nice -n 10 node .../skeptic_beh/side.mjs <cell> uchigatana uchigatana 1 8"
+   },
+   {
+    "claim": "리치가 다른 대결에서 벽 띠 안에 있던 시간이 늘었다. 표본이 작고 시간으로 잰 값이라 가를 수 없음. 다만 그 시간에 붙듦이 걸린 경우는 거의 없다.",
+    "evidence": "레이피어 대 츠바이핸더, 씨앗 1-12: 벽 띠 시간 레이피어 0 -> 12.4 s, 츠바이핸더 0 -> 3.5 s. 그중 붙듦이 걸린 시간 0. 롱소드 대 우치가타나, 씨앗 1-6: 9.8 -> 16.5 s(붙듦 0.4 s). 롱소드 P5 씨앗 1-24 에서는 반대로 51.9 -> 19.4 s 로 줄었다.",
+    "repro": "nice -n 10 node .../skeptic_beh/side.mjs <cell> rapier zweihander 1 12 ; ... longsword uchigatana 1 6"
+   },
+   {
+    "claim": "상처 몇 개는 붙듦이 앞 몫을 올리고 있던 스텝에 받았다. 비율은 작다.",
+    "evidence": "후보 롱소드 P5 씨앗 1-24: 받은 상처 1308 중 27(2 %)이 앞 몫이 올라간 스텝에, 172(13 %)가 stepKeep 이 살아 있던 스텝에 받은 것. 받은 상처 총수 main 1228 -> 후보 1308 은 가를 수 없음(80 < 101)."
+   }
+  ],
+  "could_not_break": [
+   "한쪽만 후보: 바깥에서 한 AI 의 stepKeep 을 늘 null 인 접근자로 바꾸면 그 AI 는 main 과 같게 움직인다(블록이 효과 없음). 롱소드 P5 씨앗 1-24, 두 방향: 후보 쪽 죽음 4+10=14, main 쪽 11+2=13, 가를 수 없음. 받은 상처는 후보 쪽 1011, main 쪽 1030.",
+   "롱소드 P5 씨앗 1-24 두 쪽 모두 후보: 죽음 13 -> 12, 넘어짐 42 -> 52, 받은 상처 1228 -> 1308. 셋 다 가를 수 없음.",
+   "레이피어 대 츠바이핸더 씨앗 1-12: 죽음 9 -> 10, 넘어짐 26 -> 18, 받은 상처 212 -> 145. 후보가 더 나쁘다고 볼 근거 없음.",
+   "롱소드 대 우치가타나 씨앗 1-6: 죽음 3 -> 2, 넘어짐 5 -> 7, 받은 상처 107 -> 134. 모두 가를 수 없음.",
+   "strike · follow · defend 모드에서 붙듦이 앞 몫을 올린 스텝은 0. 쓰러지거나 서 있지 않을 때 stepKeep 이 낡은 채 남지 않음(moveFeet 가 매 스텝 불리고 state 를 검사함).",
+   "2:2 team_fights(씨앗 2, 60 s), 두 셀 모두: NaN 0, 예외 0, 같은 편 몸 겹침 0 %. 전 측정 140여 판에서 NaN 0, 예외 0.",
+   "사람 입력 동일성: walk_act 의 thrust 와 side 를 longsword 변형 576-583 으로 돌린 rows 출력이 두 셀에서 바이트까지 같음(cmp). 두 셀의 src 차이는 ai.js 한 파일뿐."
+  ],
+  "sim_runs": 150,
+  "files_written": [
+   "$S/r82/skeptic_beh/side.mjs",
+   "$S/r82/skeptic_beh/check.mjs",
+   "$S/r82/skeptic_beh/ls_main.json",
+   "$S/r82/skeptic_beh/ls_cand.json",
+   "$S/r82/skeptic_beh/ls_off0.json",
+   "$S/r82/skeptic_beh/ls_off1.json",
+   "$S/r82/skeptic_beh/rz_M.json",
+   "$S/r82/skeptic_beh/rz_A.json",
+   "$S/r82/skeptic_beh/uu_M.json",
+   "$S/r82/skeptic_beh/uu_A.json",
+   "$S/r82/skeptic_beh/lu_M.json",
+   "$S/r82/skeptic_beh/lu_A.json",
+   "$S/r82/skeptic_beh/team_M.txt",
+   "$S/r82/skeptic_beh/team_A.txt",
+   "$S/r82/skeptic_beh/chk_ls.json",
+   "$S/r82/skeptic_beh/chk_uu.json"
+  ],
+  "summary": "규칙 위반은 찾지 못했다. 사람 입력 경로는 바이트까지 같고, 무기 분기와 새 숫자는 없고, NaN과 예외는 0이다. 롱소드 P5 24판과 한쪽만 후보로 돌린 48판(48판에서 각 쪽 24판씩)에서 죽음·넘어짐·받은 상처는 모두 가를 수 없음이다. 알리지 않은 비용은 두 가지다. (1) 붙듦이 withdraw 모드(717 스텝)와 windup(721 스텝)에서도 앞 몫을 올린다. (2) 독일 플랜이 일부러 서서 읽는 deLeave(fwd=0)를 덮는다(deLeave 스텝의 7.5 %). 크기는 작다. 우치가타나 동일 무기 대결(8판)에서는 받은 상처가 122에서 168로 늘었다(증가). 넘어짐 11에서 22는 문턱 바로 밑이라 가를 수 없음이다. 모든 측정은 각 판 40 s, 같은 씨앗으로 main(r80/wtS2)과 후보(r82/wtA)를 비교했다."
+ }
+]
