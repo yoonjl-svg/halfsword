@@ -52,3 +52,12 @@ zero 12 fs 768-831 {"act":"side","weapon":"zweihander","stick":[0,1],"period":1.
 4.15 0 1 1.08 0.28 1.16 0.47 26 1.00 1 01 0.41 kcatch/walk dash0 brk0
 4.20 0 1 1.15 0.25 1.30 0.71 31 1.00 1 01 0.42 kcatch/walk dash0 brk0
 4.25 0 1 0.00 0.00 1.44 0.88 36 1.00 1 01 0.44 kcatch/walk dash0 brk0
+# 같은 입력의 긴칼 · 레이피어(1 · 12 스텝 · 64 판씩)
+longsword zero 1 v4 576-639 {"act":"side","weapon":"longsword","stick":[0,1],"period":1.6,"setup":"game","far":25,"autoGuard":true,"falls":0,"n":64,"fallsAt":"","vMean":1.06,"vTop":1.4,"asked":6,"done":4.5,"latTop":0.29,"lat06":0.04,"lat12":0.18,"bursts":1,"note":""}
+longsword zero 1 fs 576-639 {"act":"side","weapon":"longsword","stick":[0,1],"period":1.6,"setup":"game","far":25,"autoGuard":true,"falls":0,"n":64,"fallsAt":"","vMean":0.82,"vTop":1.4,"asked":6,"done":5.17,"latTop":0.38,"lat06":0.04,"lat12":0.22,"bursts":1,"note":""}
+longsword zero 12 v4 576-639 {"act":"side","weapon":"longsword","stick":[0,1],"period":1.6,"setup":"game","far":25,"autoGuard":true,"falls":0,"n":64,"fallsAt":"","vMean":1,"vTop":1.4,"asked":6,"done":4.77,"latTop":0.31,"lat06":0.02,"lat12":0.17,"bursts":1,"note":""}
+longsword zero 12 fs 576-639 {"act":"side","weapon":"longsword","stick":[0,1],"period":1.6,"setup":"game","far":25,"autoGuard":true,"falls":0,"n":64,"fallsAt":"","vMean":0.74,"vTop":1.4,"asked":6,"done":4.91,"latTop":0.34,"lat06":0.01,"lat12":0.16,"bursts":1,"note":""}
+rapier zero 1 v4 576-639 {"act":"side","weapon":"rapier","stick":[0,1],"period":1.6,"setup":"game","far":25,"autoGuard":true,"falls":0,"n":64,"fallsAt":"","vMean":1.17,"vTop":1.66,"asked":6,"done":4.7,"latTop":0.28,"lat06":0.05,"lat12":0.18,"bursts":8,"note":""}
+rapier zero 1 fs 576-639 {"act":"side","weapon":"rapier","stick":[0,1],"period":1.6,"setup":"game","far":25,"autoGuard":true,"falls":1,"n":64,"fallsAt":"588@5.58(+1.07)","vMean":0.89,"vTop":1.44,"asked":5.95,"done":5.05,"latTop":0.39,"lat06":0.04,"lat12":0.24,"bursts":7.94,"note":""}
+rapier zero 12 v4 576-639 {"act":"side","weapon":"rapier","stick":[0,1],"period":1.6,"setup":"game","far":25,"autoGuard":true,"falls":0,"n":64,"fallsAt":"","vMean":1.09,"vTop":1.55,"asked":6,"done":4.77,"latTop":0.31,"lat06":0.02,"lat12":0.18,"bursts":8,"note":""}
+rapier zero 12 fs 576-639 {"act":"side","weapon":"rapier","stick":[0,1],"period":1.6,"setup":"game","far":25,"autoGuard":true,"falls":1,"n":64,"fallsAt":"618@8.85(+1.05)","vMean":0.81,"vTop":1.44,"asked":5.98,"done":4.98,"latTop":0.41,"lat06":0.01,"lat12":0.21,"bursts":7.34,"note":""}
