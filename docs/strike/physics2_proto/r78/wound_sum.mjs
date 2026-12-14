@@ -23,3 +23,16 @@ for (const foe of [null, 'rapier', 'zweihander', 'longsword']) {
   row('받은 상처 수', 'tookN', 0); row('받은 세기 합', 'tookSev', 0); row('판 평균 거리(m)', 'gapAvg', 3); row('2 m 안에 머문 시간(s)', 'nearT'); row('걷는 중이던 시간 몫', 'walkFrac', 3); row('골반 빠르기 평균(m/s)', 'spAvg', 3); row('상대가 걷는 중이던 몫', 'foeWalk', 3); row('첫 상처를 낸 때(s)', 'firstT');
   console.log(`- 꼴마다(수/세기): ${b.byType}  →  ${c.byType}`); console.log(`- 자리마다(수/세기): ${b.byZone}  →  ${c.byZone}`);
 }
+// 덧붙임: 친 몸의 스틱 쪽 · 다가가던 빠르기 구간으로 가름 (상처 하나의 세기는 다가가던 빠르기를 따라 오른다 — 어느 구간의 상처가 줄었는지 본다)
+{
+  const W2 = (R) => R.flatMap((r) => r.wounds.filter((w) => w.w === W));
+  const wb = W2(pairs.map((p) => p[0])), wc = W2(pairs.map((p) => p[1]));
+  const sum = (a, k) => a.reduce((p, w) => p + w[k], 0);
+  console.log(`\n## 친 몸의 스틱 쪽으로 가름 (수 · 세기 합 · 상처 하나의 세기 · 에너지 J · 다가가던 빠르기 m/s · 조종 속도 m/s)`);
+  for (const [name, f] of [['스틱 뒤', (w) => w.stickY < -0.05], ['스틱 앞', (w) => w.stickY > 0.05], ['스틱 0', (w) => Math.abs(w.stickY) <= 0.05]]) {
+    const s = (a) => { const x = a.filter(f); return `${x.length} · ${sum(x, 'sev').toFixed(0)} · ${mean(x.map((w) => w.sev)).toFixed(3)} · ${mean(x.map((w) => w.e)).toFixed(1)} · ${mean(x.map((w) => w.aClose)).toFixed(3)} · ${mean(x.map((w) => w.cmd)).toFixed(3)}`; };
+    console.log(`- ${name}: ${s(wb)}  →  ${s(wc)}`);
+  }
+  console.log(`\n## 다가가던 빠르기 구간으로 가름 (수 / 상처 하나의 세기)`);
+  for (const [a, b] of [[-9, 0], [0, 0.3], [0.3, 0.6], [0.6, 0.9], [0.9, 9]]) { const s = (x) => { const y = x.filter((w) => w.aClose >= a && w.aClose < b); return `${y.length} / ${mean(y.map((w) => w.sev)).toFixed(2)}`; }; console.log(`- ${a === -9 ? '물러나는 중' : a + ' ~ ' + (b === 9 ? '' : b)} m/s: ${s(wb)}  →  ${s(wc)}`); }
+}
