@@ -1,0 +1,9 @@
+195c195,196
+<       const inHold = t < cur.t0 + hold;
+---
+>       const ZERO = +(args.zero ?? 0) * DT; // 옆을 누르기 앞에 스틱 0 이 끼는 길이(스텝 수 — 자판에서 앞 키를 떼고 옆 키를 누를 때처럼) · 옆 누름 길이 hold 는 그대로
+>       const inHold = t < cur.t0 + hold + (act === 'side' ? ZERO : 0);
+199c200
+<       if (act === 'side' && inHold) { I.mx = cur.side; I.my = 0; }
+---
+>       if (act === 'side' && inHold) { const z = t < cur.t0 + ZERO - 1e-9; I.mx = z ? 0 : cur.side; I.my = 0; }

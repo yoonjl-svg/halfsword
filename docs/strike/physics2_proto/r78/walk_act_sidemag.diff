@@ -1,0 +1,4 @@
+199c199
+<       if (act === 'side' && inHold) { I.mx = cur.side; I.my = 0; }
+---
+>       if (act === 'side' && inHold) { const m = +(args.sideMag ?? 1), dr = +(args.drag ?? 0); const f = dr > 0 ? Math.min(1, (t - cur.t0) / dr) : 1; const a0 = Math.atan2(sx, sy), a1 = cur.side * Math.PI / 2, a = a0 + (a1 - a0) * f; const mm = Math.hypot(sx, sy) + (m - Math.hypot(sx, sy)) * f; if (args.chord) { I.mx = sx + (cur.side * m - sx) * f; I.my = sy + (0 - sy) * f; } else { I.mx = Math.sin(a) * mm; I.my = Math.cos(a) * mm; } }
