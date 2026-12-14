@@ -7,7 +7,8 @@ import { holdForward } from './hold_ai.mjs';
 const [root, w1, w2, s0, s1, secs = '40'] = process.argv.slice(2);
 const { newRound, DT, AI, CONFIG } = await import(`${root}/tools/sim/harness_m.mjs`);
 const gaitOv = {}; if (process.env.GAITOV) { const { GAIT } = await import(`${root}/src/config.js`); for (const kv of process.env.GAITOV.split(',')) { const [k, v] = kv.split('='); if (!(k in GAIT)) throw new Error(`GAIT.${k} 없음`); GAIT[k] = +v; gaitOv[k] = +v; } }
-const T = { away: 0, endFall: 0, endShove: 0, endPlain: 0, fights: 0, time: 0, closeT: 0, eps: 0, epLong: 0, lat: 0, latN: 0, bargeStep: 0, press: 0, pressT: 0, pressFull: 0, mord: 0, hiltHead: 0, hiltNeck: 0, hiltOther: 0, falls: 0, deaths: 0, shoves: 0 };
+//  넘어짐 가르기 (12/14 감사 스무째 답 3): 붙은 사이(가슴 사이 0.8 m 안) 동안 fallsIn · 붙은 사이가 끝난 뒤 1.2 s 안 fallsAfter(밀쳐져 0.8 m 밖으로 나간 뒤 쓰러지는 몫 — 재는 쪽의 가름 값) · 그 밖 fallsOut. 붙은 사이 밖의 시간 outS = simS − closeS
+const T = { fallsIn: 0, fallsAfter: 0, fallsOut: 0, away: 0, endFall: 0, endShove: 0, endPlain: 0, fights: 0, time: 0, closeT: 0, eps: 0, epLong: 0, lat: 0, latN: 0, bargeStep: 0, press: 0, pressT: 0, pressFull: 0, mord: 0, hiltHead: 0, hiltNeck: 0, hiltOther: 0, falls: 0, deaths: 0, shoves: 0 };
 const need = CONFIG.SECRET?.mordPress ?? 1.5;
 const { mordHeadReach } = await import(`${root}/src/mordschlag.js`);
 const SEC = await import(`${root}/src/secret.js`);
@@ -22,7 +23,7 @@ for (let seed = +s0; seed <= +s1; seed++) {
   const F = [g.player, g.enemy], ais = [g.ai2, g.ai];
   const chest = (f) => f.bodies.chest.translation();
   const gap = () => Math.hypot(chest(F[0]).x - chest(F[1]).x, chest(F[0]).z - chest(F[1]).z);
-  let ep = null; const prevB = [null, null], pressRun = [0, 0], prevMord = [false, false], prevState = ['stand', 'stand'];
+  let ep = null, lastEpEnd = null; const prevB = [null, null], pressRun = [0, 0], prevMord = [false, false], prevState = ['stand', 'stand'];
   g.combat.hooks.onWound = (att, vic, r, pt, pr) => { if (pr?.w?.part === 'hilt') { if (r.zone === 'head') T.hiltHead++; else if (r.zone === 'neck') T.hiltNeck++; else T.hiltOther++; } };
   const sh0 = (F[0].shoves ?? 0) + (F[1].shoves ?? 0);
   const n = Math.round(+secs / DT);
@@ -42,7 +43,7 @@ for (let seed = +s0; seed <= +s1; seed++) {
       // 서로를 잇는 줄을 따라 물러난 거리(두 몸 합 — 0.8 밖으로 나가게 한 몫) · 끝난 까닭: 그동안 넘어짐 / 밀침이 남 / 그냥 벌어짐
       T.away += -((a.x - ep.a0.x) * ep.ux + (a.z - ep.a0.z) * ep.uz) + ((b.x - ep.b0.x) * ep.ux + (b.z - ep.b0.z) * ep.uz);
       if (ep.fell || F.some((f) => f.state !== 'stand')) T.endFall++; else if ((F[0].shoves ?? 0) + (F[1].shoves ?? 0) > ep.sh) T.endShove++; else T.endPlain++;
-      ep = null;
+      ep = null; lastEpEnd = i * DT;
     }
     F.forEach((f, k) => {
       const ph = f.barge?.phase ?? null;
@@ -62,7 +63,7 @@ for (let seed = +s0; seed <= +s1; seed++) {
         }
       }
       const m = ais[k]?.secretRun?.stage === 'mord'; if (m && !prevMord[k]) T.mord++; prevMord[k] = m;
-      if (f.state !== 'stand' && prevState[k] === 'stand') T.falls++; prevState[k] = f.state;
+      if (f.state !== 'stand' && prevState[k] === 'stand') { T.falls++; if (ep) T.fallsIn++; else if (lastEpEnd != null && i * DT - lastEpEnd <= 1.2) T.fallsAfter++; else T.fallsOut++; } prevState[k] = f.state;
     });
   }
   for (const ai of ais) for (const [w, n] of Object.entries(ai?.stats?.mordGo ?? {})) bump(CH.go, w, n);
@@ -71,4 +72,4 @@ for (let seed = +s0; seed <= +s1; seed++) {
   g.world.free();
 }
 const r2 = (x) => +x.toFixed(2);
-console.log(JSON.stringify({ root: root.split('/').pop(), hold: +(process.env.HOLD ?? 0), gaitOv, p5: !!process.env.P5, w1, w2, seeds: `${s0}-${s1}`, fights: T.fights, simS: r2(T.time), closeS: r2(T.closeT), closeShare: r2(T.closeT / T.time), eps: T.eps, epMeanS: r2(T.eps ? T.closeT / T.eps : 0), epLong: T.epLong, latMeanM: r2(T.latN ? T.lat / T.latN : 0), awaySumM: r2(T.away), endFall: T.endFall, endShove: T.endShove, endPlain: T.endPlain, bargeStep: T.bargeStep, press: T.press, pressS: r2(T.pressT), pressMeanS: r2(T.press ? T.pressT / T.press : 0), pressFull: T.pressFull, mord: T.mord, hiltHead: T.hiltHead, hiltNeck: T.hiltNeck, hiltOther: T.hiltOther, shoves: T.shoves, falls: T.falls, deaths: T.deaths, chain: CH }));
+console.log(JSON.stringify({ root: root.split('/').pop(), hold: +(process.env.HOLD ?? 0), gaitOv, p5: !!process.env.P5, w1, w2, seeds: `${s0}-${s1}`, fights: T.fights, simS: r2(T.time), closeS: r2(T.closeT), closeShare: r2(T.closeT / T.time), eps: T.eps, epMeanS: r2(T.eps ? T.closeT / T.eps : 0), epLong: T.epLong, latMeanM: r2(T.latN ? T.lat / T.latN : 0), awaySumM: r2(T.away), endFall: T.endFall, endShove: T.endShove, endPlain: T.endPlain, bargeStep: T.bargeStep, press: T.press, pressS: r2(T.pressT), pressMeanS: r2(T.press ? T.pressT / T.press : 0), pressFull: T.pressFull, mord: T.mord, hiltHead: T.hiltHead, hiltNeck: T.hiltNeck, hiltOther: T.hiltOther, shoves: T.shoves, falls: T.falls, fallsIn: T.fallsIn, fallsAfter: T.fallsAfter, fallsOut: T.fallsOut, outS: r2(T.time - T.closeT), deaths: T.deaths, chain: CH }));
