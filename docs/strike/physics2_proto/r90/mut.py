@@ -14,6 +14,11 @@ MUT = {
   'sfx_at_window': (lambda: sub('src/ai.js', "      P.win = SECRET.playerWindow;\n      P.wins++;\n    }\n    if (!(P.win > 0) || busy || !this.secretFree()", "      P.win = SECRET.playerWindow;\n      P.wins++;\n      this.secretBursts = (this.secretBursts ?? 0) + 1;\n    }\n    if (!(P.win > 0) || busy || !this.secretFree()"), ['secret_sfx']),
   'run_ignore_fast': (lambda: sub('src/run.js', "if (R.hold >= RUN.hold - 1e-9 && !(f.gait.fastK > 1)) {", "if (R.hold >= RUN.hold - 1e-9) {"), ['run_burst_foot']),
   'icp_nocv': (lambda: sub('src/ai_intercept.js', "  S.cvTry++;\n", "\n"), ['ai_intercept']),
+  'w_cv_thin': (lambda: sub('src/ai_intercept.js', "  S.cvTry++;\n", "  if (S.arm % 4 === 0) S.cvTry++;\n"), ['ai_intercept']),
+  'w_grace': (lambda: sub('src/ai.js', "me.barge?.phase === 'step' ? me.barge : null)", "null)"), ['mordschlag', 'secret_sfx']),
+  'w_keep_push': (lambda: sub('src/ai.js', "    this.press.win = 0; // 창 하나에 한 번\n    this.press.go = this.press.goBarge = false;", "    this.press.win = 0; // 창 하나에 한 번\n    this.press.go = this.press.goBarge = this.press.go;"), ['mordschlag']),
+  'w_fire_in_press': (lambda: sub('src/ai.js', "    if (!(P.win > 0) || busy || !this.secretFree()", "    if (!(P.win > 0 || me.barge?.phase === 'press') || busy || !this.secretFree()"), ['mordschlag', 'secret_sfx']),
+  'w_run_overrun': (lambda: sub('src/run.js', "R.hold >= RUN.hold - 1e-9 && !(f.gait.fastK > 1)", "R.hold >= RUN.hold - 1e-9 && (!(f.gait.fastK > 1) || R.hold >= RUN.hold + 0.3)"), ['run_burst_foot']),
   'icp_noarm': (lambda: sub('src/ai_intercept.js', "  S.arm++;\n", "\n"), ['ai_intercept']),
 }
 for n in names:
