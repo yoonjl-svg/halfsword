@@ -1,8 +1,8 @@
 diff --git a/src/config.js b/src/config.js
-index 4f101d89..ec1157c8 100644
+index 4f101d89..d60243bc 100644
 --- a/src/config.js
 +++ b/src/config.js
-@@ -798,6 +798,23 @@ export const AID = {
+@@ -798,6 +798,24 @@ export const AID = {
    //  싸움 24 판(몸 48)에서 한 번도 안 넘어진 몸 · 스스로 넘어짐: 둘 다 0 이면 9 · 65 번 / yaw 100 만 18 · 25 / 기울기 80 만 17 · 46 / 100 · 80 이면 23 · 22 / 50 · 40 이면 17 · 23 / 100 · 160 이면 20 · 26 (더 올려도 안 는다)
    yawMax: 100, // 수직축(몸을 돌리는 쪽) — 옛 닻 yaw 상한(BODY.anchorYawMax 100 — 닻과 함께 지움)과 같은 값. 50 이면 스스로 넘어짐이 다시 는다(24 판: 49 번 · 기울기 0 일 때)
    tiltMax: 80, // 기울기 두 축(앞뒤 · 좌우)의 합 크기 — 칼 팔 반작용 맞받기(LEGS.armMax 150 까지) 가운데 한 발 압력 중심이 못 내는 몫을 덮는 크기. 40 이면 20 / 48 · 160 이면 20 / 48
@@ -19,15 +19,16 @@ index 4f101d89..ec1157c8 100644
 +  //   — 끊어 민 거리는 0.4 에서 꺾이고, 0.5 부터는 출발 때 발이 미끄러진다(긴칼 0.02 → 0.20 m). 플레이어가 느끼는 것: 올리면 발이 붙은 채 몸이 밀려가 보이고, 내리면 눌러도 늦게 나간다.
 +  goMax: 0.4, // 상한 (체중의 몫) [사장님 12/15 허용 · 확인 전]
 +  goT: 0.4, // 첫걸음 창 (s) — 시간 사다리 0.4 칸: 첫 발이 뜨고(0.23 s 쯤) 디딜 때까지. 뒤 절반(0.2 s)에 곧은 줄로 0 [확인 전]
-+  // ⓓ 박찬 걸음 밀기 (fighter.js driveAid · 과녁은 gait.js update 의 '가려는 속도 자르기'가 적음 — 0 이면 그 줄을 안 탄다): 독일 파고들기 · 뒤 박차기 · 이베리아 옆 박차기의 박찬 걸음 동안,
-+  //  골반에 박찬 쪽 수평 힘 — 그 걸음이 가려던 빠르기를 **다리 한도로 자른 값**(다리가 따라갈 수 있다고 본 빠르기)에 모자란 몫만. 자르기는 안 푼다(정하신 2.5 m/s 까지 풀면 파고들기가 놓은 뒤 넘어짐 —
-+  //  밀기 0.3 배에 8/16 · physics2_proto/r91/form1_values.txt). 딛은 발이 있을 때만 · 힘 = 상한 × 체중 × min(1, 모자란 빠르기 ÷ GAIT.walkMin)
++  // ⓓ 박찬 걸음 밀기 (fighter.js driveAid — 0 이면 그 줄을 안 탄다): 박찬 걸음(독일 파고들기 · 뒤 박차기 · 이베리아 옆 박차기 — 걸음 장치의 fastK > 1 && (kickStep || fastSide) · 유파를 따로 가리지 않아
++  //  동방 AI 의 앞 박찬 걸음도 같다)의 **박찬 발이 떠 있는 동안**, 골반에 다리 목표 쪽 수평 힘 — 다리 목표(걸음 장치가 다리 한도로 자른 '가려는 속도' legIntent.want)에 모자란 몫만. 자르기는 안 푼다
++  //  (정하신 2.5 m/s 까지 풀면 파고들기가 놓은 뒤 넘어짐 — 밀기 0.3 배에 8/16 · physics2_proto/r91/form1_values.txt). 딛은 발이 있을 때만 · 힘 = 상한 × 체중 × min(1, 모자란 빠르기 ÷ GAIT.walkMin).
++  //  문(Fighter.aidKickFree): 일어선 직후 · 뛰기 · 밀치기(내 것 · 상대가 나를 미는 것) · 기술 걸음 · 공격 · 막기 · 비기 동안은 안 건다 · 붙은 거리(밀치기 시작 거리) 안에서는 상대 쪽으로는 안 민다
 +  kickMax: 0, // 상한 (체중의 몫) [사장님 12/15 허용 · 확인 전 · 재는 중]
  };
  
  export const BALANCE = {
 diff --git a/src/fighter.js b/src/fighter.js
-index 61d1d992..87d79399 100644
+index 61d1d992..dc2ecb19 100644
 --- a/src/fighter.js
 +++ b/src/fighter.js
 @@ -1846,7 +1846,7 @@ export class Fighter {
@@ -52,7 +53,7 @@ index 61d1d992..87d79399 100644
      const rec = (this.aidRec ||= {});
      aidClear(rec);
      const st = this.state;
-@@ -2938,6 +2939,55 @@ export class Fighter {
+@@ -2938,6 +2939,57 @@ export class Fighter {
        if (bx !== 0 || by !== 0 || bz !== 0) aidNote(rec, 'standRest', pel, 0, 0, 0, bx * ks, by, bz * ks);
        if (rx !== 0 || rz !== 0) aidNote(rec, 'riseTilt', pel, 0, 0, 0, rx * ks, 0, rz * ks);
      }
@@ -92,23 +93,25 @@ index 61d1d992..87d79399 100644
 +        }
 +      }
 +    }
-+    // ⓓ 박찬 걸음 밀기 (config AID.kickMax — 0 이면 이 줄을 안 탄다 · 과녁은 gait.js update 가 이 스텝에 적은 kickAid): 서 있는 몸 · 딛은 발이 있을 때만 · 골반에 박찬 쪽 수평 힘 — 자른 과녁에 모자란 몫만
-+    if (AID.kickMax > 0 && st === 'stand' && !(this.sitTime > 0) && this.gait?.kickAid) {
-+      const a = this.gait.kickAid, L = this.gait.legs;
-+      if (L && (L.F.stance || L.B.stance)) {
++    // ⓓ 박찬 걸음 밀기 (config AID.kickMax — 0 이면 이 줄을 안 탄다): 서 있는 몸 · 박찬 걸음의 박찬 발이 떠 있는 동안 · 딛은 발이 있을 때만 · 골반에 다리 목표 쪽 수평 힘 — 다리 목표(legIntent.want · 걸음 장치가 자른 값)에 모자란 몫만
++    if (AID.kickMax > 0 && st === 'stand' && !(this.sitTime > 0) && this.legIntent && this.gait && this.gait.fastK > 1 && (this.gait.kickStep || this.gait.fastSide) && this.gait.burstLeg && this.aidKickFree()) {
++      const L = this.gait.legs, w = this.legIntent.want, sp = Math.hypot(w.x, w.z);
++      if (sp > 1e-6 && L && (L.F.stance || L.B.stance)) {
 +        if (this.aidMg == null) { let m = 0; const seen = new Set(); for (const bd of Object.values(this.bodies)) if (bd && !seen.has(bd.handle)) { seen.add(bd.handle); m += bd.mass(); } this.aidMg = m * 9.81; }
-+        const v = pel.linvel(), lack = a.v - (v.x * a.x + v.z * a.z);
-+        if (lack > 0) {
++        const ux = w.x / sp, uz = w.z / sp, v = pel.linvel(), lack = sp - (v.x * ux + v.z * uz);
++        const o = this.foe; // 붙은 거리(밀치기 시작 거리) 안에서는 상대 쪽으로는 밀지 않는다 — 물러나는 쪽 · 옆은 그대로
++        const into = o && o.alive && this.foeDistance() <= closeStartD(this, CLOSE.reach(this.armed ? this.weapon : null)) && (o.bodies.pelvis.translation().x - pel.translation().x) * ux + (o.bodies.pelvis.translation().z - pel.translation().z) * uz > 0;
++        if (lack > 0 && !into) {
 +          const F = AID.kickMax * this.aidMg * Math.min(1, lack / GAIT.walkMin);
-+          pel.addForce({ x: a.x * F, y: 0, z: a.z * F }, true);
-+          aidNote(rec, 'kickPush', pel, a.x * F, 0, a.z * F, 0, 0, 0);
++          pel.addForce({ x: ux * F, y: 0, z: uz * F }, true);
++          aidNote(rec, 'kickPush', pel, ux * F, 0, uz * F, 0, 0, 0);
 +        }
 +      }
 +    }
      if (!rise) return;
      // ⓐ ① 위로 드는 힘
      const p = pel.translation();
-@@ -2953,6 +3003,17 @@ export class Fighter {
+@@ -2953,6 +3005,28 @@ export class Fighter {
      }
    }
  
@@ -123,10 +126,21 @@ index 61d1d992..87d79399 100644
 +    return true;
 +  }
 +
++  /** driveAid ⓓ(박찬 걸음 밀기)의 문: 박찬 걸음 말고 다른 것이 이 몸을 쥐고 있지 않은가 — 일어선 직후 · 뛰기 · 밀치기(내 것 · 상대가 나를 미는 것) · 기술 걸음 · 공격 · 막기 · 비기가 아닌가.
++   *  이미 있는 상태만 읽는다(새 숫자 없음 · 사람 / AI · 무기 · 유파 안 가름) — aidPlainWalk 와 같은 줄들에서 박찬 걸음 줄만 뺀 것 + 상대의 밀치기 */
++  aidKickFree() {
++    const G = this.gait, sk = this.skill, L = G.legs;
++    if (this.aidAfter || this.run?.on || this.barge || this.foe?.barge) return false;
++    if (G.req || (L && ((!L.F.stance && L.F.kind === 'req') || (!L.B.stance && L.B.kind === 'req')))) return false;
++    if (sk && (sk.swinging || sk.tap || sk.lunge > 0 || sk.thrustPush || sk.pom || sk.sec || sk.cutPending)) return false;
++    if (G.parrying() || this.secretReaching()) return false;
++    return true;
++  }
++
    tiltDeg() {
      rot(this.bodies.chest, _q1);
      // Gait.update 가 driveBalance 의 앞 방향 축(_v1)을 든 채로 이 함수를 부른다 — 같은 임시 벡터를 쓰면 앞 축이 덮여 걸음 균형이 틀어진다
-@@ -3015,6 +3076,7 @@ export class Fighter {
+@@ -3015,6 +3089,7 @@ export class Fighter {
        const c = (this.cmdVel ||= new THREE.Vector3());
        const tx = want.x;
        const tz = want.z;
@@ -134,7 +148,7 @@ index 61d1d992..87d79399 100644
        const t2 = tx * tx + tz * tz;
        const c2 = c.x * c.x + c.z * c.z;
        if (c2 > 1e-8 || t2 > 1e-8) {
-@@ -5218,7 +5280,7 @@ const _bloodColor = new THREE.Color(BLOOD_RED.blade); // bloodyBlade 가 그때
+@@ -5218,7 +5293,7 @@ const _bloodColor = new THREE.Color(BLOOD_RED.blade); // bloodyBlade 가 그때
  const _paleColor = new THREE.Color(0xb8b4a8);
  const _v4 = new THREE.Vector3();
  /** 도움 이름 (driveAid 의 기록 aidRec 의 열쇠 → 사람이 읽는 이름). 새 도움은 driveAid 안 aidNote 한 줄 + 여기 한 줄 (이름표가 없어도 열쇠 그대로 표에 들어감) */
@@ -144,18 +158,9 @@ index 61d1d992..87d79399 100644
  function aidNote(rec, name, rb, fx, fy, fz, tx, ty, tz) {
    const e = rec[name] || (rec[name] = { on: false, rb: null, fx: 0, fy: 0, fz: 0, tx: 0, ty: 0, tz: 0 });
 diff --git a/src/gait.js b/src/gait.js
-index 18d62b9d..9e35c3cb 100644
+index 18d62b9d..51155069 100644
 --- a/src/gait.js
 +++ b/src/gait.js
-@@ -21,7 +21,7 @@
- // ─────────────────────────────────────────────────────────────
- import { guarded, rethrowRapier } from './rapier_guard.js'; // 11/17 Rapier 콜백 예외 드러내기
- import * as THREE from 'three';
--import { BODY, GAIT, LEGS, RUN } from './config.js';
-+import { BODY, GAIT, LEGS, RUN, AID } from './config.js';
- import { TRADITIONS, FAST_ACCENT, footworkTradition } from './schools.js';
- import { runFace } from './run.js'; // 뛰는 동안 바라볼 쪽 (11/18 뛰기 · 11/20 멈추는 동안)
- import { kitOff } from './skill_kit.js'; // 플레이어 스킬트리 몫 (10/21 — 이탈리아 물러서기 I3 · 이베리아 옆 박차기 B2 · 독일 간격 잡기 G2)
 @@ -928,6 +928,14 @@ export class Gait {
      const burstOk = !this.walking && pl && this.P.burst !== false && !!mv && !this.burstBrake && !(f.finish?.amt > 0.5); // 첫 걸음 박차기를 걸 수 있는 몸 — 아래 뒤 박찬 걸음 몫(backBurstDue)과 거는 줄이 함께 읽는다 (12/13 감사 N-053: 같은 조건을 한 번만)
      const backBurstDue = burstOk && mv.y < 0 && Math.abs(mv.x) <= Math.abs(mv.y)
@@ -171,13 +176,3 @@ index 18d62b9d..9e35c3cb 100644
      if (walkNow && burstOk) {
        const m = mv.length();
        const side = Math.abs(mv.x) > Math.abs(mv.y) ? Math.sign(mv.x) : 0;
-@@ -1465,6 +1473,9 @@ export class Gait {
-     {
-       const sp = Math.hypot(want.x, want.z);
-       const vmax = Math.max(this.legVRun(), this.fastK > 1 && this.kickNow() ? this.legV() * (GAIT.digV / GAIT.moveSpeed) : 0); // 뛰는 걸음은 그 걸음의 한도까지 · 독일 박찬 걸음은 걷는 한도 × 박찬 배율(파고들기 digV ÷ 걷는 끝 = 1.375 — 지금 게임과 같은 비) · 둘 다 아니면 legV 그대로
-+      // ⓓ 박찬 걸음 밀기의 과녁 (config AID.kickMax · 0 이면 안 만듦 · 걸음은 안 바꿈 — 적어 두기만): 이 박찬 걸음(독일 파고들기 · 뒤 박차기 kickStep · 이베리아 옆 박차기 fastSide)이 가려던 쪽 ·
-+      //  가려던 빠르기를 바로 아래 자르기와 같은 한도로 자른 값. 힘은 fighter.js driveAid 가 건다
-+      this.kickAid = AID.kickMax > 0 && this.fastK > 1 && (this.kickStep || this.fastSide) && sp > 1e-6 ? { x: want.x / sp, z: want.z / sp, v: Math.min(sp, vmax) } : null;
-       if (sp > vmax) want.multiplyScalar(vmax / sp);
-     }
-     // ④ (좌우 무게 옮기기 — 한 발로 서는 동안 '속도'로 무게를 딛은 발 쪽에 밀던 몫 — 는 없다: 발을 떼기 앞서 무게를 옮기고(아래 ⑤ · liftOk), 한 발로 선 동안은 그 발 위에 붙든다)
