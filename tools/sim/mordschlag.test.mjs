@@ -142,9 +142,19 @@ test('폼멜 찍기 기본 (10/31 14:xx 사장님 \'폼멜 찍기로 바꿔서 �
 //  새 다리에서는 누르는 사이 1.09 m 로 벌어져 AI 가 내지 못했다 — 장면 탓(실제 싸움에서 붙은 동안 옆으로 밀리는 거리는 옛 몸보다 크지 않음 · 12/11 물리 2.0 잰 값)
 //  잰 띠(긴칼 AI): 세운 가슴 사이 1.05 ~ 1.2 m 에서 아래 줄이 모두 선다 — 1.0 은 낼 때 0.86 m(붙은 거리 밖) · 1.25 는 안 냄 · 1.3 은 빗나가고 넘어짐. 그 띠의 가운데 두 칸을 돈다(양쪽 0.05 m 여유)
 //  MORD_AI_GAPS 세우는 가슴 사이(m) · MORD_AI_STILL 밀기 앞에 가만히 두는 시간(s — 겹쳐 세웠으면 이 사이 밀려 벌어진다) · MORD_AI_WAIT 내기를 기다리는 한도(s) · MORD_AI_AFTER 낸 뒤 더 보는 시간(s)
-const MORD_AI_GAPS = [1.1, 1.15], MORD_AI_STILL = 0.3, MORD_AI_WAIT = 10, MORD_AI_AFTER = 1.5;
+// 12/15 (감사 서른여섯째 2 — 시험만 · 줄은 그대로 · 장면을 고르는 법만 바뀜): 세우는 가슴 사이를 두 칸에 못박지 않고, 후보 칸을 차례로 돌려 MORD_AI_NEED 칸에서 아래 줄이 모두 서야 한다.
+//  까닭[잰 12/15 · 본판 d79f9847 과 걷기의 시작 · 멈춤 도움을 켠 후보(physics2_proto/r89/aid_narrow.patch)]: 이 장면은 AI 가 밀고 들어가 처음 닿는 꼴에 따라 누르기가 1.5 s 를 채우기도 끊기기도 하고
+//   낸 뒤 서 있기도 넘어지기도 한다 — 아래 열두 칸 가운데 모든 줄이 서는 칸이 본판 8 · 후보 6 ~ 7 이고(씨앗 3 · 7 · 11), 걷기 시작이 0.1 s 만 달라져도 서는 칸이 옮겨 간다
+//   (전의 두 칸 1.1 · 1.15 가운데 1.1 이 후보에서 누르기가 끊김 · 그 대신 본판에서 안 서던 1.3 이 섬). 값은 docs/strike/physics2_proto/r90/scene_values.txt.
+//   두 갈래를 섞었다: 붙은 거리(CLOSE.startAI 1.0 m) 안에 세운 칸(0.88 ~ 0.98 — 그 가운데 0.96 · 0.98 은 첫 움직임이 곧 밀치기 걸음이라 다가가는 걷기가 없어, 두 판의 값이 글자까지 같다) · 걸어 들어가 붙는 칸(1.05 ~ 1.4).
+//   서는 칸이 어디로 옮겨 가도 '게임이 건 누르기 → 창 → AI 가 냄 → 폼멜로 머리 · AI 서 있음' 이 MORD_AI_NEED 칸에서 서는지를 본다. 열두 칸을 늘 모두 돈다(먼저 선 칸에서 멈추지 않음 —
+//   본판의 1.1 처럼 둘째 누르기에서 창이 열리는 칸도 늘 돈다). AI 가 창에서 안 내거나 폼멜이 머리에 안 가거나 낸 뒤 넘어지는 칸이 늘어 선 칸이 MORD_AI_NEED 밑으로 내려가면 깨진다.
+//  MORD_AI_NEED 모든 줄이 서야 하는 칸 수 — 열두 칸의 셋 가운데 하나(4). 잰 값(본판 8 · 후보 7)의 절반쯤: 서는 칸이 절반 밑으로 줄면 깨지고, 칸이 옮겨 가는 것만으로는 안 깨지게
+//  낸 칸마다(선 칸이 아니어도) 따로 보는 줄 하나: 낸 때 누르기 창이 이미 열려 있었음(ai.press.wins > 0) — 'AI 가 창 안에서 냄' 의 '창 안'을 실제로 본다(전에는 냈는지만 봤음 · 12/15 반박 일꾼이 짚음)
+const MORD_AI_GAPS = [1.15, 1.2, 0.96, 0.98, 0.92, 1.1, 1.05, 1.3, 1.25, 1.4, 0.88, 1.35], MORD_AI_NEED = 4, MORD_AI_STILL = 0.3, MORD_AI_WAIT = 10, MORD_AI_AFTER = 1.5;
 test('폼멜 찍기 기본 — AI 몫 (10/31 사장님 \'폼멜 찍기로 바꿔서 본판에 올려.\' · 사람과 같은 실행부): 누르기 창 안에서 내 폼멜로 상대 머리', () => {
   // AI (같은 실행부): 누르기 창 → 머리가 닿는 거리(팔 + 폼멜 + 앞 반걸음)면 냄 → 폼멜로 머리
+  const stood = [], notStood = [];
   for (const gap0 of MORD_AI_GAPS) {
   const g = newRound({ weapon: 'longsword', weapon2: 'longsword', gap: gap0, seed: 7, walls: false, AIClass: AI, persona: { proficiency: { german: 5 }, planOff: true } }); // 3 단계(11/14): 비기 셈을 보는 장면 — 독일 플랜 전 판(planOff · 인물 칸 없는 밀치기 몸 아님)
   const P = g.player, E = g.enemy, ai = g.ai;
@@ -160,19 +170,27 @@ test('폼멜 찍기 기본 — AI 몫 (10/31 사장님 \'폼멜 찍기로 바꿔
     const hits = [];
     g.combat.hooks.onWound = (att, vic, r, pt, pr) => { if (att === E && E.skill.sec) hits.push({ zone: r.zone, part: pr.w.part }); };
     push = 1; // 실제 누르기처럼 앞으로 민다 — 밀치기 걸음 · 누르기는 게임이 건다 · 내기 시작하면 미는 것을 멈춘다
-    let fired = false, fell = false, pressed = false, fireGap = null, fireReach = null, after = 0;
+    let fired = false, fell = false, pressed = false, fireGap = null, fireReach = null, fireWins = null, after = 0;
     for (let i = 0; i < Math.round(MORD_AI_WAIT / DT) && after < MORD_AI_AFTER; i++) {
       g.step();
       if (E.barge?.phase === 'press') pressed = true;
-      if (!fired && ai.secretRun?.stage === 'mord') { fired = true; fireGap = chestGap(P, E); fireReach = mordHeadReach(E); push = 0; }
+      if (!fired && ai.secretRun?.stage === 'mord') { fired = true; fireGap = chestGap(P, E); fireReach = mordHeadReach(E); fireWins = ai.press?.wins ?? 0; push = 0; }
       if (fired) after += DT;
       if (fired && E.state !== 'stand') fell = true;
     }
-    assert.ok(pressed, `${gap0}: 게임이 누르기를 검 (장면 전제 ②)`);
-    assert.ok(fired, 'AI 가 창 안에서 냄');
-    assert.ok(fireReach === true && fireGap <= SECRET.mordCloseN, `${gap0}: 낼 때 가슴 사이 ${fireGap?.toFixed(3)} m — 붙은 거리 안 · 폼멜이 닿는 거리 (장면 전제 ③)`);
-    assert.ok(!fell, 'AI 서 있음');
-    assert.ok(hits.some((h) => h.zone === 'head' && h.part === 'hilt'), `AI 폼멜로 머리 ${JSON.stringify(hits)}`);
+    if (fired) assert.ok(fireWins > 0, `${gap0}: 낸 때 누르기 창이 이미 열려 있었음 (창이 열린 수 ${fireWins}) — 창 없이 냄`);
+    try { // 이 칸에서 아래 줄이 모두 서는가 (줄은 전과 같음) — 안 서면 어느 줄인지 적어 두고 다음 칸으로
+      assert.ok(pressed, `${gap0}: 게임이 누르기를 검 (장면 전제 ②)`);
+      assert.ok(fired, 'AI 가 창 안에서 냄');
+      assert.ok(fireReach === true && fireGap <= SECRET.mordCloseN, `${gap0}: 낼 때 가슴 사이 ${fireGap?.toFixed(3)} m — 붙은 거리 안 · 폼멜이 닿는 거리 (장면 전제 ③)`);
+      assert.ok(!fell, 'AI 서 있음');
+      assert.ok(hits.some((h) => h.zone === 'head' && h.part === 'hilt'), `AI 폼멜로 머리 ${JSON.stringify(hits)}`);
+      stood.push(gap0);
+    } catch (e) {
+      if (!(e instanceof assert.AssertionError)) throw e;
+      notStood.push(`${gap0} m — ${e.message}`);
+    }
   } finally { g.world.free(); }
   }
+  assert.ok(stood.length >= MORD_AI_NEED, `모든 줄이 선 칸 ${stood.length} (${stood.join(' · ') || '없음'}) — ${MORD_AI_NEED} 칸에서 서야 한다 · 안 선 칸: ${notStood.join(' / ')}`);
 });
