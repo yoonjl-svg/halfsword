@@ -187,10 +187,11 @@ function tileTex() {
     }
   });
 }
-/** 땅 위 얇은 덧그림 판 (판 안 — 닳은 길 · 얼룩 · 꽃). 투명한 곳은 아래 땅 그대로 */
+/** 땅 위 얇은 덧그림 판 (판 안 — 닳은 길 · 얼룩 · 꽃). 투명한 곳은 아래 땅 그대로.
+ *  높이 0.001 m = 바닥에 붙은 핏자국(src/effects.js — 0.001 ~ 0.003 m) 밑 · 기울기 몫 당김(polygonOffsetFactor)은 0 — 비스듬히 보면 그 몫이 몇 mm 위의 핏자국까지 덮었다 (감사 12/15 · 12/14 전엔 0.004 m · −1). 땅(0 m)과는 1 mm 와 한 칸 당김(units −1)으로 가름 */
 function groundDecal(scene, map, x0, x1, z0, z1, name, opaque = false) {
-  const g = new THREE.PlaneGeometry(x1 - x0, z1 - z0).rotateX(-Math.PI / 2).translate((x0 + x1) / 2, 0.004, (z0 + z1) / 2);
-  const mat = new THREE.MeshStandardMaterial({ map, roughness: 1, transparent: !opaque, alphaTest: opaque ? 0 : 0.02, depthWrite: opaque, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+  const g = new THREE.PlaneGeometry(x1 - x0, z1 - z0).rotateX(-Math.PI / 2).translate((x0 + x1) / 2, 0.001, (z0 + z1) / 2);
+  const mat = new THREE.MeshStandardMaterial({ map, roughness: 1, transparent: !opaque, alphaTest: opaque ? 0 : 0.02, depthWrite: opaque, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -1 });
   const m = new THREE.Mesh(g, mat);
   m.receiveShadow = true;
   m.name = name;

@@ -34,16 +34,21 @@ export function fieldGuardOf(F) {
 }
 
 /** 선분 p → q 가 상자(3 차원)를 지나나 */
+//  화면마다 머리 위 표시 · 조준점마다 부름 → 배열을 만들지 않고 세 축을 차례로 (감사 12/15 — 전엔 부를 때마다 배열 넷)
+const SLAB = { t0: 0, t1: 1 }; // segHitsBox 의 t 구간 (한 번만 만듦)
 function segHitsBox(b, p, q) {
-  let t0 = 0, t1 = 1;
-  for (const [a, d, lo, hi] of [[p.x, q.x - p.x, b.x0, b.x1], [p.y, q.y - p.y, b.y0, b.y1], [p.z, q.z - p.z, b.z0, b.z1]]) {
-    if (Math.abs(d) < 1e-9) { if (a < lo || a > hi) return false; continue; }
-    let ta = (lo - a) / d, tb = (hi - a) / d;
-    if (ta > tb) [ta, tb] = [tb, ta];
-    t0 = Math.max(t0, ta); t1 = Math.min(t1, tb);
-    if (t0 > t1) return false;
-  }
-  return true;
+  const s = SLAB;
+  s.t0 = 0; s.t1 = 1;
+  return slab(s, p.x, q.x - p.x, b.x0, b.x1) && slab(s, p.y, q.y - p.y, b.y0, b.y1) && slab(s, p.z, q.z - p.z, b.z0, b.z1);
+}
+/** 한 축의 판 사이(lo ~ hi)를 선분 a + t·d 가 지나는 t 구간으로 s.t0 · s.t1 을 좁힘 · 구간이 비면 false */
+function slab(s, a, d, lo, hi) {
+  if (Math.abs(d) < 1e-9) return a >= lo && a <= hi;
+  let ta = (lo - a) / d, tb = (hi - a) / d;
+  if (ta > tb) { const x = ta; ta = tb; tb = x; }
+  if (ta > s.t0) s.t0 = ta;
+  if (tb < s.t1) s.t1 = tb;
+  return s.t0 <= s.t1;
 }
 
 /**

@@ -685,6 +685,7 @@ export function resumeOf(t, matchId, cfg = SAENGSA) {
   const R = t?.resume;
   if (!cfg.resumeState || !R || R.v !== 1 || R.matchId !== matchId || myMatch(t)?.id !== matchId) return null;
   if (!Array.isArray(R.picks) || !R.picks.length || !Array.isArray(R.arms) || !R.bodies || typeof R.bodies !== 'object') return null;
+  if (R.picks.length > cfg.entrantsMax) return null; // 한도가 줄기 전(12/13 3 → 2)에 셋이 나서 그만둔 경기: 이어받지 않고 그 경기를 처음 몸으로 다시 고름 (감사 N-056 — 이어받으면 고르기가 셋에 잠겨 '전투 입장'이 꺼진 채 멈춤) · 새로 들어가면 엔진이 이어받기를 덮어씀
   return R;
 }
 /** 내 경기 결과 적기 (엔진 결과 — 없으면 빠른 셈). 저장 시각 = now (옛 규칙의 쉬는 시간이 여기서부터 — 사장님 10/29) · 돌려줌: 경기 결과 · 판이 틀리면 null */

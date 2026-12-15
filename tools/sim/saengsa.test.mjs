@@ -883,6 +883,11 @@ test('몸 상태 이어받기 (사장님 10/30 08:2x "몸 상태 이어받기 �
   assert.equal(R.resumeOf(t1, other.id), null, '다른 경기 열쇠로는 없음');
   assert.equal(R.resumeOf(t1, m0.id, { ...SAENGSA, resumeState: false }), null, '끄면 없음');
   assert.equal(R.resumeOf({ ...t1, resume: { ...t1.resume, picks: [] } }, m0.id), null, '모양이 틀리면 버림');
+  // 감사 N-056: 한도가 3 → 2 로 줄기 전에 셋이 나서 그만둔 경기 — 이어받으면 고르기가 셋에 잠겨 들어갈 수 없으므로 버림 (같은 판을 한도 3 으로 보면 그대로)
+  const three = { ...t1, resume: { ...t1.resume, picks: ['0-0', '0-1', '0-2'] } };
+  assert.equal(SAENGSA.entrantsMax, 2);
+  assert.equal(R.resumeOf(three, m0.id), null, '한도를 넘는 사람 수는 버림');
+  assert.deepEqual(R.resumeOf(three, m0.id, { ...SAENGSA, entrantsMax: 3 })?.picks, ['0-0', '0-1', '0-2'], '한도 안이면 그대로');
   // 경기 결과가 적히면 지움 (실제 싸움 결과 · 빠른 셈 모두 applyResult)
   const res = S.playMine(m0.id, ['0-0', '0-1'], at(30, 10, 6), null);
   assert.ok(res);
