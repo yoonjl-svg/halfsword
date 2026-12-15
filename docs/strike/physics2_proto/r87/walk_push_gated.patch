@@ -1,0 +1,47 @@
+diff --git a/src/config.js b/src/config.js
+index 4f101d89..ae42ba8a 100644
+--- a/src/config.js
++++ b/src/config.js
+@@ -797,6 +797,11 @@ export const AID = {
+   // ⓑ 서 있는 동안 발이 못 낸 나머지의 상한 (N·m). 플레이어가 느끼는 것: 낮추면 가로로 베거나 돌아설 때 윗몸이 칼 반대쪽으로 돌아가 버리고(yaw), 베며 내딛다 앞뒤로 휘청여 넘어지는 일이 는다(기울기).
+   //  싸움 24 판(몸 48)에서 한 번도 안 넘어진 몸 · 스스로 넘어짐: 둘 다 0 이면 9 · 65 번 / yaw 100 만 18 · 25 / 기울기 80 만 17 · 46 / 100 · 80 이면 23 · 22 / 50 · 40 이면 17 · 23 / 100 · 160 이면 20 · 26 (더 올려도 안 는다)
+   yawMax: 100, // 수직축(몸을 돌리는 쪽) — 옛 닻 yaw 상한(BODY.anchorYawMax 100 — 닻과 함께 지움)과 같은 값. 50 이면 스스로 넘어짐이 다시 는다(24 판: 49 번 · 기울기 0 일 때)
++  // ⓒ (본뜸 · r84 close) 걷는 밀기: 서서 앞으로 걷는 동안 조종 속도의 몸 앞 몫에 모자란 몫만 골반 수평 힘으로. walkPush 0 이면 정직한 몸 그대로
++  walkPush: 0, // 수평 힘 상한 (N)
++  walkPushOff: 0, // (본뜸 r87) 가슴 사이가 이 거리(m) 안이면 걷는 밀기를 걸지 않음 — 재는 값 1.0 = 붙은 거리 CLOSE.startD · 0 = 가리지 않음
++  kWalkPush: 400, // 모자란 빠르기 1 m/s 마다의 힘 (N·s/m)
++  walkPushMin: 0.05, // 조종 속도의 앞 몫이 이 값(m/s)을 넘을 때만
+   tiltMax: 80, // 기울기 두 축(앞뒤 · 좌우)의 합 크기 — 칼 팔 반작용 맞받기(LEGS.armMax 150 까지) 가운데 한 발 압력 중심이 못 내는 몫을 덮는 크기. 40 이면 20 / 48 · 160 이면 20 / 48
+ };
+ 
+diff --git a/src/fighter.js b/src/fighter.js
+index 34db2106..40c484ee 100644
+--- a/src/fighter.js
++++ b/src/fighter.js
+@@ -2910,6 +2910,18 @@ export class Fighter {
+       if (h2 > cap) { tx *= cap / h2; tz *= cap / h2; }
+     }
+     if (Math.abs(tx) + Math.abs(ty) + Math.abs(tz) > 1e-3) pel.addTorque({ x: tx, y: ty, z: tz }, true); // (1e-3 N·m 밑은 셈 잔차 — 걸지 않아 장부의 '걸린 스텝'이 뜻을 갖게)
++    // ⓒ (본뜸 · r84 close — 걷는 밀기) 서서 앞으로 걷는 동안 가려는 빠르기(조종 속도 cmdVel 의 몸 앞 몫)에 모자란 몫만 골반에 수평 힘으로 — 닿으면 0 · 상한 AID.walkPush (N · 0 이면 없음) · 딛은 발이 없으면 0 · 주저앉은 몸에는 안 건다
++    if (AID.walkPush > 0 && st === 'stand' && !(this.sitTime > 0) && this.cmdVel && !(AID.walkPushOff > 0 && this.foe?.alive && this.foeDistance() < AID.walkPushOff)) { // (본뜸 r87) walkPushOff: 가슴 사이가 이 거리 안이면 밀지 않음 — 0 = 가리지 않음
++      const L = this.gait?.legs;
++      if (L && (L.F.stance || L.B.stance)) {
++        const f = this.forward(_vAid), c = this.cmdVel, v = pel.linvel();
++        const goal = Math.min(c.x * f.x + c.z * f.z, this.gait.runV ?? this.gait.legV()); // 과녁 = 조종 속도의 앞 몫 · 다리 한도(GAIT.legVmax × 다리 힘 몫 — 걸음 장치가 자르는 그 값) 위로는 안 민다
++        if (goal > AID.walkPushMin) {
++          const F = Math.min(AID.walkPush, AID.kWalkPush * (goal - (v.x * f.x + v.z * f.z)));
++          if (F > 0) pel.addForce({ x: f.x * F, y: 0, z: f.z * F }, true);
++        }
++      }
++    }
+     if (!rise) return;
+     // ⓐ ① 위로 드는 힘
+     const p = pel.translation();
+@@ -5186,6 +5198,7 @@ const _eu = new THREE.Euler();
+ const _bloodColor = new THREE.Color(BLOOD_RED.blade); // bloodyBlade 가 그때그때 벤 몸의 색으로 바꿔 쓴다 (붉은 피 = 0x5a0808 그대로)
+ const _paleColor = new THREE.Color(0xb8b4a8);
+ const _v4 = new THREE.Vector3();
++const _vAid = new THREE.Vector3(); // driveAid ⓒ 전용
+ const _tiltUp = new THREE.Vector3(); // tiltDeg 전용 (driveBalance 의 _v1 과 겹치지 않게)
+ // R2′ 운동 사슬 전용 임시값 (다른 함수의 임시 벡터와 겹치지 않게)
+ const _cv1 = new THREE.Vector3();
