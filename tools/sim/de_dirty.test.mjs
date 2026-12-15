@@ -121,8 +121,9 @@ test('시작 거리: 사람 · AI 1.0 m(무기와 상관없이 — reach 가 더
   assert.equal(closeRulesOn(sim), false);
 });
 
-/** 실제 몸 밀치기 장면: 사람(롱소드 · 무유파 아님)이 상대(AI 끔 — 서 있음)를 가슴 사이 d0 에서 앞으로 민다 */
-function shoveScene(fn, { gap = 0.85, seed = 4 } = {}) {
+/** 실제 몸 밀치기 장면: 사람(롱소드 · 무유파 아님)이 상대(AI 끔 — 서 있음)에게 겹치지 않는 자리(세운 1.3 m — 가슴 사이 1.34 m)에서 앞으로 밀며 걸어 들어간다
+ *  (옛 장면은 0.85 m 에 붙여 세움 — 새 몸에서는 칼 · 팔이 겹쳐 판 시작 정지 동안 1.20 m 로 벌어져 '시작 가슴 사이 0.8 ~ 1.0' 전제가 안 섬) */
+function shoveScene(fn, { gap = 1.3, seed = 4 } = {}) {
   const G = newRound({ weapon: 'longsword', seed, gap, onFighter(f) { if (f.index === 0) f.humanInput = true; } });
   try {
     G.ai.update = () => {};
@@ -137,11 +138,18 @@ function shoveScene(fn, { gap = 0.85, seed = 4 } = {}) {
 test('실제 몸 — 1.0 m 안에서 밀면 밀치기가 남(옛 판 reach 0.77 은 아직 안 남) · 누르기에 들면 묶임 1.2 s: 스틱을 놓아도 안 끝남 → 묶임이 풀리면 끝 · 쿨타임 2.0 s 안 새 밀치기는 묶임 없음', () => {
   shoveScene(({ G, P, push }) => {
     let d = P.foeDistance();
-    assert.ok(d > 0.8 && d < 1.0, `시작 가슴 사이 ${d}`);
+    assert.ok(d > 1.0 && d < 1.5, `시작 가슴 사이 ${d} — 밀치기 거리(1.0 m) 밖에서 걸어 들어감`);
     push(0.9);
-    let tPress = null;
-    for (let i = 0; i < 400 && tPress == null; i++) { G.step(); if (P.barge?.phase === 'press') tPress = G.t; }
+    let tPress = null, dShove = null;
+    for (let i = 0; i < 400 && tPress == null; i++) {
+      const dPrev = P.foeDistance();
+      G.step();
+      if (!P.barge) assert.equal(P.shoves, 0, '밀치기 전');
+      else if (dShove == null) { dShove = P.barge.d0; assert.ok(dPrev > 1.0 - 0.03, `1.0 m 에 들자마자 남 (앞 스텝 가슴 사이 ${dPrev})`); }
+      if (P.barge?.phase === 'press') tPress = G.t;
+    }
     assert.ok(P.shoves >= 1 && tPress != null, '밀치기 → 누르기');
+    assert.ok(dShove <= 1.0 && dShove > CLOSE.reach(P.weapon) + 0.1, `밀치기가 난 가슴 사이 ${dShove} — 1.0 m 안 · 옛 판 reach ${CLOSE.reach(P.weapon)} 보다 먼 데서`);
     assert.ok(P.barge.hold > 0);
     push(0); // 스틱 놓음 — 묶인 동안은 안 끝남
     let tEnd = null;

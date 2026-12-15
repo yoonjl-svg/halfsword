@@ -43,7 +43,8 @@ test('① 쥔 채 걸어 들어오면 곧장 밀치기 · 밀치는 동안 새�
 });
 
 test('② 탈진으로 풀린 누르기는 스틱을 한 번 놓아야 다시 (bargeEnd exhausted — 걸쇠처럼)', () => {
-  const g = newRound({ weapon: 'longsword', seed: 7, gap: 0.6, sameLook: true });
+  // 장면: 겹치지 않게 세우고(① 과 같은 가슴 사이 1.6 m) 사람 몸이 쥔 채 걸어 들어가 누르기에 든 뒤 탈진으로 풀림 — 옛 장면(0.6 m 에 붙여 세움)은 새 몸에서 칼 · 팔이 겹쳐 1.38 m 로 벌어져 20 스텝 안에 안 붙음
+  const g = newRound({ weapon: 'longsword', seed: 7, gap: 1.6, sameLook: true, onFighter(f) { if (f.index === 0) f.humanInput = true; } }); // 사람 입력 몸 — 닿는 거리 CLOSE.startD 1.0 m (시뮬 몸은 reach 0.77 m 라 누르기 자리 0.73 ~ 0.80 m 와 여유가 없음)
   g.ai.update = () => g.enemy.move.set(0, 0);
   const P = g.player;
   P.canShove = true;
@@ -51,12 +52,15 @@ test('② 탈진으로 풀린 누르기는 스틱을 한 번 놓아야 다시 (b
     for (let i = 0; i < 2.2 / DT; i++) g.step();
     P.move.set(0, 1); P.stickX = 0; P.stickY = 1;
     g.before = () => { P.move.set(0, 1); P.stickX = 0; P.stickY = 1; };
-    for (let i = 0; i < 20 && !P.barge; i++) g.step();
-    assert.ok(P.barge, '닿는 거리 안 · 쥔 채 밀치기');
+    for (let i = 0; i < 4 / DT && P.barge?.phase !== 'press'; i++) g.step(); // 걸어 들어가 밀치기 걸음 → 누르기 (탈진 해제는 누르기에서 남 · 걸음 요청이 걸린 동안은 걸쇠가 없어도 안 붙어 아래 줄이 헛돎)
+    assert.equal(P.barge?.phase, 'press', '닿는 거리 안 · 쥔 채 밀치기 → 누르기');
     P.barge = null;
     P.bargeEnd = 'exhausted'; // stamina.js stepClinch 의 '누르기 해제' 와 같은 끝
-    for (let i = 0; i < 10; i++) g.step();
-    assert.equal(P.barge, null, '탈진 해제 뒤 쥔 채로는 다시 안 붙음');
+    for (let i = 0; i < 10; i++) {
+      g.step();
+      assert.equal(P.barge, null, '탈진 해제 뒤 쥔 채로는 다시 안 붙음');
+      assert.ok(!P.gait.req && P.foeDistance() <= CLOSE.startD, `전제: 닿는 거리 안 · 걸린 걸음 요청 없음 — 걸쇠가 없다면 곧장 다시 붙을 자리 (가슴 사이 ${P.foeDistance().toFixed(3)})`);
+    }
     g.before = () => { P.move.set(0, 0); P.stickX = 0; P.stickY = 0; };
     g.step();
     g.before = () => { P.move.set(0, 1); P.stickX = 0; P.stickY = 1; };
