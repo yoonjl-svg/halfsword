@@ -1,0 +1,36 @@
+묶음 24 · 판 1152 · 모든 넘어짐 1136 · 제풀에 261 · 맞아서 875 · 몸 시간 937 분 · 서 있던 869 분
+무기(제풀에): rapier 154 · zweihander 56 · longsword 51  / 무기(모든): rapier 657 · longsword 286 · zweihander 193
+까닭: footing 93 · tilt 87 · sit 60 · low 21
+제 칼(시작 때): windup 90 · withdraw 69 · idle 39 · recover 28 · defend 21 · cut 14
+제 칼(넘어질 때): windup 107 · withdraw 56 · idle 53 · recover 18 · defend 17 · cut 10
+발(시작 때 lift): catch 119 · walk 83 · req 20 · none 17 · both 16 · gather 5 · settle 1
+swingAt: null 103 · catch 78 · walk 56 · req 19 · gather 4 · settle 1
+뿌리: 낮은 골반 60 · 밀림 46 · 일어선 뒤 45 · 남을 발이 멂 36 · 벌어진 자세 29 · 그 밖 21 · 두 발이 한쪽 13 · 뗀 발 없음 8 · 거꾸로 바꿈 3
+뿌리 × 무기: 낮은 골반|rapier 42 · 남을 발이 멂|rapier 30 · 일어선 뒤|rapier 27 · 밀림|rapier 18 · 벌어진 자세|zweihander 16 · 밀림|longsword 15 · 낮은 골반|longsword 14 · 밀림|zweihander 13 · 벌어진 자세|rapier 13 · 그 밖|rapier 12 · 일어선 뒤|longsword 10 · 두 발이 한쪽|rapier 8 · 일어선 뒤|zweihander 8 · 그 밖|longsword 6 · 두 발이 한쪽|zweihander 5 · 낮은 골반|zweihander 4 · 남을 발이 멂|longsword 4 · 그 밖|zweihander 3 · 뗀 발 없음|zweihander 3 · 뗀 발 없음|rapier 3 · 거꾸로 바꿈|zweihander 2 · 뗀 발 없음|longsword 2 · 남을 발이 멂|zweihander 2 · 거꾸로 바꿈|rapier 1
+뿌리 × 제 칼: 낮은 골반|windup 26 · 밀림|withdraw 17 · 일어선 뒤|windup 14 · 벌어진 자세|windup 14 · 낮은 골반|idle 14 · 일어선 뒤|withdraw 13 · 낮은 골반|withdraw 13 · 밀림|windup 11 · 남을 발이 멂|idle 10 · 남을 발이 멂|withdraw 9 · 남을 발이 멂|windup 9 · 벌어진 자세|withdraw 8 · 그 밖|windup 7 · 밀림|recover 7 · 일어선 뒤|idle 7 · 그 밖|recover 6 · 두 발이 한쪽|windup 5 · 그 밖|withdraw 5 · 남을 발이 멂|recover 5 · 밀림|defend 5 · 일어선 뒤|defend 5 · 밀림|cut 5 · 일어선 뒤|cut 4 · 두 발이 한쪽|idle 4 · 벌어진 자세|recover 4 · 낮은 골반|defend 4 · 뗀 발 없음|windup 3 · 벌어진 자세|idle 3 · 남을 발이 멂|defend 3 · 두 발이 한쪽|recover 2 · 거꾸로 바꿈|withdraw 2 · 일어선 뒤|recover 2 · 그 밖|defend 2 · 낮은 골반|cut 2 · 뗀 발 없음|withdraw 2 · 두 발이 한쪽|cut 2 · 뗀 발 없음|defend 2 · 밀림|idle 1 · 그 밖|cut 1 · 거꾸로 바꿈|windup 1 · 낮은 골반|recover 1 · 뗀 발 없음|recover 1
+무기 × 제 칼: rapier|windup 57 · rapier|withdraw 33 · rapier|idle 31 · zweihander|withdraw 18 · longsword|withdraw 18 · longsword|windup 17 · zweihander|windup 16 · rapier|recover 16 · rapier|defend 9 · zweihander|defend 8 · longsword|recover 8 · rapier|cut 8 · zweihander|cut 6 · longsword|idle 4 · zweihander|recover 4 · zweihander|idle 4 · longsword|defend 4
+무기 × 까닭: rapier|footing 58 · rapier|tilt 41 · rapier|sit 35 · zweihander|footing 26 · zweihander|tilt 24 · longsword|tilt 22 · rapier|low 20 · longsword|sit 19 · longsword|footing 9 · zweihander|sit 6 · longsword|low 1
+뿌리 뗀 걸음 꼴: catch 121 · walk 86 · - 25 · req 23 · gather 5 · settle 1
+무기 × 뗀 걸음 꼴: rapier|catch 80 · rapier|walk 45 · zweihander|catch 25 · zweihander|walk 21 · longsword|walk 20 · longsword|catch 16 · rapier|req 14 · rapier|- 10 · longsword|- 9 · zweihander|- 6 · longsword|req 6 · rapier|gather 4 · zweihander|req 3 · rapier|settle 1 · zweihander|gather 1
+먼저 맞음(시작 앞 0.5 s): 없음 122 · 몸에 닿음 83 · 칼끼리 56
+창 안 맞음: none 116 · bind 54 · hitbind 53 · hit 38
+일어선 뒤 sinceStand: 8+ 190 · 1.5~4 33 · 4~8 26 · <1.5 12
+시작 때 빠르기: 0.3~0.6 113 · 0.6~1.2 107 · <0.3 28 · 1.2+ 13
+앞뒤(시작 때 vfOn): 뒤로 163 · 앞으로 40 · 거의 섬 35 · 옆으로 23
+기력: 성함 256 · 지침1 5
+골반 높이(넘어질 때 y): <0.5 97 · 0.75+ 96 · 0.5~0.75 68
+못 낸 나머지 평균(본 창): 기울기 14.7 · yaw 12.6 N·m · 팔 반작용 최고 평균 97.9  /  맞아서: 기울기 5.4 · yaw 8.4
+remT ≥ 40 (상한 80 의 절반): 12/261 · remT ≥ 20: 31/261 · remY ≥ 50: 10/261 · remT<10&remY<20: 156/261
+  rapier 154: 까닭 footing 58 · tilt 41 · sit 35 · low 20 / 칼 windup 57 · withdraw 33 · idle 31 · recover 16 · defend 9 · cut 8 / 뿌리 낮은 골반 42 · 남을 발이 멂 30 · 일어선 뒤 27 · 밀림 18 · 벌어진 자세 13 · 그 밖 12 · 두 발이 한쪽 8 · 뗀 발 없음 3 · 거꾸로 바꿈 1 / remT 9.3 remY 10.5 / tech stichPflug 83 · stichPflugL 34 · imbroccata 24 · stichOchsL 11 · oberhau 1 · zornhauL 1
+  zweihander 56: 까닭 footing 26 · tilt 24 · sit 6 / 칼 withdraw 18 · windup 16 · defend 8 · cut 6 · recover 4 · idle 4 / 뿌리 벌어진 자세 16 · 밀림 13 · 일어선 뒤 8 · 두 발이 한쪽 5 · 낮은 골반 4 · 그 밖 3 · 뗀 발 없음 3 · 거꾸로 바꿈 2 · 남을 발이 멂 2 / remT 16.3 remY 18.4 / tech talhoReves 12 · unterhau 11 · talhoRodeado 10 · zornhauL 9 · unterhauL 7 · zornhau 6
+  longsword 51: 까닭 tilt 22 · sit 19 · footing 9 · low 1 / 칼 withdraw 18 · windup 17 · recover 8 · idle 4 · defend 4 / 뿌리 밀림 15 · 낮은 골반 14 · 일어선 뒤 10 · 그 밖 6 · 남을 발이 멂 4 · 뗀 발 없음 2 / remT 29.4 remY 12.5 / tech stichPflug 12 · stichOchs 9 · oberhau 7 · zwerchAbtritt 6 · zornhauL 5 · schielhau 3
+큰 갈래: B 제 공격 동안 112 · C 물러나는 걸음 56 · A 일어선 뒤 4 s 안 45 · E 쉬며 걷거나 섬 32 · D 막는 동안 16
+큰 갈래 × 무기: B 제 공격 동안|rapier 67 · C 물러나는 걸음|rapier 29 · A 일어선 뒤 4 s 안|rapier 27 · B 제 공격 동안|zweihander 24 · E 쉬며 걷거나 섬|rapier 24 · B 제 공격 동안|longsword 21 · C 물러나는 걸음|zweihander 14 · C 물러나는 걸음|longsword 13 · A 일어선 뒤 4 s 안|longsword 10 · A 일어선 뒤 4 s 안|zweihander 8 · D 막는 동안|rapier 7 · D 막는 동안|zweihander 6 · E 쉬며 걷거나 섬|longsword 4 · E 쉬며 걷거나 섬|zweihander 4 · D 막는 동안|longsword 3
+큰 갈래 × 까닭: B 제 공격 동안|tilt 40 · B 제 공격 동안|footing 39 · B 제 공격 동안|sit 22 · C 물러나는 걸음|footing 21 · C 물러나는 걸음|tilt 18 · A 일어선 뒤 4 s 안|sit 16 · A 일어선 뒤 4 s 안|footing 15 · E 쉬며 걷거나 섬|footing 13 · C 물러나는 걸음|sit 12 · E 쉬며 걷거나 섬|tilt 12 · B 제 공격 동안|low 11 · A 일어선 뒤 4 s 안|tilt 11 · D 막는 동안|tilt 6 · C 물러나는 걸음|low 5 · D 막는 동안|footing 5 · E 쉬며 걷거나 섬|sit 5 · D 막는 동안|sit 5 · A 일어선 뒤 4 s 안|low 3 · E 쉬며 걷거나 섬|low 2
+큰 갈래 × 뗀 걸음: B 제 공격 동안|catch 58 · B 제 공격 동안|walk 30 · C 물러나는 걸음|walk 24 · C 물러나는 걸음|catch 22 · E 쉬며 걷거나 섬|catch 20 · A 일어선 뒤 4 s 안|catch 15 · A 일어선 뒤 4 s 안|walk 14 · A 일어선 뒤 4 s 안|- 13 · B 제 공격 동안|req 13 · E 쉬며 걷거나 섬|walk 12 · C 물러나는 걸음|req 6 · D 막는 동안|catch 6 · B 제 공격 동안|- 6 · D 막는 동안|walk 6 · B 제 공격 동안|gather 4 · C 물러나는 걸음|- 3 · A 일어선 뒤 4 s 안|req 3 · D 막는 동안|- 3 · B 제 공격 동안|settle 1 · D 막는 동안|req 1 · C 물러나는 걸음|gather 1
+큰 갈래 × 먼저 맞음: B 제 공격 동안|없음 52 · B 제 공격 동안|몸 34 · C 물러나는 걸음|몸 30 · A 일어선 뒤 4 s 안|없음 28 · B 제 공격 동안|칼끼리 26 · E 쉬며 걷거나 섬|없음 22 · C 물러나는 걸음|없음 16 · A 일어선 뒤 4 s 안|몸 12 · C 물러나는 걸음|칼끼리 10 · E 쉬며 걷거나 섬|칼끼리 8 · D 막는 동안|칼끼리 7 · A 일어선 뒤 4 s 안|칼끼리 5 · D 막는 동안|몸 5 · D 막는 동안|없음 4 · E 쉬며 걷거나 섬|몸 2
+  A 45: remT 43.5 remY 20.6 arm 92.3 · remT≥40 10/45 · 시작→넘어짐 평균 0.5 s · 골반 y 0.58 · sinceStand<1.5 12/45
+  B 112: remT 7.8 remY 11.2 arm 99.8 · remT≥40 0/112 · 시작→넘어짐 평균 0.8 s · 골반 y 0.63 · sinceStand<1.5 0/112
+  C 56: remT 8.6 remY 11.1 arm 96.6 · remT≥40 1/56 · 시작→넘어짐 평균 0.8 s · 골반 y 0.62 · sinceStand<1.5 0/56
+  D 16: remT 12.5 remY 10.3 arm 101.5 · remT≥40 1/16 · 시작→넘어짐 평균 1.1 s · 골반 y 0.59 · sinceStand<1.5 0/16
+  E 32: remT 10.4 remY 9.5 arm 99.6 · remT≥40 0/32 · 시작→넘어짐 평균 0.6 s · 골반 y 0.59 · sinceStand<1.5 0/32

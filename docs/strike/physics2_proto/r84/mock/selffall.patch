@@ -1,0 +1,85 @@
+diff --git a/src/config.js b/src/config.js
+index b5be3023..ce7aad18 100644
+--- a/src/config.js
++++ b/src/config.js
+@@ -798,6 +798,11 @@ export const AID = {
+   //  싸움 24 판(몸 48)에서 한 번도 안 넘어진 몸 · 스스로 넘어짐: 둘 다 0 이면 9 · 65 번 / yaw 100 만 18 · 25 / 기울기 80 만 17 · 46 / 100 · 80 이면 23 · 22 / 50 · 40 이면 17 · 23 / 100 · 160 이면 20 · 26 (더 올려도 안 는다)
+   yawMax: 100, // 수직축(몸을 돌리는 쪽) — 옛 닻 yaw 상한(BODY.anchorYawMax 100 — 닻과 함께 지움)과 같은 값. 50 이면 스스로 넘어짐이 다시 는다(24 판: 49 번 · 기울기 0 일 때)
+   tiltMax: 80, // 기울기 두 축(앞뒤 · 좌우)의 합 크기 — 칼 팔 반작용 맞받기(LEGS.armMax 150 까지) 가운데 한 발 압력 중심이 못 내는 몫을 덮는 크기. 40 이면 20 / 48 · 160 이면 20 / 48
++  // ⓒ (본뜸 r84 selffall — 본판 아님 · 셋 다 0 = 정직한 몸 그대로) 선 몸 붙들기: 서 있는 동안 · 마지막 상처 뒤 standCalm s 가 지난 몸에만 (fighter.js driveAid)
++  standTilt: 0, standTiltFrom: 0.2, // 세우는 토크 상한 (N·m) · 골반 기울기가 이 각(rad)을 넘은 몫에만
++  standLift: 0, standLiftAt: 0.72, // 드는 힘 상한 (체중의 몫) · 골반이 이 높이(m) 밑으로 내려간 몫에만
++  standPush: 0, // 수평 힘 상한 (체중의 몫) — 캡처 점이 발 둘레 여유 밖으로 벗어난 몫에만 · 딛은 발 쪽으로
++  standCalm: 1.5, // 마지막 상처 뒤 이 시간(s) 동안은 ⓒ 를 걸지 않는다 (0 = 가리지 않음)
+ };
+ 
+ export const BALANCE = {
+diff --git a/src/fighter.js b/src/fighter.js
+index 34db2106..3ea40ed7 100644
+--- a/src/fighter.js
++++ b/src/fighter.js
+@@ -2027,6 +2027,7 @@ export class Fighter {
+    */
+   applyWound(h) {
+     if (this.state === 'dead' || this.revival) return; // 부활하는 동안엔 상처를 받지 않는다
++    this.aidWoundClock = 0; // (본뜸 r84 selffall) 마지막으로 상처를 받은 뒤 흐른 시간 — driveAid ⓒ 가 읽는다
+     this.parryGuard?.opposition?.onWound(h);
+     const sev = h.severity;
+     const Z = h.zone;
+@@ -2877,6 +2878,7 @@ export class Fighter {
+    */
+   driveAid() {
+     const st = this.state;
++    this.aidWoundClock = (this.aidWoundClock ?? 99) + 1 / 120; // (본뜸 r84 selffall) 마지막 상처 뒤 흐른 시간 (s · 스텝 1/120)
+     if (st === 'getup' || st === 'kneel') this.aidAfter = true;
+     else if (st !== 'stand' || this.stateTime >= AID.after) this.aidAfter = false;
+     const rise = st === 'getup' || st === 'kneel' || (st === 'stand' && this.aidAfter);
+@@ -2910,6 +2912,34 @@ export class Fighter {
+       if (h2 > cap) { tx *= cap / h2; tz *= cap / h2; }
+     }
+     if (Math.abs(tx) + Math.abs(ty) + Math.abs(tz) > 1e-3) pel.addTorque({ x: tx, y: ty, z: tz }, true); // (1e-3 N·m 밑은 셈 잔차 — 걸지 않아 장부의 '걸린 스텝'이 뜻을 갖게)
++    // ⓒ (본뜸 r84 selffall — 본판 아님) 선 몸 붙들기: 서 있는 동안 · 막 일어선 창(ⓐ)이 아닐 때 · 마지막 상처 뒤 AID.standCalm s 가 지난 몸에만. 세 값(standTilt · standLift · standPush)이 모두 0 이면 아무것도 안 한다(정직한 몸 그대로).
++    //  ① 세우는 토크: 골반 기울기가 standTiltFrom(rad) 을 넘은 몫만 · 상한 standTilt N·m  ② 드는 힘: 골반이 standLiftAt(m · 일부러 낮춘 몫은 뺌) 밑으로 내려간 몫만 · 상한 standLift × 체중
++    //  ③ 수평 힘: 캡처 점이 발 둘레 여유 밖으로 벗어난 몫(offBalance)만 · 딛은 발 쪽으로 · 상한 standPush × 체중 (딛은 발이 없으면 0)
++    if (st === 'stand') {
++      if (!rise && (AID.standTilt > 0 || AID.standLift > 0 || AID.standPush > 0) && !(AID.standCalm > 0 && this.aidWoundClock < AID.standCalm)) {
++        if (this.aidMg == null) { let m = 0; const seen = new Set(); for (const b of Object.values(this.bodies)) if (b && !seen.has(b.handle)) { seen.add(b.handle); m += b.mass(); } this.aidMg = m * 9.81; }
++        if (AID.standTilt > 0) {
++          rot(pel, _q1);
++          const up = _tiltUp.set(0, 1, 0).applyQuaternion(_q1);
++          const h = Math.hypot(up.x, up.z);
++          if (h > 1e-6) {
++            const ax = -up.z / h, az = up.x / h, w = pel.angvel();
++            const m = Math.min(AID.standTilt, AID.kTilt * (Math.acos(THREE.MathUtils.clamp(up.y, -1, 1)) - AID.standTiltFrom) - AID.dTilt * (w.x * ax + w.z * az));
++            if (m > 1e-3) pel.addTorque({ x: ax * m, y: 0, z: az * m }, true);
++          }
++        }
++        const p = pel.translation();
++        if (AID.standLift > 0) {
++          const want = this.groundHeightAt(p.x, p.z) + AID.standLiftAt - Math.max(0, this.pelvisDropOffset || 0) - (this.secretStance?.drop ?? 0);
++          const F = Math.min(AID.standLift * this.aidMg, AID.kLift * (want - p.y) - AID.dLift * pel.linvel().y);
++          if (F > 1e-3) pel.addForce({ x: 0, y: F, z: 0 }, true);
++        }
++        if (AID.standPush > 0 && this.offBalance > 0 && this.aidOffDir) {
++          const F = AID.standPush * this.aidMg * Math.min(1, this.offBalance / (0.5 * BALANCE.fallRange));
++          if (F > 1e-3) pel.addForce({ x: this.aidOffDir.x * F, y: 0, z: this.aidOffDir.z * F }, true);
++        }
++      }
++    }
+     if (!rise) return;
+     // ⓐ ① 위로 드는 힘
+     const p = pel.translation();
+@@ -3106,6 +3136,13 @@ export class Fighter {
+       off = Math.hypot(dx * rgt.x + dz * rgt.z, da > 0 ? Math.max(0, da - RUN.flyOver) : da) / w0;
+     }
+     this.offBalance = this.state === 'stand' ? Math.max(0, off - BALANCE.footMargin) : 0;
++    if (AID.standPush > 0) { // (본뜸 r84 selffall) 캡처 점 → 딛은 발(둘이면 두 발을 잇는 줄의 가장 가까운 점) 쪽 단위 벡터 — 딛은 발이 없으면 없음
++      let sx = null, sz = 0;
++      if (ga && gb) { const ex = b.x - a.x, ez = b.z - a.z, L2 = ex * ex + ez * ez, t = L2 > 1e-9 ? THREE.MathUtils.clamp(((cpx - a.x) * ex + (cpz - a.z) * ez) / L2, 0, 1) : 0; sx = a.x + ex * t; sz = a.z + ez * t; }
++      else if (ga || gb) { const f = ga ? a : b; sx = f.x; sz = f.z; }
++      if (sx == null) this.aidOffDir = null;
++      else { const dx = sx - cpx, dz = sz - cpz, d = Math.hypot(dx, dz); this.aidOffDir = d > 1e-6 ? { x: dx / d, z: dz / d } : null; }
++    }
+     // 유파 버티기 (swayScale ①): 발 둘레 여유(footMargin) 밖으로 벗어난 몫에만 곱한다 — 여유 안에서는 그대로 0, 아래 문턱(fallRange·stumbleRange)과
+     //  걸음 쪽 문턱(hurryFrom·catchOff)은 그대로라 같은 밀림에 덜 휘청이고 덜 붙잡고 덜 넘어진다. 칸 없는 유파는 1 이라 건너뜀
+     const sway = this.swayScale;

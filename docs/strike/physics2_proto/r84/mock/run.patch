@@ -1,0 +1,80 @@
+diff --git a/src/config.js b/src/config.js
+index b5be3023..5f09c39f 100644
+--- a/src/config.js
++++ b/src/config.js
+@@ -798,6 +798,13 @@ export const AID = {
+   //  싸움 24 판(몸 48)에서 한 번도 안 넘어진 몸 · 스스로 넘어짐: 둘 다 0 이면 9 · 65 번 / yaw 100 만 18 · 25 / 기울기 80 만 17 · 46 / 100 · 80 이면 23 · 22 / 50 · 40 이면 17 · 23 / 100 · 160 이면 20 · 26 (더 올려도 안 는다)
+   yawMax: 100, // 수직축(몸을 돌리는 쪽) — 옛 닻 yaw 상한(BODY.anchorYawMax 100 — 닻과 함께 지움)과 같은 값. 50 이면 스스로 넘어짐이 다시 는다(24 판: 49 번 · 기울기 0 일 때)
+   tiltMax: 80, // 기울기 두 축(앞뒤 · 좌우)의 합 크기 — 칼 팔 반작용 맞받기(LEGS.armMax 150 까지) 가운데 한 발 압력 중심이 못 내는 몫을 덮는 크기. 40 이면 20 / 48 · 160 이면 20 / 48
++  // ⓒ 뛰기 도움 (본뜸 r84 · 확인 전 — runPush · runBrake · runLift · runTilt 가 모두 0 이면 정직한 몸 그대로 · fighter.js driveAid)
++  runPush: 0, // 뛰는 동안 뛰는 쪽으로 골반을 미는 수평 힘의 상한 (체중의 몫) — 과녁 빠르기에 모자란 몫만 · 닿으면 0 · 딛은 발이 있을 때만
++  runV: 0, // 그 과녁 빠르기의 상한 (게임 m/s · 0 = 뛰기가 바라는 빠르기 = 걷는 끝 × RUN.mul 그대로)
++  runGain: 4, // 모자란 빠르기 1 m/s 마다 바라는 가속 (m/s² · runPush · runBrake 가 0 이면 안 읽힘)
++  runBrake: 0, // 뛰기를 놓은 뒤 몸이 걷는 다리 한도(gait.legV) 위로 가는 동안 가는 반대쪽 수평 힘의 상한 (체중의 몫) — 그 빠르기까지만
++  runLift: 0, // [후보만 · 받침] 뛰는 동안 골반을 걸음 높이 목표까지 드는 힘의 상한 (체중의 몫)
++  runTilt: 0, // [후보만 · 세워 주기] 뛰는 동안 골반을 세우는 토크의 상한 (N·m)
+ };
+ 
+ export const BALANCE = {
+diff --git a/src/fighter.js b/src/fighter.js
+index 34db2106..cc6174ce 100644
+--- a/src/fighter.js
++++ b/src/fighter.js
+@@ -13,7 +13,7 @@ import { guarded, rethrowRapier } from './rapier_guard.js'; // 11/17 Rapier 콜
+ import { installBodyReads } from './body_reads.js'; // 몸 값 읽기 한 스텝 한 번 (11/21 감사 N-010 (c) · (f))
+ import * as THREE from 'three';
+ import { flowRecoveryScale } from './nagashi_recovery.js';
+-import { runStep, runFace, runWant } from './run.js'; // 뛰기 (11/18 사장님 · config RUN — 사람 · 11/19 셋 이상 판 AI 같은 셈)
++import { runStep, runFace, runWant, walkTopOf } from './run.js'; // 뛰기 (11/18 사장님 · config RUN — 사람 · 11/19 셋 이상 판 AI 같은 셈)
+ import { cnStepTick } from './cn_step.js'; // 동방 보법 회피 편섬 (11/15 · 11/16 사장님 결정 켬)
+ import { STAMINA, BODY, WEAPON, VITALS, DIG_PROTO, BALANCE, SKILL, SKILL_BODY, GRIP, STEEL, RECOIL, GAIT, LEGS, AID, ARMOR, ANATOMY, ARENA, COMBAT, CLOSE, ARM, JOINTS, SECRET, AI_REACT, IB_FLOW, IB_LINK, SCHOOL_PASSIVE, UNIQUE_ASSIST, RUN, realS } from './config.js';
+ import { COMBAT_HOOKS } from './combat.js';
+@@ -2882,6 +2882,48 @@ export class Fighter {
+     const rise = st === 'getup' || st === 'kneel' || (st === 'stand' && this.aidAfter);
+     if (!rise && st !== 'stand') return;
+     const pel = this.bodies.pelvis;
++    // ⓒ 뛰기 도움 (본뜸 r84 · config AID.run* — 넷 모두 0 이면 아무것도 걸지 않는다 · 읽는 것은 몸 상태와 뛰기 상태뿐: 사람 · AI · 무기를 가르지 않음)
++    //  runPush: 뛰는 동안(run.on · 줄이는 중 아님 · 딛은 발이 있을 때) 뛰는 쪽으로 골반에 수평 힘 — 과녁 빠르기(뛰기가 바라는 빠르기 · AID.runV 가 있으면 그 안)에 모자란 몫 × runGain, 상한 runPush × 체중. 닿으면 0
++    //  runBrake: 놓은 뒤 몸이 다리가 따라갈 걷는 빠르기(gait.legV) 위로 가는 동안 가는 반대쪽으로 — 그 빠르기까지만
++    //  runLift · runTilt [후보만 — 받침 · 세워 주기]: 뛰는 동안 골반을 걸음 높이 목표까지 드는 힘 · 세우는 토크 (ⓐ 와 같은 스프링 · 상한만 따로)
++    this.aidRunF = 0;
++    const R = this.run;
++    if (st === 'stand' && R && (AID.runPush > 0 || AID.runLift > 0 || AID.runTilt > 0 || AID.runBrake > 0)) {
++      if (this.aidMg == null) { let m = 0; const seen = new Set(); for (const b of Object.values(this.bodies)) if (b && !seen.has(b.handle)) { seen.add(b.handle); m += b.mass(); } this.aidMg = m * 9.81; }
++      const G = this.gait, grounded = !!(G?.legs?.F.stance || G?.legs?.B.stance), cv = this.comVel ?? pel.linvel(), M = this.aidMg / 9.81;
++      if (R.on && !R.brake) {
++        this.aidRunStop = AID.runBrake > 0;
++        const bf = Math.cos(this.heading), bz = -Math.sin(this.heading);
++        const al = THREE.MathUtils.clamp(1 - Math.acos(THREE.MathUtils.clamp(R.dx * bf + R.dz * bz, -1, 1)) / RUN.alignMax, 0, 1); // 몸이 뛰는 쪽을 볼수록 다 실림 (run.js runWant 와 같은 몫)
++        let vT = walkTopOf(this) * Math.min(1, Math.hypot(this.move.x, this.move.y)) * (this.stamina?.speed ?? 1) * (this.surfaceSpeedScale ?? 1) * (1 + (RUN.mul - 1) * al);
++        if (AID.runV > 0) vT = Math.min(vT, AID.runV);
++        if (AID.runPush > 0 && grounded) {
++          const F = Math.min(AID.runPush * this.aidMg, M * AID.runGain * (vT - (cv.x * R.dx + cv.z * R.dz)));
++          if (F > 1e-3) { pel.addForce({ x: R.dx * F, y: 0, z: R.dz * F }, true); this.aidRunF = F; }
++        }
++        if (AID.runLift > 0) {
++          const p = pel.translation();
++          const F = Math.min(AID.runLift * this.aidMg, AID.kLift * (this.groundHeightAt(p.x, p.z) + (G?.h ?? BODY.standHeight) - p.y) - AID.dLift * pel.linvel().y);
++          if (F > 0) pel.addForce({ x: 0, y: F, z: 0 }, true);
++        }
++        if (AID.runTilt > 0) {
++          rot(pel, _q1);
++          const up = _tiltUp.set(0, 1, 0).applyQuaternion(_q1), h = Math.hypot(up.x, up.z);
++          if (h > 1e-6) {
++            const ax = -up.z / h, az = up.x / h, w = pel.angvel();
++            const m = Math.min(AID.runTilt, AID.kTilt * Math.acos(THREE.MathUtils.clamp(up.y, -1, 1)) - AID.dTilt * (w.x * ax + w.z * az));
++            if (m > 0) pel.addTorque({ x: ax * m, y: 0, z: az * m }, true);
++          }
++        }
++      } else if (this.aidRunStop) {
++        const vh = Math.hypot(cv.x, cv.z), vL = G?.legV?.() ?? 0;
++        if (!(AID.runBrake > 0) || vh <= vL) this.aidRunStop = false;
++        else if (grounded) {
++          const F = Math.min(AID.runBrake * this.aidMg, M * AID.runGain * (vh - vL));
++          if (F > 1e-3) { pel.addForce({ x: (-cv.x / vh) * F, y: 0, z: (-cv.z / vh) * F }, true); this.aidRunF = -F; }
++        }
++      }
++    } else if (this.aidRunStop) this.aidRunStop = false;
+     let tx = 0, ty = 0, tz = 0, cap = AID.tiltMax;
+     // 선 뒤 AID.after s 동안 ⓐ 는 창의 앞 절반은 그대로, 뒤 절반에 곧은 줄로 0 까지 줄어든다(fade 1 → 0): 창이 끝나는 스텝에 뚝 끊기지 않는다(예전: 체중의 34 ~ 49 % 를 들다가 한 스텝에 0). 일어서는 동안 · 무릎 꿇은 동안은 1
+     const fade = st === 'stand' ? THREE.MathUtils.clamp(2 * (1 - this.stateTime / AID.after), 0, 1) : 1;

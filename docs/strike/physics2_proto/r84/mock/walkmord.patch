@@ -1,0 +1,60 @@
+diff --git a/src/config.js b/src/config.js
+index b5be3023..640c32ce 100644
+--- a/src/config.js
++++ b/src/config.js
+@@ -349,7 +349,7 @@ export const GAIT = {
+   capWidth: 0.01, // 걷는 걸음 좌우 디딤에 더하는 여유(m) — 0.02 → 0.01 (걸음 너비와 함께 좁힘)
+   capDv: 0.5, // 한 걸음의 디딤 자리로 올리고 내리려는 몸 빠르기 몫(m/s)
+   kickDv: 0.6, // 독일 박찬 걸음(파고들기 · 뒤 박차기) 한 걸음의 디딤 자리로 올리려는 몸 빠르기 몫(m/s) — 걸음 사다리 0.6 (보통 걸음 capDv 0.5). 플레이어가 느끼는 것: 올리면 박찬 발을 몸에 더 가까이 딛어 몸이 그 발 위로 더 빨리 넘어간다 — 0.9 면 선 채 파고들기 앞 빠르기 최고가 1.7 → 2.0 m/s 로 오르지만 넘어지는 판이 생기고(8 판에 1) 뒤 박차기가 −1.7 m/s 로 한도를 넘는다 (r4_run.md §3)
+-  legVmax: 1.1, // 다리가 따라갈 수 있는 걷는 빠르기 한도(m/s) — 내딛는 발 빠르기 한도(swingVmax 6 m/s)에서 나옴. 가려는 속도(moveSpeed 1.82 · 박차기 2.5 · 뛰기)를 이 값으로 자른다 [시제품 — 사장님 값 moveSpeed 는 그대로 두고 다리 쪽에서 자름]
++  legVmax: +(typeof process !== 'undefined' && process.env?.GAIT_LEGV || 1.1), // (r84 본뜸: 재는 동안만 환경 변수 GAIT_LEGV 로 바꿔 잼) 다리가 따라갈 수 있는 걷는 빠르기 한도(m/s) — 내딛는 발 빠르기 한도(swingVmax 6 m/s)에서 나옴. 가려는 속도(moveSpeed 1.82 · 박차기 2.5 · 뛰기)를 이 값으로 자른다 [시제품 — 사장님 값 moveSpeed 는 그대로 두고 다리 쪽에서 자름]
+   goAccel: 1.5, // 조종 속도가 빨라지거나 방향을 바꿀 때의 한도(m/s²) — 한 걸음(0.45 s)에 0.7 m/s 쯤: 디딜 자리로 올릴 수 있는 빠르기 몫(capDv)과 같은 크기
+   stopDecel: 2, // 조종 속도가 줄어들 때의 한도(m/s²) — 걷다 멈출 때 걸음을 줄여 가며 선다(몸을 세워 줄 밖 힘이 없다)
+   reqSpan: 0.95, // 기술 걸음: 고른 발을 뗀 채 걸음 시간을 버틴 뒤의 캡처 점이 남은 발에서 이만큼(m) 넘게 달아나면 다른 발로 바꿔 딛는다 (엉덩이 뒤로 닿는 0.45 + 앞으로 닿는 0.5)
+@@ -798,6 +798,13 @@ export const AID = {
+   //  싸움 24 판(몸 48)에서 한 번도 안 넘어진 몸 · 스스로 넘어짐: 둘 다 0 이면 9 · 65 번 / yaw 100 만 18 · 25 / 기울기 80 만 17 · 46 / 100 · 80 이면 23 · 22 / 50 · 40 이면 17 · 23 / 100 · 160 이면 20 · 26 (더 올려도 안 는다)
+   yawMax: 100, // 수직축(몸을 돌리는 쪽) — 옛 닻 yaw 상한(BODY.anchorYawMax 100 — 닻과 함께 지움)과 같은 값. 50 이면 스스로 넘어짐이 다시 는다(24 판: 49 번 · 기울기 0 일 때)
+   tiltMax: 80, // 기울기 두 축(앞뒤 · 좌우)의 합 크기 — 칼 팔 반작용 맞받기(LEGS.armMax 150 까지) 가운데 한 발 압력 중심이 못 내는 몫을 덮는 크기. 40 이면 20 / 48 · 160 이면 20 / 48
++  // ⓒ 걷는 도움 (r84 본뜸 — 시험 칸에서만 · 본판 아님): 서서 걷는 몸의 골반에, '가려는 빠르기'(다리 한도로 자르기 앞의 조종 속도 · walkV 까지)에 골반 빠르기가 모자란 몫만 그 쪽 수평 힘으로 건다.
++  //  모자람 0 이면 0 · 딛은 발이 없으면 0 · 뛰는 동안 · 막 일어선 창 · 주저앉은 몸에는 안 건다. walkMax 0 = 끔(정직한 몸 그대로 — 코드가 한 줄도 안 돎).
++  //  (재는 동안만: 환경 변수 AID_WALKMAX · AID_WALKV · AID_WALKK 로 값을 바꿔 잼 — 지을 때는 이 줄 없이 값만)
++  walkMax: +(typeof process !== 'undefined' && process.env?.AID_WALKMAX || 0), // 상한 (체중의 몫)
++  walkK: +(typeof process !== 'undefined' && process.env?.AID_WALKK || 300), // 모자란 빠르기 1 m/s 마다 N
++  walkV: +(typeof process !== 'undefined' && process.env?.AID_WALKV || 1.82), // 도움이 메우는 빠르기의 끝 (게임 m/s — GAIT.moveSpeed 1.82 = 정하신 걷기 2.0)
++  walkKick: +(typeof process !== 'undefined' && process.env?.AID_WALKNOKICK ? 0 : 1), // (r84 본뜸 · 꼴 둘을 견주려는 재기 값) 1 = 박찬 걸음(fastK > 1 — 독일 파고들기 · 박차기 · 빠른 디딤) 동안에도 검 · 0 = 그동안은 안 검
+ };
+ 
+ export const BALANCE = {
+diff --git a/src/fighter.js b/src/fighter.js
+index 34db2106..91b43ce3 100644
+--- a/src/fighter.js
++++ b/src/fighter.js
+@@ -2910,6 +2910,20 @@ export class Fighter {
+       if (h2 > cap) { tx *= cap / h2; tz *= cap / h2; }
+     }
+     if (Math.abs(tx) + Math.abs(ty) + Math.abs(tz) > 1e-3) pel.addTorque({ x: tx, y: ty, z: tz }, true); // (1e-3 N·m 밑은 셈 잔차 — 걸지 않아 장부의 '걸린 스텝'이 뜻을 갖게)
++    // ⓒ 걷는 도움 (r84 본뜸 · config AID.walkMax — 0 이면 이 토막이 안 돎): 가려는 빠르기(자르기 앞 · AID.walkV 까지)에 골반 빠르기가 모자란 몫만 그 쪽 수평 힘으로 · 상한 AID.walkMax × 체중.
++    //  과녁에 닿으면 0(더 밀지 않음 · 당기지도 않음) · 딛은 발이 없으면 0 · 뛰는 동안 · 막 일어선 창(ⓐ) · 주저앉은 몸에는 안 건다. 무기 · 사람 / AI 를 가르지 않는다(가려는 속도와 몸 상태만 읽음).
++    if (AID.walkMax > 0 && !rise && !(this.sitTime > 0) && this.aidGo && !this.run?.on) {
++      const g = this.aidGo, sp = Math.hypot(g.x, g.z), Lg = this.gait?.legs;
++      if (sp > 1e-3 && Lg && (Lg.F.stance || Lg.B.stance) && (AID.walkKick || !(this.gait.fastK > 1))) {
++        const ux = g.x / sp, uz = g.z / sp, v = pel.linvel();
++        const lack = Math.min(sp, AID.walkV) - (v.x * ux + v.z * uz);
++        if (lack > 0) {
++          if (this.aidMg == null) { let m = 0; const seen = new Set(); for (const b of Object.values(this.bodies)) if (b && !seen.has(b.handle)) { seen.add(b.handle); m += b.mass(); } this.aidMg = m * 9.81; }
++          const Fw = Math.min(AID.walkMax * this.aidMg, AID.walkK * lack);
++          pel.addForce({ x: ux * Fw, y: 0, z: uz * Fw }, true);
++        }
++      }
++    }
+     if (!rise) return;
+     // ⓐ ① 위로 드는 힘
+     const p = pel.translation();
+@@ -2999,6 +3013,7 @@ export class Fighter {
+         } else c.set(t2 > 1e-8 ? tx : 0, 0, t2 > 1e-8 ? tz : 0);
+       }
+     } else this.cmdVel?.set(0, 0, 0);
++    if (AID.walkMax > 0) { if (hybrid) (this.aidGo ||= new THREE.Vector3()).copy(want); else this.aidGo?.set(0, 0, 0); } // (r84 본뜸 ⓒ: 다리 한도로 자르기 앞의 가려는 속도 — driveAid 가 읽음)
+     this.updateFooting(dt, fwd, rgt, want);
+     if (hybrid) {
+       // (균형이 무너졌을 때 가려는 속도에 '넘어지는 쪽 걸음'을 섞던 몫은 없다 — 넘어지는 몸은 걸음 장치가 캡처 점으로 받아 딛는다: gait.js 받아 딛기 · target)

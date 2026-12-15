@@ -1,0 +1,405 @@
+{
+ "row": "ownerset",
+ "summary": "1. 몸 · 움직임에 걸린 사장님 값 30 줄을 가름: (가) 값대로 됨 13 · (나) 안 읽힘 0 · (다) 읽지만 몸이 못 따라감 16 · (라) 모름 1. 설정의 '[사장님' 줄 열쇠는 모두 src 에서 읽힘 — 대신 몸이 못 닿아 죽은 길 둘(날며 뛰기 · 뛰며 꺾기 한도).\n2. 큰 틈[긴칼 · 본판 머리]: 걷기 실제 2.0 → 1.25(게임 1.14) · 뛰기 실제 5.0 → 1.84 · 파고들기 0.55 s 에 1 m → 1.32 s · 뒤 박차기 0.5 s 에 0.77 m → 0.11 m · 칼 씨름 0.6 → 0.51 m.\n3. 새로 잰 것: 걷는 한도 1.1(12/14 정하심)이 '가려는 속도'의 크기를 잘라 배율 사다리가 눌림 — 스틱 0.5 / 0.7 / 1.0 의 걷기 0.90 / 1.10 / 1.14 m/s · 뒷걸음은 앞의 0.82 배(정하신 0.7) · 이탈리아 뒷걸음 0.97 배(정하신 0.6 ~ 0.8). 판금 0.8 · 지침 0.7 · 일본 0.7 도 같은 줄에서 잘림(코드로 읽음 · 따로 안 잼).\n4. 정하신 거리를 이미 숨은 쓰기가 내고 있음: 칼 씨름 = 속도 직접 쓰기(src/de_dirty.js:51) · 리솔루토 0.45 · 날개 접기 · 고노센 · 겹치기 걸음 = 자리 직접 쓰기(src/secret_instant.js:85). driveAid 밖이라 이름 붙일 후보.\n5. 도움 첫 어림: 파고들기 · 뒤 박차기를 옛 값으로 되돌리려면 수평 힘이 몸무게의 0.6 ~ 0.7 배 × 0.5 s(셈). 12/01 기록의 본뜸은 0.5 배로도 반만 되찾고(1.10 s · 0.48 m) 디딘 발 미끄럼이 95 % 값 3.3 m/s → 온전히는 못 되찾음.\n6. 뛰기 5.0 은 밀기 · 세우기 · 들기 셋이 다 있어야 함(큰 짓기). 칼 씨름은 세기 +9 %(셈)면 0.6 m.\n7. 정직 바탕(걷기 장면 한 판): 돌리는 토크 평균 1.5(스텝 최고 52.8) · 기울기 토크 1.8(31.2) N·m · 드는 힘 0 · 수평 힘 0.\n8. 이번에 본뜬 도움은 0 — 읽기와 가벼운 재기만 했고 칸(wt)은 고치지 않음(git status 0 줄).\n9. 판 수: 긴칼 16 판씩(뒷걸음 8 · 박찬 걸음은 16 판 × 2 번 = 32) · 시험 실패 글의 값은 한 판 · 다른 무기는 안 잼.",
+ "ownerTargets": [
+  {
+   "what": "걷는 끝 빠르기 GAIT.moveSpeed",
+   "value": "실제 2.0 m/s(게임 1.82)",
+   "source": "\"걷기 2.0도 진행\" 10/25 22:3x — docs/decisions/2026-10.md:2915 · src/config.js:330",
+   "verified": true
+  },
+  {
+   "what": "걷는 한도 GAIT.legVmax",
+   "value": "1.1 m/s",
+   "source": "\"걷는 한도는 1.1로 할게.\" 12/14 16:30쯤(감사 세션이 전함) — docs/decisions/2026-12.md · src/config.js:352",
+   "verified": true
+  },
+  {
+   "what": "옆걸음 GAIT.sideFactor",
+   "value": "0.4 → 0.72 m/s",
+   "source": "\"옆걸음은 1.8의 40%인 0.72로 할게.\" 10/15 13:1x — docs/decisions/2026-10.md:943 · src/config.js:327",
+   "verified": true
+  },
+  {
+   "what": "뒷걸음 GAIT.backFactor",
+   "value": "앞걸음 × 0.7",
+   "source": "src/config.js:328 의 [사장님 10/15] 표시 — 10/15 원문은 못 찾음(확인 전). 10/31 말씀 안에 '다른 모든 유파는 물러설 때 70%이지?'가 있음",
+   "verified": false
+  },
+  {
+   "what": "이탈리아 뒷걸음 한도",
+   "value": "다섯째 디딤부터 × 0.7",
+   "source": "'다른 모든 유파는 물러설 때 70%이지? 그럼 이탈리아도 네걸음 이후에는 (다섯 걸음째부터) 70% 적용' 10/31 08:xx — src/schools.js:422 · docs/decisions/2026-10.md:2672",
+   "verified": true
+  },
+  {
+   "what": "뛰기 RUN.mul · RUN.hold",
+   "value": "걷기 × 2.5(실제 5.0 m/s) · 끝까지 밀고 2 초",
+   "source": "\"너무 빠르더라. 2.5배로 하고 뛰기 입력 방식도 바꿔. 끝까지 밀고 2초 이상 유지하면 뛰기 시작.\" 11/21 — docs/decisions/2026-11.md:405 · src/config.js:456 · 461",
+   "verified": true
+  },
+  {
+   "what": "파고들기 GAIT.digSteps",
+   "value": "박찬 앞 걸음 2(빠르기 2.5 m/s 는 감독 안 · 확인 전)",
+   "source": "\"'앞 박차기'인데 한 걸음이 아니라 두 걸음 빠르게 들어가는 기술이야. 거리 제한은 없음.\" 11/14 — docs/decisions/2026-11.md:163 · src/config.js:237",
+   "verified": true
+  },
+  {
+   "what": "밀치기 거리 · 묶임 CLOSE.startD · holdMin",
+   "value": "1.0 m · 1.2 s(쿨타임 2.0 s · 기력 × 2)",
+   "source": "\"밀치기 기준 1m로 하자. 그리고 한번 밀치기가 시작되면 서로 힘을 받아서 최소 n초 무조건 유지되게 해.\" → \"1.2초로 해\" 11/14 — docs/decisions/2026-11.md:165 · src/config.js:222 ~ 229",
+   "verified": true
+  },
+  {
+   "what": "리솔루토 런지 SECRET.risolutoSlide",
+   "value": "0.45 m",
+   "source": "\"런지 거리는 0.45로 해, 다른 거리 잴 필요 없어.\" 11/11 — docs/decisions/2026-11.md:560 · src/config.js:1081",
+   "verified": true
+  },
+  {
+   "what": "판금 걷기 ARMOR.moveMul",
+   "value": "× 0.8",
+   "source": "\"갑옷 입은 사람은 느려지게 하자. 이동 속도 -20%\" 9/30 — docs/decisions/2026-09.md:161 · src/config.js:755",
+   "verified": true
+  },
+  {
+   "what": "일어서기 다리 차례 BODY.getupLag",
+   "value": "0.5",
+   "source": "\"0.5로 켜\" 10/8 18:26 — docs/decisions/2026-10.md:583 · src/config.js:197",
+   "verified": true
+  },
+  {
+   "what": "다리 토크 한도 LEGS.limit",
+   "value": "발목 · 엉덩이 250 → 아홉 칸 × 1.25 = 312.5 · 받는 쪽 × 1.3",
+   "source": "'발목 한도 250으로 해' · '엉덩이 한도도 250으로 해. … 이는 절대적 명령이 아냐.' 11/26 — docs/strike/owner_open_questions.md · src/config.js:436 ~ 446 (11/28 '그렇게 하라고 하고 불필요한 추가 실험 못 하게 해'는 설정 주석에서만 봄)",
+   "verified": true
+  },
+  {
+   "what": "일본 걸음 빠르기",
+   "value": "× 0.70",
+   "source": "'일본 바로잡아' 10/31 08:xx — docs/decisions/2026-10.md:2678 · src/schools.js:468",
+   "verified": true
+  },
+  {
+   "what": "달려듦 문턱 SECRET.foeChargeSpeed",
+   "value": "실제 1.2 m/s",
+   "source": "'최고 속도 기준으로 상위 30% 정도를 빠르게 걸어들어오는 것으로' · '1.2m를 기준으로' 10/25 — src/secret.js:156 주석에서만 봄(결정 기록 원문은 확인 전) · src/config.js:1013",
+   "verified": false
+  },
+  {
+   "what": "줍기 거리 PICKUP.reach",
+   "value": "0.9 m",
+   "source": "'지금 칼 줍는 기능이 잘 안쓰게 돼. 활성화되는 거리를 늘려.' 11/16 — src/pickup.js:139 주석에서만 봄(결정 기록 원문은 확인 전) · src/config.js:1213",
+   "verified": false
+  },
+  {
+   "what": "가짜 모터 허용",
+   "value": "잃는 사실성보다 얻는 것이 클 때 도움을 들일 수 있음",
+   "source": "\"게임성 증진을 위해 '사실성'만을 고집하지 않고 부분적으로 가짜 모터의 도움을 받아서 …\" 12/15 18:50쯤 — docs/decisions/2026-12.md 마지막 줄 · <감사 가지>:docs/audit/physics2_finish.md §1",
+   "verified": true
+  }
+ ],
+ "current": [
+  {
+   "metric": "걷는 끝 GAIT.moveSpeed (src/config.js:330 · 10/25)",
+   "value": "정하신 실제 2.0(게임 1.82) / 지금 게임 1.14 = 실제 1.25(긴칼 · 내가 잼) · 기록 1.11 긴칼 · 1.20 레이피어 / (다) · 도움 어림: 한도 1.1 을 올리는 것이 먼저라 사장님 몫 — 그 위에 빨리 걸을 때 넘어짐을 막는 기울기 토크 스텝 최고 80 ~ 150 N·m[어림 · 안 잼] · 수평 힘만으로는 안 됨(12/01 기록)",
+   "n": "16(내 것) · 8(기록)",
+   "how": "walk_act.mjs --act=block --stick=0,1 · r55_goals.md §6-2"
+  },
+  {
+   "metric": "걷는 한도 GAIT.legVmax (src/config.js:352 · 12/14)",
+   "value": "1.1 / 1.1 / (가) — 이 값이 위 줄과 아래 사다리를 누름(src/gait.js:1466 ~ 1468 이 가려는 속도의 크기를 자름)",
+   "n": "-",
+   "how": "코드 읽음"
+  },
+  {
+   "metric": "스틱 · 배율 사다리(판금 × 0.8 config.js:755 · 지침 × 0.7 config.js:31 · 일본 × 0.70 schools.js:468)",
+   "value": "0.7 배여야 / 스틱 0.5 · 0.7 · 1.0 의 걷기 0.90 · 1.10 · 1.14 m/s = 0.96 배 / (다) · 판금 · 지침 · 일본은 가려는 속도 1.46 · 1.27 · 1.27 이 모두 1.1 로 잘림(읽음 · 따로 안 잼) · 도움 없이 되는 길: 비율을 한도에도 곱함(안 해 봄 · 몸이 더 느려짐)",
+   "n": "16 × 3",
+   "how": "walk_act.mjs --act=block --stick=0,0.5 / 0,0.7 / 0,1"
+  },
+  {
+   "metric": "뒷걸음 GAIT.backFactor (src/config.js:328 · 10/15)",
+   "value": "앞의 0.7 배(게임 1.27) / 0.94 m/s = 앞(1.14)의 0.82 배 / (다) · 위 사다리와 같은 까닭",
+   "n": "8",
+   "how": "walk_act.mjs --act=block --stick=0,-1"
+  },
+  {
+   "metric": "이탈리아 뒷걸음 다섯째 디딤부터 × 0.7 (src/schools.js:422 · 10/31)",
+   "value": "0.6 ~ 0.8 배 / 1.05 ÷ 1.09 = 0.97 배 / (다)",
+   "n": "1",
+   "how": "tools/sim/it_back_cap.test.mjs 실패 글(아는 깨짐)"
+  },
+  {
+   "metric": "옆걸음 GAIT.sideFactor (src/config.js:327 · 10/15)",
+   "value": "0.72 m/s / 걷다 옆으로 1.2 s 누름: 옆 빠르기 꼭대기(0.5 s 평균) 0.50 · 0.6 s 에 0.04 m · 1.2 s 에 0.22 m / (다)로 보임 — 고른 옆걸음은 못 잼",
+   "n": "16",
+   "how": "walk_act.mjs --act=side --hold=1.2"
+  },
+  {
+   "metric": "뛰는 끝 RUN.mul 2.5 (src/config.js:461 · 11/21)",
+   "value": "실제 5.0 / 실제 1.84(시험 글) · 게임 꼭대기 1.87 · 넘어짐 0 / (다) · 도움 어림: 수평 힘 몸무게의 0.4 배(가속 4 m/s² × 75 kg) + 기울기 토크 + 드는 힘 = 옛 받침 셋 · 12/01 기록: 수평 0.1 배에 넘어짐 3/8 · 0.2 배부터 8/8",
+   "n": "1(시험) · 16(탐침)",
+   "how": "tools/sim/run.test.mjs 실패 글 · walk_act.mjs --act=runwalk --runT=3"
+  },
+  {
+   "metric": "뛰기 켜짐 RUN.hold (src/config.js:456 · 11/21)",
+   "value": "실제 2.0 s(게임 2.2) / 게임 2.41 평균 · 가장 늦게 2.62 / (가) — 0.2 s 늦음(12/04 고침이 빠른 걸음 하나를 기다리는 몫)",
+   "n": "16",
+   "how": "walk_act.mjs --act=runwalk 의 runLag"
+  },
+  {
+   "metric": "뛰기 기력 RUN.startAt 50 · stopAt 0 · cost 2 (src/config.js:458 ~ 460 · 11/18 · 11/20)",
+   "value": "규칙대로 / 시험 통과(초당 실제 26.7) / (가) — 다만 기력 50 으로 가는 거리가 3.4 m(정하신 빠르기면 9.4 m)[셈]",
+   "n": "1",
+   "how": "tools/sim/run.test.mjs 통째(통과 13 · 실패 3)"
+  },
+  {
+   "metric": "뛰기 가감속 · 꺾기 RUN.accel 4 · lead 0.5 · curve 4 · curveMax 1.75 · curveFrom 1.2 · alignMax 0.4 (src/config.js:462 ~ 487 · 11/21 · 11/26 권고대로)",
+   "value": "값대로 읽힘 / 시험 둘 깨짐 — '끊을 때 뛰는 빠르기 1.64' · '옆 끝 뛰기 1.78 이 걷는 끝 × 2 를 못 넘음' / (다) · curveFrom(걷는 끝 × 1.2 = 2.18)과 날며 뛰기(flyFrom 게임 2.36)는 몸이 못 닿아 사실상 죽은 길",
+   "n": "1",
+   "how": "tools/sim/run.test.mjs 실패 글 · 코드 읽음"
+  },
+  {
+   "metric": "파고들기 GAIT.digSteps 2 (src/config.js:237 · 11/14)",
+   "value": "옛 0.55 s 에 1 m · 끝 2.5 m/s / 0.55 s 에 0.17 m · 1.2 s 에 0.87 m · 1 m 에 1.32 s · 꼭대기 1.34 m/s · 박찬 표시 28/32 · 넘어짐 0 / (다) · 도움 어림: 수평 힘 몸무게의 0.6 ~ 0.7 배 × 0.5 s(셈) — 12/01 기록은 0.5 배로 1.10 s · 발 미끄럼 95 % 값 3.27 m/s · 혼자 넘어짐 3/8",
+   "n": "32(16 판 × 2 번)",
+   "how": "walk_act_dist.mjs --act=dig --period=4 (walk_act 사본에 거리 재기만 덧붙임)"
+  },
+  {
+   "metric": "뒤 박차기 GAIT.burstBackV 2.5 (src/config.js:243 · 10/15 값 감독)",
+   "value": "옛 0.5 s 에 0.77 m · 골반 2.89 m/s / 0.5 s 에 0.11 m · 1.2 s 에 0.76 m · 꼭대기 1.19 m/s · 걸림 30/32 · 넘어짐 0 / (다) · 도움 어림: 수평 힘 0.6 배 × 0.5 s(셈) — 12/01 기록 0.5 배로 0.48 m",
+   "n": "32(16 판 × 2 번)",
+   "how": "walk_act_dist.mjs --act=backburst --hold=1.2 --period=4"
+  },
+  {
+   "metric": "옆 박차기 GAIT.burstSideV 1.5 (src/config.js:244 · 10/15 · 10/21)",
+   "value": "과녁 1.5 m/s / 츠바이핸더 선 채 0.6 s 에 0.125 m · 1.2 s 에 0.285 m(12/04 고침 뒤 · 기록) / (다) — 옛 몸의 거리는 기록에서 못 찾음 · 도움 어림: 수평 힘 0.2 ~ 0.3 배 × 0.22 s[어림]",
+   "n": "128(기록)",
+   "how": "r55_goals.md §15-21 (내가 다시 안 잼)"
+  },
+  {
+   "metric": "박차기 · 걷기 기력 규칙(burstFwdMax 0.3 config.js:242 · 박차기 12 config.js:32 · 걷기 0.6 m 마다 4 / 2 / 6 · 뒷걸음 × 1.5 config.js:40 ~ 41)",
+   "value": "규칙 / 읽힘 / (가) — 거리로 세는 규칙이라 몸 빠르기와 무관(따로 안 잼)",
+   "n": "-",
+   "how": "코드 읽음"
+  },
+  {
+   "metric": "밀치기 거리 CLOSE.startD · startAI 1.0 (src/config.js:222 ~ 224 · 11/14)",
+   "value": "1.0 m / 규칙은 살아 있음(시험 '시작 거리 1.0 m' 통과) · 실제 몸 시험은 장면이 1.20 m 로 벌어져 전제에서 깨짐 · 사람 몸이 3 m 에서 5 s 걸어 들어가 가장 가까움 1.74 m · 밀치기 16 판에 1 번 / (가) 규칙 — 닿는 일이 줆(겨눈 칼이 막음 · 12/13 ③ '그대로 둠')",
+   "n": "16(탐침) · 1(시험)",
+   "how": "walk_act.mjs --act=bump --gap=3 --secs=5 · tools/sim/de_dirty.test.mjs"
+  },
+  {
+   "metric": "묶임 CLOSE.holdMin 1.2 · holdCool 2.0 · holdDrain 2 (src/config.js:226 ~ 229 · 11/14)",
+   "value": "1.2 s · 2.0 s · × 2 / 규칙 시험 통과(기력 × 2 · 쿨타임) · AI 싸움 누르기 167 → 61 번 · 1.5 s 넘긴 붙음 23 → 3(옛 몸 → 지금 · 기록) / (다) 잦기 · 도움 어림: 묶인 동안만 두 몸 사이 짝힘 100 ~ 200 N[어림 · 안 잼]",
+   "n": "48(기록)",
+   "how": "r55_goals.md §15-52 의 close_fight 값 · de_dirty.test 통째(통과 14 · 실패 4)"
+  },
+  {
+   "metric": "칼 씨름 DE_DIRTY.ringDist 0.6 · ringT 1.2 (src/config.js:610 · 11/14 · 거리와 세기는 확인 전)",
+   "value": "0.6 m 쯤 물러남 / 0.508 m / (다) · 이미 숨은 속도 쓰기(src/de_dirty.js:51)로 미는 것 — driveAid 안 수평 힘으로 옮기고 세기 +9 % 면 0.6 m[셈 · 안 잼] · 합 약 150 ~ 160 N·s",
+   "n": "1",
+   "how": "tools/sim/de_dirty.test.mjs 실패 글 '물러남 0.508 m'"
+  },
+  {
+   "metric": "모르트슐라크 누르기 SECRET.mordPress 1.5 s (src/config.js:902 · 11/11)",
+   "value": "1.5 s / 사람 몫 됨 · AI 싸움 1.5 s 채운 누르기 9 → 9 · 폼멜 16 → 8(기록) / (가) — AI 잦기는 반",
+   "n": "48(기록)",
+   "how": "r55_goals.md §15-52"
+  },
+  {
+   "metric": "런지 걸음 THRUST.driveStep 0.45 · driveChamber 0.3 (src/config.js:1529 ~ 1530 · 11/16 · 값 11/26)",
+   "value": "0.45 m 런지 / 발은 나가고 시험 셋 통과 · 몸 빠르기 긴칼 0.66 · 레이피어 0.64 m/s(사람 자료 1.5 ~ 2.6 · 기록) / (다) · 도움 어림: 런지 발이 뜬 0.3 s 동안 수평 힘 0.2 ~ 0.3 배[어림 · 안 잼]",
+   "n": "80(기록) · 시험 3",
+   "how": "physics2_notes/r33_lunge.md §7 · tools/sim/lunge_flow.test.mjs"
+  },
+  {
+   "metric": "리솔루토 미끄러짐 SECRET.risolutoSlide 0.45 (src/config.js:1081 · 11/11)",
+   "value": "0.45 m / 자리 쓰기로 0.45 는 그대로 옮김 · 칼끝이 나아간 거리 0.62 → 0.47 m(−24 % · 기록) / 값은 (가) · 칼끝은 (다) — 이미 숨은 자리 쓰기(src/secret_instant.js:85 shiftFighter)",
+   "n": "기록",
+   "how": "r55_goals.md §15-51 언저리(1204 줄) · italian_risoluto.test 통과 2"
+  },
+  {
+   "metric": "기술 걸음 lianStep 0.45 · chineseStep 0.3 · dupFit* · stepRungs (src/config.js:1171 · 943 · 1183 · 388)",
+   "value": "사다리 0.3 / 0.45 / 0.6 / 0.9 / 시험 통과(lianchi_tap 6 · step_ladder 2) / (가) — 리솔루토와 같은 자리 쓰기 길(읽음)",
+   "n": "시험 8",
+   "how": "tools/sim/lianchi_tap.test.mjs · step_ladder.test.mjs"
+  },
+  {
+   "metric": "줍기 PICKUP.reach 0.9 · step 0.3 (src/config.js:1213 · 11/16)",
+   "value": "0.9 m · 반걸음 0.3 / 0.85 m 에서 주움(0.88 s) = (가) · 반걸음은 발 +0.27 · 무게중심 +0.11 ~ 0.13 · 골반 −0.09 ~ −0.01 m(옛 +0.42) = (다) · 도움 어림: 수평 힘 0.2 배 × 0.2 s[어림] — 시험은 12/11 에 다시 못박아 통과 8",
+   "n": "기록 · 시험 8",
+   "how": "r55_goals.md §15-52 · r74/worker_pick.md · tools/sim/kote_pickup.test.mjs"
+  },
+  {
+   "metric": "일어서기 BODY.getupLag 0.5 (src/config.js:197 · 10/8)",
+   "value": "0.5 / 읽힘 / (가) — 일어서기는 이미 선언된 도움으로 섬(드는 힘 상한 몸무게 0.7 배 · 세우는 토크 상한 320 N·m · 선 뒤 1.5 s · 23/24 판 · 기록) · 이 도움은 열린 물음 9 '확인 전'",
+   "n": "24(기록)",
+   "how": "src/config.js:780 ~ 800 주석 · src/fighter.js:2878"
+  },
+  {
+   "metric": "무릎 꿇림 buckle.kneel 0.6 · WHIP_KNEEL.kneel 0.6 (src/config.js:1147 · 59 · 11/14)",
+   "value": "0.6 s / 규칙 됨(12/11 시험 다시 못박음) / (가)",
+   "n": "기록",
+   "how": "docs/decisions/2026-12.md 12/11 줄"
+  },
+  {
+   "metric": "헛침 굳음 BURST_WHIFF.stiff 1.2 · drag 0.6 (src/config.js:887 ~ 888 · 11/19)",
+   "value": "1.2 s / 158 스텝 뒤 풀림(기록) / (가) — 비틀 걸음 step 0.6 · stepT 0.4('골반 0.2 m 안팎')는 안 잼",
+   "n": "기록",
+   "how": "r55_goals.md §15-52"
+  },
+  {
+   "metric": "다리 한도 LEGS.limit × 1.25 · ecc 1.3 · yawMax 100 (src/config.js:442 · 446 · 416 · 11/26 · 11/28 · 10/8)",
+   "value": "312.5 N·m · × 1.3 · 100 N·m / 그대로 읽힘 / (가) — 걷기 장면의 디딘 엉덩이 요구 95 % 값 220 / 312.5",
+   "n": "1",
+   "how": "honesty.mjs --scene=walk"
+  },
+  {
+   "metric": "달려듦 문턱 SECRET.foeChargeSpeed 실제 1.2 (src/config.js:1013 · 10/25)",
+   "value": "걷는 끝(실제 2.0)의 60 % / 지금 걷는 끝의 96 %(게임 1.09 ÷ 1.14) / (다)[셈 — 판에서 걸리는 잦기는 안 잼] · 도움이 아니라 걷기 줄을 따라감",
+   "n": "-",
+   "how": "셈 · src/secret.js:156 · 222"
+  },
+  {
+   "metric": "동방 보법 CN_STEP 45° · 0.6 s · 1.2 s (src/config.js:1368 ~ 1372 · 11/16)",
+   "value": "값대로 / 시험 6 통과 / (가)",
+   "n": "시험 6",
+   "how": "tools/sim/cn_step.test.mjs"
+  },
+  {
+   "metric": "판 시작 발 묶음 ARENA.startHold 2.0 (src/config.js:67) · 균형 게이지 0 의 넘어짐 그대로(12/01 ②)",
+   "value": "2.0 s · 그대로 / 읽힘 / (가)",
+   "n": "-",
+   "how": "코드 · 결정 기록 읽음"
+  },
+  {
+   "metric": "밀치기 다리 밀기 CLOSE.legDrive 400 N (src/config.js:212 · 10/1 값 감독)",
+   "value": "400 N / 읽는 곳 3 / (라) — 11/29 에 '묶인 지 0.85 s 에 미는 쪽이 넘어짐'이 잰 뒤로 다시 안 잼",
+   "n": "-",
+   "how": "r55_goals.md §6-1"
+  }
+ ],
+ "honestTried": [
+  {
+   "what": "걷는 한도를 올려 정하신 2.0 에 닿기(1.2 ~ 2.0)",
+   "result": "닿는 값 없음 — 긴칼 1.77 이 끝이고 8/16 넘어짐 · 레이피어는 그 앞에서 넘어짐. 1.2 는 츠바이핸더로 걷다 옆으로 비킬 때 넘어짐 3.5 → 11.5 %. 사장님이 12/14 에 1.1 로 정하심",
+   "where": "docs/strike/physics2_notes/r55_goals.md §6-2 · §13-5 ~ §13-12 · §14 · §15-5 ~ §15-22 · §15-48 ~ §15-50 · §15-100"
+  },
+  {
+   "what": "박찬 걸음 · 뛰기에 선언된 미는 힘(12/01 · 재기만)",
+   "result": "몸무게 0.1 ~ 0.5 배: 파고들기 1 m 에 1.60 → 1.10 s(옛 0.55) · 뒤 박차기 0.24 → 0.48 m(옛 0.77) · 뛰기는 0.1 배에 넘어짐 3/8 · 0.2 배부터 8/8. 선임 판정 '권하지 않음'",
+   "where": "docs/strike/physics2_proto/r64/aid.md · aid.patch · r55_goals.md §13-3"
+  },
+  {
+   "what": "뛰기를 다리만으로 다시 짓기",
+   "result": "여섯 번 못 넘음(제자리 뜀 관문). 12/11 에 '되살릴 과녁(큰 짓기 · 뒤로)'",
+   "where": "docs/strike/physics2_notes/r34_hop6.md · r55_goals.md §6-3 · tools/sim/known_failing.tsv"
+  },
+  {
+   "what": "런지 걸음을 다리만으로 짓기",
+   "result": "몸 0.66 → 1.49(긴칼) · 0.64 → 1.25 m/s(레이피어) · 넘어짐 0/320 이나 상처를 못 냄 · 뒤 패치(lunge2 · lunge3)는 반박에서 '안 됨'",
+   "where": "docs/strike/physics2_notes/r33_lunge.md §7 · r55_goals.md §15-10 ~ §15-11"
+  },
+  {
+   "what": "뒤 박찬 걸음이 걸리게 고침(12/11 본판)",
+   "result": "걸림 몫 0.67 → 0.74 · 내 탐침 30/32 — 그러나 거리는 그대로(0.5 s 에 0.11 m)",
+   "where": "r55_goals.md §15-52 · physics2_proto/r74/bw_backdue.patch"
+  },
+  {
+   "what": "옆 박차기 · 뛰기 시작 고침(12/04 본판)",
+   "result": "츠바이핸더 선 채 옆 박차기 넘어짐 23 → 0 /128 · 거리 +21 % · 뛰기 켜짐 0.07 s 늦어짐",
+   "where": "r55_goals.md §15-21 ~ §15-32"
+  },
+  {
+   "what": "붙어서 공격하다 넘어짐 고침(12/05 본판)",
+   "result": "레이피어 찌르기 넘어짐 145 → 41 /256 — 붙는 잦기 자체는 안 돌아옴(0.8 m 안 머문 시간 12.2 → 3.4 %)",
+   "where": "r55_goals.md §15-36 ~ §15-47 · §15-52"
+  },
+  {
+   "what": "첫걸음 · 멈춤 고침 / AI 가 걸음을 끝까지 밀게",
+   "result": "세 꼴 모두 선 밖 → 접음 / AI 걸음 후보도 넘어짐 줄 셋이 늘어 접음",
+   "where": "r55_goals.md §15-69 ~ §15-103 · §15-107 ~ §15-113 · physics2_proto/r82"
+  },
+  {
+   "what": "줍기 반걸음 작은 고침 여섯",
+   "result": "다 되돌림 — 골반이 가면 손이 칼에 못 닿음(큰 짓기 30 ~ 60 줄 어림)",
+   "where": "docs/strike/physics2_proto/r74/worker_pick.md"
+  }
+ ],
+ "aidMocks": [
+  {
+   "name": "[기록 12/01 · 이번에 내가 돌린 것 아님] 박찬 걸음 · 뛰기의 미는 도움",
+   "what": "박찬 걸음(파고들기 · 뒤 박차기)과 뛰기 동안만 골반에 가려는 쪽 수평 힘 — 가려는 빠르기에 못 미치는 만큼만 · 딛은 발이 있을 때만",
+   "branch": "수평 힘",
+   "size": "상한 맨몸 체중(736.7 N)의 0.1 · 0.2 · 0.3 · 0.5 배",
+   "targetBeforeAfter": "파고들기 1 m: 못 닿음 → 1.60 · 1.45 · 1.25 · 1.10 s(옛 0.55) / 뒤 박차기 0.5 s: 0.10 → 0.24 · 0.30 · 0.36 · 0.48 m(옛 0.77) / 뛰기 1.65 → 1.77(0.1 배) · 0.2 배부터 끝 전에 다 넘어짐",
+   "honestyAid": "밖 힘 몫 파고들기 4.1 · 7.5 · 10.8 · 13.2 % · 뛰기 5.3 ~ 22.6 % · 서기와 걷기 0 · 건 힘의 합 = 심판이 센 합(숨은 몫 0). 갈래별 평균 · 스텝 최고 N 값은 기록에서 안 옮김",
+   "footSlip": "디딘 발 미끄러짐 평균 / 95 % 값: 0.03 / 0.05 → 0.10 / 0.73 · 0.13 / 1.01 · 0.15 / 1.19 · 0.38 / 3.27 m/s",
+   "zeroIdentical": "내가 확인 안 함 — 기록에는 '서기 · 걷기에는 0'만 있음",
+   "overrode": "다리가 못 따라가는 몸을 밖에서 끎 — 다친 다리의 느려짐을 가림(0.94 → 2.08 m/s) · 미는 힘이 공격 중에도 샘(AI 싸움 30 ~ 40 %)",
+   "n": "파고들기 · 뒤 박차기는 한 판의 수(씨앗을 바꿔도 같은 장면) · 뛰기 8 판씩",
+   "files": "/home/user/halfsword/docs/strike/physics2_proto/r64/aid.md · /home/user/halfsword/docs/strike/physics2_proto/r64/aid.patch · /home/user/halfsword/docs/strike/physics2_proto/r64/aid_check.md"
+  }
+ ],
+ "losses": [
+  "박찬 걸음 · 뛰기 · 걷기에 수평 힘을 걸면 디딘 발이 미끄러짐(기록: 0.2 배에서 95 % 값 1.0 m/s · 0.5 배에서 3.3 m/s) — '딛고 가는' 몸이 '끌려가는' 몸으로 보임",
+  "수평 힘은 다친 다리의 느려짐을 가리고(기록 0.94 → 2.08 m/s) 공격 중에도 샘(AI 싸움 30 ~ 40 %)",
+  "빨리 걷기 · 뛰기에 기울기 토크나 드는 힘을 더하면 그동안 맞아도 덜 넘어감 — 맞아서 넘어지는 맛을 지우는 쪽이라 후보로만(규칙 5)",
+  "뛰기 5.0 은 밀기 · 세우기 · 들기 셋을 다 되살려야 해 옛 몸과 같은 종류의 몸이 됨",
+  "배율 사다리를 도움 없이 되살리면(비율을 한도에도 곱함) 뒷걸음 · 판금 · 지친 몸 · 일본 걸음이 지금보다 더 느려짐(뒷걸음 0.94 → 0.77 쯤 · 셈)",
+  "칼 씨름과 기술 걸음의 숨은 쓰기에 이름을 붙이는 것은 새로 잃는 것이 없음 — 정직 심판의 밖 힘 몫 숫자만 오름"
+ ],
+ "notMeasured": [
+  "이번 줄에서 도움을 본뜬 것은 0 — 정직 심판 갈래 값(도움을 건 뒤) · 발 미끄럼 · '0 이면 글자까지 같음' 확인은 없음",
+  "판금 · 지친 몸 · 일본 걸음의 실제 걷는 빠르기(스틱 0.7 로 대신 잼 — 눌림은 코드로 읽은 것)",
+  "고른 옆걸음 빠르기(1.2 s 누름의 꼭대기 0.50 m/s 만 잼)",
+  "레이피어 · 츠바이핸더(내 탐침은 모두 긴칼)",
+  "달려듦 문턱이 실제 판에서 걸리는 잦기",
+  "헛침 굳음의 비틀 걸음이 골반을 0.2 m 옮기는지",
+  "밀치기 다리 밀기 400 N 으로 미는 쪽이 지금도 넘어지는지(11/29 뒤로 안 잼)",
+  "자리 직접 쓰기(shiftFighter)를 정직 심판이 세는지 — 머리말에는 속도 쓰기까지만 적혀 있음(읽은 것)",
+  "일어서는 데 걸리는 시간 · 옛 몸의 옆 박차기 거리(기록에서 못 찾음)",
+  "도움 크기 어림(0.6 ~ 0.7 배 · 80 ~ 150 N·m · 짝힘 100 ~ 200 N · 칼 씨름 +9 %)은 모두 셈이나 어림이고 잰 값이 아님",
+  "사장님 원문을 결정 기록에서 못 찾은 것: 뒷걸음 0.7(10/15) · 달려듦 1.2(주석에서만) · 줍기 0.9(주석에서만) · 11/28 다리 한도 말씀(주석에서만)"
+ ],
+ "buildEstimate": "모두 어림. ① 배율 사다리 되살리기(도움 없음): 짓기 15만 + 반박 10만 = 25만 · 2 단계. ② 숨은 쓰기 둘에 이름 붙이기(칼 씨름을 driveAid 수평 힘으로 · 자리 쓰기를 심판이 세게) + 칼 씨름 0.6 m: 짓기 30만 + 반박 15만 = 45만 · 3 단계. ③ 박찬 걸음 셋(파고들기 · 뒤 · 옆)에 수평 힘 + 기울기 창: 본뜸 20만 → 짓기 40만 → 반박과 고침 30만 = 90만 · 4 단계. ④ 걷기 2.0: 60 ~ 100만 — 12/14 값을 사장님이 바꾸셔야 시작. ⑤ 뛰기 5.0: 100만 넘음 — 사장님 확인이 있어야 하는 덩이.",
+ "priority": "이 줄(훑기)은 끝. 뒤따를 일의 차례 — 1: 배율 사다리 눌림(정하신 배율 다섯이 한 줄에서 잘림 · 도움 없이 되고 쌈 · 다만 몸이 더 느려지니 값을 여쭐 것). 2: 숨은 쓰기 둘에 이름 붙이기와 칼 씨름 0.6 m(이미 있는 도움을 규칙 1 안으로 · 새로 잃는 것 없음). 3: 파고들기 · 뒤 박차기(도움으로도 반만 되찾고 발 미끄럼이 값). 4: 걷기 2.0(12/14 에 정하신 한도 1.1 과 부딪힘 — 사장님 몫). 5: 뛰기 5.0(큰 짓기 · 과녁을 다시 정하시는 쪽이 쌈).",
+ "files": [
+  "$S/r84/ownerset/ownerset_values.tsv",
+  "$S/r84/ownerset/probe_log.txt",
+  "$S/r84/ownerset/walk_act_dist.mjs",
+  "$S/r84/ownerset/run_probe.sh",
+  "$S/r84/ownerset/run_probe2.sh",
+  "$S/r84/ownerset/run_probe3.sh",
+  "$S/r84/ownerset/run_tests4.sh",
+  "$S/r84/ownerset/run_tests5.sh",
+  "$S/r84/ownerset/out_walk10_ls.txt",
+  "$S/r84/ownerset/out_walk07_ls.txt",
+  "$S/r84/ownerset/out_walk05_ls.txt",
+  "$S/r84/ownerset/out_back10_ls.txt",
+  "$S/r84/ownerset/out_side_ls.txt",
+  "$S/r84/ownerset/out_runwalk_ls.txt",
+  "$S/r84/ownerset/out_reverse_ls.txt",
+  "$S/r84/ownerset/out_bump_ls.txt",
+  "$S/r84/ownerset/out_dig_ls.txt",
+  "$S/r84/ownerset/out_backburst_ls.txt",
+  "$S/r84/ownerset/out_digdist_ls.txt",
+  "$S/r84/ownerset/out_backdist_ls.txt",
+  "$S/r84/ownerset/out_honesty_walk.txt",
+  "$S/r84/ownerset/honesty_walk.json",
+  "$S/r84/ownerset/test_it_back_cap.txt",
+  "$S/r84/ownerset/test_de_dirty.txt",
+  "$S/r84/ownerset/test_run.txt",
+  "$S/r84/ownerset/tfull_run.txt",
+  "$S/r84/ownerset/tfull_de_dirty.txt",
+  "$S/r84/ownerset/tfull_step_ladder.txt",
+  "$S/r84/ownerset/tfull_lunge_flow.txt",
+  "$S/r84/ownerset/tfull_italian_risoluto.txt",
+  "$S/r84/ownerset/tfull_kote_pickup.txt",
+  "$S/r84/ownerset/tfull_cn_step.txt",
+  "$S/r84/ownerset/tfull_lianchi_tap.txt",
+  "$S/r84/ownerset/tfull_jp_gait.txt"
+ ]
+}

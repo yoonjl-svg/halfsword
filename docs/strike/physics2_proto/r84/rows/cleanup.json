@@ -1,0 +1,240 @@
+{
+ "row": "cleanup",
+ "summary": "1. 본판 src 에 안 읽히는 설정은 1 개(BODY.maxAccel · src/config.js:193). 감사 N-047 의 둘(flyDamp · reachSlow)과 낡은 글 둘은 이미 치워져 있음.\n2. 닿지 않는 코드는 한 덩이 — 날며 뛰기(설정 14 개 · gait.js 34 줄 · fighter.js 두 곳). 뛰기 16 판에서 날기 스텝 0 · 무게중심 앞 최고 1.91 m/s < 켜지는 문턱 2.364 m/s.\n3. 먼저 알릴 것: 뛰기에 도움을 넣어 2.364 m/s 를 넘기면 이 안 잰 날기 꼴이 저절로 켜짐(새 다리는 날며 못 뜀 — gait.js:1000 의 글).\n4. 본판 게임 코드에 시험판 고르는 칸은 0 곳. 남은 것은 배포 걸음 28 줄(deploy.yml) · .gitignore 2 줄 · 낱말 하나. 칸 셋은 모두 결정 났거나 접힘 · 못박은 커밋 d114596c 의 src = 지금 본판(차이 0).\n5. 가지에만 있는 것 1,379 파일 +115,763 줄(src 차이 0). 패치 125 개: 본판에 든 것 10 · 아직 붙는 것 34 · 안 붙는 것 55 · src 몫 없음 26.\n6. 본판에 올릴 것: legs_battery.mjs(본판 도구 여섯이 본으로 가리킴) · fall_context 고침(+60 −5) · 본판 src 가 가리키는 글 8 개(14 곳). 나머지는 기록으로 가지에.\n7. 낡은 글: config.js AID 머리말('확인 전 · 둘뿐 · 지금 게임의 닻') · legVmax '[시제품]' · README 세 곳 · 가지 상태 메모(12/14 자리) · 여쭐 값 8 · 9 · 11 · 12 · 13 번.\n8. 재는 도구 둘이 없는 설정을 읽음: side_step_feel.mjs:95(칸이 말없이 늘 0) · support_measure.mjs(옛 받침 재기 — 읽기로만 확인).\n9. 도움 본뜨기 없음(이 줄의 일 아님). 권하는 차례 4(나중) — 다만 3 번 알림과 AID 머리말 고침은 첫 도움과 함께.\n10. 줄마다의 표: $S/r84/cleanup/cleanup_list.tsv (21 줄).",
+ "ownerTargets": [
+  {
+   "what": "가짜 모터 도움 허용 · 물리 2.0 마무리 절차",
+   "value": "\"게임성 증진을 위해 '사실성'만을 고집하지 않고 부분적으로 가짜 모터의 도움을 받아서 잃는 사실성 대비 큰 효익을 누릴 부분이 있다면 그것을 도입할 수 있다. 이를 허용할테니, 이제 반환점을 돈 물리 2.0을 최대의 완성도로 마무리짓는 절차에 돌입해.\"",
+   "source": "origin/main docs/decisions/2026-12.md:29 (12/15 18:50쯤 · 감사 세션이 전함)",
+   "verified": true
+  },
+  {
+   "what": "걷는 한도(시험판 '걷는 한도' 칸의 끝)",
+   "value": "\"걷는 한도는 1.1로 할게.\" → GAIT.legVmax 1.1 그대로 · 같은 줄에 '시험판의 걷는 한도 칸은 쓸 일이 끝남 — 다음 꾸러미와 함께 내림'(감사가 적음 · 말씀 아님)",
+   "source": "origin/main docs/decisions/2026-12.md:24 (12/14 16:30쯤)",
+   "verified": true
+  },
+  {
+   "what": "시험 페이지 /physics2/ 를 둔 말씀",
+   "value": "\"내가 테스트해볼 방법은?\" → \"아까 말한 1번도 동시에 수행해\" · \"검토를 기다리지 말고 바로 올려\"",
+   "source": "origin/main docs/decisions/2026-11.md:455 (11/26)",
+   "verified": true
+  },
+  {
+   "what": "본판으로 시험",
+   "value": "\"끝나면 바로 본판에 올리도록 디렉터에게 전해라. 나는 시험판이 아닌 본판으로 시험하길 바란다.\"",
+   "source": "origin/main docs/decisions/2026-11.md:461 (11/26)",
+   "verified": true
+  },
+  {
+   "what": "시험 페이지를 내리는 때(사장님 말씀 아님 — 위임 아래 감사 · 감독이 정함)",
+   "value": "12/11 하루 위임 \"오늘은 네가 나 대신 결정하고 지시도 해. 최고이자 최선의 지능을 발휘해서 날 위해 결정해.\" 아래 감사: 옛 11/26 몸은 내림 · 걷는 한도 고르기 판으로 · 12/17 까지 안 오면 페이지를 내림. 12/15 감독: 칸 셋은 결정 났거나 선 밖 — 본판 코드가 바뀌거나 다음 꾸러미가 올 때 함께 내림(못박음 d114596c)",
+   "source": "origin/main docs/decisions/2026-12.md:13 · 28",
+   "verified": true
+  },
+  {
+   "what": "시험판 칸 없이 본판으로(AI 걸음 후보)",
+   "value": "\"지어\" → \"지어서 본판에 바로 올려\" — 시험판 고를 칸은 만들지 않음(감사가 읽은 테두리). 그 후보는 12/15 \"필요한 작업 네가 결정해서 이어가\" 아래 감사가 접음",
+   "source": "origin/main docs/decisions/2026-12.md:26 · 27 · 28",
+   "verified": true
+  },
+  {
+   "what": "뛰는 빠르기(날며 뛰기 코드가 지어진 까닭)",
+   "value": "11/20 \"4] 뛰는 속도가 느리더라. 지금 4지? 최소 5에서 6은 돼야겠던데?\" · 11/21 \"너무 빠르더라. 2.5배로 하고 뛰기 입력 방식도 바꿔. 끝까지 밀고 2초 이상 유지하면 뛰기 시작.\" → RUN.mul 2.5(보통 몸 실제 약 5 m/s). 12/11 감사(위임): 5.0 과녁은 지우지 않고 '되살릴 과녁(큰 짓기 · 뒤로)'",
+   "source": "origin/main docs/decisions/2026-11.md:388 · 405 · 2026-12.md:13 · tools/sim/known_failing.tsv:20",
+   "verified": true
+  },
+  {
+   "what": "걷는 끝 빠르기 실제 2.0 m/s (10/25)",
+   "value": "src/config.js:330 의 표시 '[사장님 10/25]'로만 봄 — 결정 기록의 원문 줄은 찾지 않음",
+   "source": "확인 전",
+   "verified": false
+  }
+ ],
+ "current": [
+  {
+   "metric": "① 안 읽히는 설정 — src/config.js:193 BODY.maxAccel 4.5 (:326 주석이 '예전 방식'이라 부름)",
+   "value": "읽는 곳 0 → 권고: 치움",
+   "n": "설정에서 내보낸 객체의 첫 단 열쇠 전부를 src · tools · html 에서 훑음(판 수 없음)",
+   "how": "치우면: 관문 열쇠 13 개 모두 그대로일 것(읽는 곳이 없음 — 관문은 안 돌림) · 깨질 시험 0 · 위험 없음"
+  },
+  {
+   "metric": "① 닿지 않는 코드 — 날며 뛰기: src/config.js:472-484 · 491 (RUN.fly* 14 개) · src/gait.js 34 줄(313 · 899 · 992-1005 · 1040-1043 · 1116-1121 · 1330 · 1365 · 1393 · 1962-1965 · 2117 · 2120 · 2130 · 2157-2162 · 2262 · 2384) · src/fighter.js:3017 · 3098-3107 · src/run.js:25",
+   "value": "날기 스텝 0 · 무게중심 앞 최고 1.83 ~ 1.89 m/s(스텝 최고 1.911) < 문턱 2.364 m/s(RUN.flyFrom 2.6 ÷ 1.1) · 넘어짐 0 → 권고: 둠(뛰기 줄 결론 뒤) · 사장님께 여쭘",
+   "n": "뛰기 장면 16 판(긴칼 8 · 츠바이핸더 8 · run_probe.mjs) + 팀 싸움 3 판(3v3 60 s 1 · 2v1 2 — 뛴 스텝이 아예 0)",
+   "how": "치우면: 관문 지문 그대로일 것(안 켜지는 가지 — 관문 전체는 안 돌림) · tools/sim/run.test.mjs:281(아는 깨짐 '되살릴 과녁(큰 짓기 · 뒤로)')의 장치가 사라짐 · :301 은 그대로 통과 · run_probe.mjs 날기 칸 10 곳. 위험: 12/11 '5.0 과녁을 지우지 않음'과 부딪힘. 거꾸로 두는 위험: 뛰기 도움으로 2.364 를 넘기면 안 잰 날기 꼴이 저절로 켜짐"
+  },
+  {
+   "metric": "① 안 불리는 메서드 — src/fighter.js:2339-2342 torsoPlated()",
+   "value": "부르는 곳 0 → 권고: 치움(작음 · 물리 아님)",
+   "n": "물리 파일 일곱의 메서드 이름을 src · tools 에서 셈",
+   "how": "관문 · 시험 바뀜 없음"
+  },
+  {
+   "metric": "① 내보냈지만 src 딴 파일이 안 쓰는 이름",
+   "value": "393 개 · 그 가운데 제 파일에서도 정의뿐인 것 29 개 — 모두 tools(시험 · 탐침)가 읽음 → 권고: 둠",
+   "n": "src 전체",
+   "how": "죽은 것 없음"
+  },
+  {
+   "metric": "① 없는 설정을 읽는 본판 도구 — tools/sim/side_step_feel.mjs:95 (GAIT.reachSlow) · tools/sim/support_measure.mjs:170-235 (BODY.support · supportStiffness · supportDamping · upperShare · uprightAssist · GAIT.catchOff · handover · Gait.supportShare())",
+   "value": "둘 → 권고: 앞 것은 그 칸을 지움 · 뒤 것은 '옛 몸 전용' 표시 또는 지움",
+   "n": "읽기로만(돌려 보지 않음) · 도구 전체의 132 곳 가운데 물리 쪽 다섯 파일만 손으로 봄",
+   "how": "관문 · 시험과 무관. 위험: side_step_feel 의 'reachSlow 몫'이 말없이 늘 0 으로 나옴"
+  },
+  {
+   "metric": "② 본판 src · index.html · test.html · public · src/main.js 의 고르는 칸(첫걸음 본판 / A / B · 멈춤 본판 / 고침 · 걷는 한도)",
+   "value": "0 곳 — 치울 것 없음",
+   "n": "주소 인자 22 가지 · 낱말 여섯(__stillnessP2 · walkGate · stepCommit · stopCap · clipK · p2trial) 찾음",
+   "how": "칸은 가지의 tools/physics2_page/build.mjs 가 사본에만 붙임(test.html 은 10/10 의 다른 '테스트 고르기'라 물리와 무관)"
+  },
+  {
+   "metric": "② 본판에 남은 시험판 붙임 — .github/workflows/deploy.yml:31-56 · 58-59 (고정 커밋 :43 d114596c) · .gitignore:8-9 · tools/pwa/build.mjs:14 의 한 낱말",
+   "value": "28 줄 + 2 줄 + 낱말 하나 → 권고: 내림(감독 12/15 '다음 꾸러미 때' · 감사 12/11 '12/17 까지') · 도움 후보를 손으로 견주실지는 사장님께 여쭘",
+   "n": "읽기",
+   "how": "치우면: build 0 그대로 · 지문 그대로(src 안 바뀜) · 깨질 시험 0 · 배포 490 파일 · 10.1 MB 줆(11/29 감사 값 · 다시 안 잼). 위험: 손으로 느껴 볼 창구가 사라짐(다시 붙이기는 커밋 하나)"
+  },
+  {
+   "metric": "② 칸 셋의 지금 자리",
+   "value": "걷는 한도 = 결정 남(1.1 · 12/14) · 첫걸음 B = 본판 후보에서 내림(r55_goals §15-89) · 멈춤 고침 = 접음(§15-103) · 첫걸음 A = 동작 탐침 보류(§15-78 — 사장님이 고르실 때만)",
+   "n": "기록 읽기",
+   "how": "못박은 커밋 d114596c 의 src · html · public = 지금 본판(git diff 0 줄) — 시험판의 '본판' 칸은 지금 본판과 같은 몸"
+  },
+  {
+   "metric": "② 가지 쪽 칸 코드 — tools/physics2_page/build.mjs:36-40 · docs/strike/physics2_proto/r73/cap12_try.patch(63 줄) · r78/first_step_try.patch(53 줄 · src 다섯 파일)",
+   "value": "둘 다 본판에 아직 붙음 → 권고: 페이지 내릴 때 칸 코드는 지우고 틀(trial_storage.js · isolation_check.mjs)은 둠",
+   "n": "git apply --check",
+   "how": "본판에는 영향 없음"
+  },
+  {
+   "metric": "③ 가지에만 있는 것(origin/main...origin/physics-2)",
+   "value": "1,379 파일 +115,763 줄 · src 차이 0",
+   "n": "git diff --numstat",
+   "how": "proto 1,257 파일 9.5 MB · notes 65 파일 2.3 MB · baseline 3 · 윗단 글 19 + owner_open_questions 고침(+59 −1) · tools 34(sim 11 + bench 19 + page 3 + fall_context 고침)"
+  },
+  {
+   "metric": "③ 패치 125 개의 갈래",
+   "value": "본판에 든 것 10 · 아직 붙는 것 34 · 안 붙는 것 55 · src 몫 없음 26 → 권고: 모두 기록으로 가지(꼬리표)에 — 본판에 안 올림",
+   "n": "125 개 모두 본판 색인에 git apply --check(앞 · 거꾸로)",
+   "how": "'안 붙는 것' 55 는 꼴을 바꿔 본판에 든 것(legs_b5 · vmc · arm_rope_main 들)과 버린 것이 섞임 — 하나씩 안 가름. 옛 도움 본뜸 r64/aid.patch(AID.pushMax 0.2 · aidPush — driveAid 밖 함수)는 '안 붙는 것' 쪽"
+  },
+  {
+   "metric": "③ 본판에 올릴 것",
+   "value": "tools/sim/legs_battery.mjs(558 줄) · tools/sim/fall_context.mjs 의 가지 고침(+60 −5) · 본판 src 가 가리키는 글 8 개(14 곳)",
+   "n": "git grep origin/main",
+   "how": "legs_battery 는 본판 도구 여섯(catch_probe · fall_context · getup_trace · hurt_probe · req_probe · run_probe)이 '같은 식'의 본으로 가리키는데 본판에 없음. 겹친 도구 여덟 가운데 일곱은 두 가지가 같음(honesty · aid_ledger 포함). 글 14 곳: config.js:360 · 492 · 784 · 789 · 1265 · gait.js:903 · 1000 · 1193 · fighter.js:4033 · 4323 · skill.js:179 · 448 · ai.js:2546 · legs_vmc.js:5"
+  },
+  {
+   "metric": "③ 기록으로 둘 것(가지)",
+   "value": "tools/sim 의 arm_cmd_probe · balance_gate · balance_scenes · chain · chain_probe · fall_mech · getup_ledger · legs_trace · wb_gate · wb_measure · bench/ 19 · physics2_baseline 3",
+   "n": "git log · git grep",
+   "how": "11/24 ~ 11/27 뒤 고친 적 없음 · r60 뒤 대본이 쓰는 것은 wb_measure 뿐. 지금 몸에서 도는지는 안 돌려 봄"
+  },
+  {
+   "metric": "④ 낡은 글 — src/config.js:779-789 (AID 머리말)",
+   "value": "셋: '사장님 확인 전: owner_open_questions.md 9 번'(본판의 그 글에는 9 번이 없음) · '밖에서 거는 것은 아래 둘뿐' · :786 '지금 게임의 닻'(닻은 11/26 에 지움) → 권고: 첫 도움이 드는 커밋에서 같이 고침",
+   "n": "읽기",
+   "how": "주석이라 관문 · 시험 무관"
+  },
+  {
+   "metric": "④ 낡은 글 — src/config.js:395 · :352 · :330 · :460",
+   "value": "'물리 2.0 시제품 2026-11-24 [확인 전 — 시제품 값]' · legVmax 1.1 '[시제품 …]'(12/14 말씀 표시 없음) · moveSpeed 2.0 [사장님 10/25] 과 RUN.mul 2.5 [사장님 11/21] 은 다리 한도에 잘려 실제와 다름(뛰기 앞 최고 1.83 ~ 1.89 m/s) → 권고: '과녁 · 지금' 둘을 함께 적음 · 과녁 값은 사장님 몫",
+   "n": "읽기 · 뛰기 16 판",
+   "how": "주석만"
+  },
+  {
+   "metric": "④ 낡은 글 — README.md:103-105 · 193 · 197",
+   "value": "셋: '앞으로 미는 힘은 골반과 상체에 나눠 줘요'(옛 걷기 밀기) · RECOIL.anchorRelax(없는 설정) · 걷는 속도 → BODY.moveSpeed(선 몸은 GAIT.moveSpeed · legVmax 가 정함) → 권고: 고침",
+   "n": "읽기",
+   "how": "무관"
+  },
+  {
+   "metric": "④ 낡은 글(가지) — docs/strike/physics2_state_2026-11-26.md:1-75 · :382 / docs/strike/owner_open_questions.md 8 · 12 · 13 · 9 · 11 번 · '12/13 첫걸음' 대목",
+   "value": "상태 메모: 머리 75 줄은 11/26 모습 · 맨 위 '지금의 자리'는 12/14 17:52 UTC(접음 · 도움 허용 전). 여쭐 값: '게임에 아직 안 들어감'(11/26 에 듦) · '사장님이 고르시는 중'(B 내림 · 멈춤 접음) → 권고: 고쳐 씀 · 9 · 11 번을 12/15 말씀으로 갈음할지는 사장님께 여쭘",
+   "n": "읽기",
+   "how": "위험: 이어받는 세션이 옛 차례를 따름"
+  },
+  {
+   "metric": "④ 끊긴 가리킴(본판 src)",
+   "value": "18 곳 — 가지에만 있는 글 14 · 어느 가지에도 없는 것 4(src/slash_draw.js:2 · src/fighter.js:145 · 3979 · src/weapon_measured.js:79) → 권고: 넷은 고침(작음 · 물리 아님)",
+   "n": "src · README 의 글 · 도구 길 전부(정규식에 걸린 것만)",
+   "how": "무관"
+  }
+ ],
+ "honestTried": [
+  {
+   "what": "감사 N-047 ② 안 읽히는 설정 둘(RUN.flyDamp · reachSlow) 지움",
+   "result": "됨 — 지금 본판 설정에 두 열쇠 없음(RUN 열쇠 40 개 · fly* 14 개)",
+   "where": "감사 가지 docs/audit/2026-11-29.md N-047 ② · 이번 훑기 unread_keys.json"
+  },
+  {
+   "what": "감사 N-047 ③ 낡은 글 둘(config.js 의 닻 yaw 글 · fighter.js:26 '시제품')",
+   "result": "됨 — config.js:799 는 '옛 닻 … 닻과 함께 지움' · fighter.js:26 은 '11/26 본판에 듦'",
+   "where": "본판 src/config.js:799 · src/fighter.js:26"
+  },
+  {
+   "what": "감사 N-043 정직 심판 · 도움 장부를 본판으로(집 하나)",
+   "result": "됨 — tools/sim/honesty.mjs · aid_ledger.mjs 가 본판에 있고 가지와 글자까지 같음 · 관문에 hon · hon_share(0.2) 줄",
+   "where": "본판 tools/gate/expected.txt · git diff origin/main origin/physics-2 0 줄"
+  },
+  {
+   "what": "감사 N-045 아는 깨짐 목록",
+   "result": "됨 — 19 줄(되살릴 과녁 18 · 큰 짓기 뒤로 1)",
+   "where": "본판 tools/sim/known_failing.tsv"
+  },
+  {
+   "what": "감사 N-047 ① 시험 페이지의 옛 11/26 몸",
+   "result": "고정 커밋을 be6bc75b → d114596c 로 옮김 · 그 커밋의 src = 지금 본판(차이 0) · 칸 셋은 아직 달려 있음",
+   "where": "본판 .github/workflows/deploy.yml:43 · 결정 기록 2026-12.md:13 · 28"
+  },
+  {
+   "what": "감사 N-047 ⑤ 두 가지에 겹친 재는 대본 여섯",
+   "result": "다섯은 같음 · fall_context.mjs 만 아직 갈라져 있음(+60 −5) — 안 끝남",
+   "where": "git diff --numstat origin/main...origin/physics-2 -- tools"
+  },
+  {
+   "what": "시험판 칸의 후보들(정직한 길 — 도움 없이)",
+   "result": "걷는 한도 1.2 는 선 밖 → 1.1 로 결정 · 첫걸음 B 내림 · 멈춤 고침 둘째 · 셋째 · 가장 좁은 꼴 모두 츠바이핸더 옆 디딤에서 선 밖 → 접음 · AI 걸음 후보 접음(시험 새로 깨짐 2 · 넘어짐 줄 셋)",
+   "where": "docs/strike/physics2_notes/r55_goals.md §15-34 · §15-89 · §15-103 · §15-114 · 결정 기록 2026-12.md:24 · 26 ~ 28"
+  }
+ ],
+ "aidMocks": [],
+ "losses": [
+  "날며 뛰기를 걷어 내면: 뛰는 빠르기 5.0 m/s 과녁(사장님 11/20 · 11/21)을 되살릴 때 쓸 걸음 꼴(짧은 디딤 · 두 발 뜸 · 박자)과 그것을 보는 시험(run.test.mjs:281)의 장치를 잃음 — 12/11 '과녁을 지우지 않음'과 부딪혀 사장님께 여쭐 일",
+  "시험 페이지를 내리면: 사장님이 본판 옆에서 후보를 손으로 견줘 보는 창구(저장 가르기 · 같은 출처 점검까지 된 틀)를 잃음 — 다시 붙이기는 커밋 하나",
+  "proto 1,257 파일을 본판에 안 올리면: 패치 125 개와 재는 대본은 가지에만 남음 — 가지를 지우면 값의 근거가 사라지므로 지우기 앞에 꼬리표를 달아야 함",
+  "옛 받침 재기 도구(support_measure.mjs)를 지우면: 10 월 옛 몸 값과 같은 식으로 견줄 수단을 잃음(지금도 새 몸에서는 안 도는 것으로 읽힘)",
+  "이 줄은 도움을 본뜨지 않아 사실성 쪽으로 잃는 것은 없음"
+ ],
+ "notMeasured": [
+  "날기 스텝 0 은 뛰기 장면 16 판(긴칼 · 츠바이핸더)과 팀 싸움 3 판뿐 — 관문 전체 지문은 안 돌림(금지). 맞아서 앞으로 밀린 뛰는 몸이 2.364 m/s 를 넘는 드문 판은 못 봄",
+  "팀 싸움 8 판(3v3 4 · 2v1 4 · 60 s)은 돌았으나 일꾼 프로세스의 오류 출력이 버려져 날기 셈을 못 읽음 → 3 판만 다시 돌려 읽음(그 3 판에서는 뛴 스텝이 아예 0)",
+  "BODY.maxAccel · torsoPlated 를 지운 뒤 관문 값이 글자까지 같은지 — 안 잼(읽는 곳 0 이라는 읽기만)",
+  "가지에만 있는 도구 11 개 + bench 19 개가 지금 몸에서 도는지 — 안 돌려 봄",
+  "support_measure.mjs 가 실제로 죽는지 — 안 돌려 봄(Gait.supportShare 가 src 에 없다는 읽기만)",
+  "'안 붙는 패치' 55 개를 '꼴을 바꿔 본판에 든 것'과 '버린 것'으로 하나씩 가르지 않음",
+  "tools 의 '없는 설정 읽기' 132 곳 가운데 물리 쪽 다섯 파일만 손으로 확인 — 나머지는 같은 이름의 딴 변수일 수 있음",
+  "본판 docs(물리 2.0 아닌 글 수백)의 낡음 · docs/handoff 의 상태 글은 안 훑음",
+  "시험 페이지를 내렸을 때 배포 크기 줄어듦(490 파일 · 10.1 MB)은 11/29 감사 값 — 다시 안 잼",
+  "걷는 끝 빠르기 2.0(10/25) 말씀의 원문 줄 — 결정 기록에서 안 찾음(확인 전)"
+ ],
+ "buildEstimate": "합 약 27 ~ 35 만(일꾼 토큰) · 네 단계. ① 작은 묶음(값 안 바뀜): BODY.maxAccel · torsoPlated · README 세 곳 · config 주석 넷 · 도구 둘 표시 · 끊긴 가리킴 넷 — 약 5 만 · 관문 지문이 그대로인지 한 번 확인(감독 차례). ② 시험 페이지 내림: deploy.yml 28 줄 · .gitignore 2 줄 · 낱말 하나 — 약 2 만(감독 몫). 내리기 앞에 '도움 값 0 / 후보' 칸으로 한 번 더 쓰면 +8 만. ③ 날며 뛰기 걷어 냄(뛰기 줄 결론이 '내려놓음'이고 사장님이 과녁을 거두실 때만): 설정 14 · gait.js 34 줄 · fighter.js 두 곳 · run.js · run.test 시험 둘 · run_probe · 아는 깨짐 한 줄 — 약 12 만. ④ 가지 기록을 본판에: legs_battery · fall_context · notes 65 + 윗단 글 19 올림 · 가리킴 14 곳 고침 · 상태 메모와 여쭐 값 고쳐 씀 · 가지에 꼬리표 — 약 8 만.",
+ "priority": "4 (나중 — 도움 짓기가 끝난 뒤 한 번에). 까닭: 치울 것은 모두 관문 값 · 넘어짐을 안 바꾸는 것이라 미뤄도 잃는 것이 없고, 큰 덩이 둘(날며 뛰기 · 시험 페이지)은 다른 줄의 결론(뛰기를 도움으로 되살릴지 · 도움 후보를 사장님이 손으로 견주실지)에 달려 있음. 다만 둘은 먼저(1): ㉠ 뛰기 도움을 본뜨는 줄에 '무게중심 앞 2.364 m/s 를 넘으면 안 잰 날기 꼴(gait.js:1002)이 저절로 켜진다 — 지금 최고 1.91' 을 알림 ㉡ 첫 도움이 본판에 드는 커밋에서 config.js:779-789 의 '밖에서 거는 것은 둘뿐 · 사장님 확인 전' 글을 같이 고침. 시험 페이지는 12/17(감사 12/11) 선이 있어 그 전에 '내림 / 도움 고르기로 바꿈'을 정해야 함.",
+ "files": [
+  "$S/r84/cleanup/cleanup_list.tsv",
+  "$S/r84/cleanup/unread_keys.mjs",
+  "$S/r84/cleanup/unread_keys.json",
+  "$S/r84/cleanup/dead_code.mjs",
+  "$S/r84/cleanup/dead_code.json",
+  "$S/r84/cleanup/missing_keys.mjs",
+  "$S/r84/cleanup/missing_keys_main.json",
+  "$S/r84/cleanup/broken_refs.txt",
+  "$S/r84/cleanup/patch_list.txt",
+  "$S/r84/cleanup/patch_status.txt",
+  "$S/r84/cleanup/fly_counter.patch",
+  "$S/r84/cleanup/fly_probe_run_longsword_8.txt",
+  "$S/r84/cleanup/fly_probe_run_zweihander_8.txt",
+  "$S/r84/cleanup/fly_team_4x60.out",
+  "$S/r84/cleanup/fly_worker_3.out"
+ ]
+}

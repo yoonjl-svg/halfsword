@@ -1,0 +1,12 @@
+## s0
+{"act":"block","weapon":"longsword","stick":[0,1],"period":1.6,"setup":"game","far":25,"autoGuard":true,"falls":0,"n":16,"fallsAt":"","slipPerM":0.057,"slipV":0.0569,"aidN":0,"aidPkMax":0,"aidShare":0,"vMeanAll":1.14,"vMean":1.14,"vTop":1.46,"asked":6,"done":6,"note":""}
+## b0
+{"act":"block","weapon":"longsword","stick":[0,1],"period":1.6,"setup":"game","far":25,"autoGuard":true,"falls":1,"n":16,"fallsAt":"5@5.06(+0.18)","slipPerM":0.0952,"slipV":0.1485,"aidN":0,"aidPkMax":0,"aidShare":0,"vMeanAll":1.77,"vMean":1.77,"vTop":2.18,"asked":5.81,"done":5.81,"note":""}
+## a1
+{"act":"block","weapon":"longsword","stick":[0,1],"period":1.6,"setup":"game","far":25,"autoGuard":true,"falls":0,"n":16,"fallsAt":"","slipPerM":0.0769,"slipV":0.0893,"aidN":35.83,"aidPkMax":36.8,"aidShare":0.98,"vMeanAll":1.31,"vMean":1.31,"vTop":1.74,"asked":6,"done":6,"note":""}
+## a15
+{"act":"block","weapon":"longsword","stick":[0,1],"period":1.6,"setup":"game","far":25,"autoGuard":true,"falls":1,"n":16,"fallsAt":"8@1.51(+null)","slipPerM":0.0855,"slipV":0.1211,"aidN":46.82,"aidPkMax":73.7,"aidShare":0.8,"vMeanAll":1.63,"vMean":1.6,"vTop":1.98,"asked":5.63,"done":5.63,"note":"done 0 인 흔듦 1 / 16 · 동작 앞에 넘어진 흔듦 1"}
+## a2
+{"act":"block","weapon":"longsword","stick":[0,1],"period":1.6,"setup":"game","far":25,"autoGuard":true,"falls":3,"n":16,"fallsAt":"5@1.42(+null) 8@2.47(+0.71) 9@1.45(+null)","slipPerM":0.0855,"slipV":0.1274,"aidN":48.89,"aidPkMax":110.5,"aidShare":0.66,"vMeanAll":1.76,"vMean":1.68,"vTop":2.09,"asked":4.94,"done":4.94,"note":"done 0 인 흔듦 2 / 16 · 동작 앞에 넘어진 흔듦 2"}
+## ak2
+{"act":"block","weapon":"longsword","stick":[0,1],"period":1.6,"setup":"game","far":25,"autoGuard":true,"falls":0,"n":16,"fallsAt":"","slipPerM":0.0975,"slipV":0.1445,"aidN":51.12,"aidPkMax":110.5,"aidShare":0.7,"vMeanAll":1.68,"vMean":1.68,"vTop":2.03,"asked":6,"done":6,"note":""}

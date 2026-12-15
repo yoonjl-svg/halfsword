@@ -1,0 +1,74 @@
+diff --git a/src/config.js b/src/config.js
+index b5be3023..7c39bbc4 100644
+--- a/src/config.js
++++ b/src/config.js
+@@ -350,7 +350,7 @@ export const GAIT = {
+   capDv: 0.5, // 한 걸음의 디딤 자리로 올리고 내리려는 몸 빠르기 몫(m/s)
+   kickDv: 0.6, // 독일 박찬 걸음(파고들기 · 뒤 박차기) 한 걸음의 디딤 자리로 올리려는 몸 빠르기 몫(m/s) — 걸음 사다리 0.6 (보통 걸음 capDv 0.5). 플레이어가 느끼는 것: 올리면 박찬 발을 몸에 더 가까이 딛어 몸이 그 발 위로 더 빨리 넘어간다 — 0.9 면 선 채 파고들기 앞 빠르기 최고가 1.7 → 2.0 m/s 로 오르지만 넘어지는 판이 생기고(8 판에 1) 뒤 박차기가 −1.7 m/s 로 한도를 넘는다 (r4_run.md §3)
+   legVmax: 1.1, // 다리가 따라갈 수 있는 걷는 빠르기 한도(m/s) — 내딛는 발 빠르기 한도(swingVmax 6 m/s)에서 나옴. 가려는 속도(moveSpeed 1.82 · 박차기 2.5 · 뛰기)를 이 값으로 자른다 [시제품 — 사장님 값 moveSpeed 는 그대로 두고 다리 쪽에서 자름]
+-  goAccel: 1.5, // 조종 속도가 빨라지거나 방향을 바꿀 때의 한도(m/s²) — 한 걸음(0.45 s)에 0.7 m/s 쯤: 디딜 자리로 올릴 수 있는 빠르기 몫(capDv)과 같은 크기
++  goAccel: +(globalThis.process?.env?.R84_GOACCEL ?? 1.5), /* r84 재는 칸 전용: 조종 쪽 값과 도움을 함께 볼 때만 환경 변수로 */ // 조종 속도가 빨라지거나 방향을 바꿀 때의 한도(m/s²) — 한 걸음(0.45 s)에 0.7 m/s 쯤: 디딜 자리로 올릴 수 있는 빠르기 몫(capDv)과 같은 크기
+   stopDecel: 2, // 조종 속도가 줄어들 때의 한도(m/s²) — 걷다 멈출 때 걸음을 줄여 가며 선다(몸을 세워 줄 밖 힘이 없다)
+   reqSpan: 0.95, // 기술 걸음: 고른 발을 뗀 채 걸음 시간을 버틴 뒤의 캡처 점이 남은 발에서 이만큼(m) 넘게 달아나면 다른 발로 바꿔 딛는다 (엉덩이 뒤로 닿는 0.45 + 앞으로 닿는 0.5)
+   capGuard: 0.05, // 캡처 점 지킴: 정해진 자리에 딛는 걸음도 디딘 뒤 캡처 점이 두 발을 잇는 줄에서 이만큼(m) 넘게 벗어나면 새 발을 캡처 점 쪽으로 옮긴다 (발 반 너비)
+@@ -788,6 +788,14 @@ export const COMBAT = {
+ //     칼 반작용만이 아니다(옆걸음 평균 9.8 ~ 18.1 · 돌아서기 7.7 ~ 8.6 N·m · 싸움에서 다리가 바란 yaw 의 45 % 를 밖이 낸다). 기울기 쪽은 칼 팔 반작용 가운데 압력 중심이 받침 안에서 못 내는 몫 + 마찰 원뿔에 잘린 몫.
+ //     칼 구동을 다시 지으면 줄어들 숫자이지만 그것만으로 다 줄지는 않는다(줄여 갈 지표). 딛은 발이 없으면 0 (뜬 몸은 중력만) · 제어가 스스로 덜 민 몫(조심)은 안 센다 · 주저앉은 몸에는 안 건다. 잰 값 · 상한을 고른 표: physics-2 가지의 docs/strike/physics2_legs_notes.md §6.
+ export const AID = {
++  // ── r84 본뜸: 수평 도움 ⓒ (재는 칸 전용 — 값은 환경 변수로만 바꿈 · 기본 0 = 걸지 않음. 본판 꼴은 숫자만 적음) ──
++  brakeMax: +(globalThis.process?.env?.R84_BRAKE_MAX ?? 0), // (가) 제동 힘 상한 (체중의 몫)
++  brakeK: +(globalThis.process?.env?.R84_BRAKE_K ?? 11), // (가) 되먹임 (1/s): 힘 = 몸 질량 × brakeK × (골반 빠르기 − 과녁)
++  brakeLead: +(globalThis.process?.env?.R84_BRAKE_LEAD ?? 0), // (가) 과녁 = min(조종 속도 − 이 값, 다리 목표) (m/s). 0 = 다리 목표를 넘는 몫만 · 0.72 = 스틱 1 의 걷는 빠르기 1.82 − 걷는 한도 1.1
++  goMax: +(globalThis.process?.env?.R84_GO_MAX ?? 0), // (나) 첫걸음 수평 힘 상한 (체중의 몫)
++  goK: +(globalThis.process?.env?.R84_GO_K ?? 11), // (나) 되먹임 (1/s)
++  goGoal: +(globalThis.process?.env?.R84_GO_GOAL ?? 0), // (나) 과녁: 0 = 다리 목표(조종 속도) · 1 = 스틱이 달라는 빠르기(다리 한도까지)
++  goT: +(globalThis.process?.env?.R84_GO_T ?? 0.45), // (나) 첫걸음 창 (s · 한 걸음)
+   liftMax: 0.7, // 골반을 위로 드는 힘의 상한 (체중의 몫) — 옛 판은 평균 0.66 ~ 0.71 을 상한 없이 썼다
+   torqueMax: 320, // 골반을 세우는 토크의 상한 (N·m · 기울기 축만 — 일어서는 동안 yaw 는 0 · 선 뒤 after s 동안은 ⓑ 의 yaw 가 ± yawMax 까지 함께 걸린다) — 옛 닻은 평균 186 ~ 211 을 상한 없이 썼다
+   after: 1.5, // 선 뒤 도움을 잇는 시간 (s) — 도움이 끝난 뒤 2 s 버틴 판(짓는 쪽 묶음): 0.6 이면 19/24 · 1.2 이면 22/24 · 1.5 이면 23/24 · 3 이면 22/24. 이 시간의 뒤 절반 동안 ⓐ 는 곧은 줄로 0 까지 줄어든다
+diff --git a/src/fighter.js b/src/fighter.js
+index 34db2106..5eb7db41 100644
+--- a/src/fighter.js
++++ b/src/fighter.js
+@@ -2910,6 +2910,33 @@ export class Fighter {
+       if (h2 > cap) { tx *= cap / h2; tz *= cap / h2; }
+     }
+     if (Math.abs(tx) + Math.abs(ty) + Math.abs(tz) > 1e-3) pel.addTorque({ x: tx, y: ty, z: tz }, true); // (1e-3 N·m 밑은 셈 잔차 — 걸지 않아 장부의 '걸린 스텝'이 뜻을 갖게)
++    // ⓒ 수평 도움 (r84 본뜸 — AID.brakeMax · AID.goMax 가 0 이면 이 토막은 통째로 건너뜀): 골반 무게중심에 수평 힘만. 읽는 것 = 스틱이 달라는 속도(aidGoal) · 조종 속도(cmdVel) · 다리 목표(legIntent.want) · 골반 빠르기 — 무기 · 사람 / AI 가름 없음
++    if (st === 'stand' && !(this.sitTime > 0) && (AID.brakeMax > 0 || AID.goMax > 0) && this.aidGoal && this.cmdVel && this.legIntent && this.gait) {
++      if (this.aidMg == null) { let m = 0; const seen = new Set(); for (const b of Object.values(this.bodies)) if (b && !seen.has(b.handle)) { seen.add(b.handle); m += b.mass(); } this.aidMg = m * 9.81; }
++      const M = this.aidMg / 9.81, g = this.aidGoal, c = this.cmdVel, w = this.legIntent.want, v = pel.linvel();
++      const gl = Math.hypot(g.x, g.z), cl = Math.hypot(c.x, c.z);
++      let fx = 0, fz = 0;
++      // (가) 제동: 스틱을 놓았고(달라는 속도 0) 조종 속도가 아직 남은 동안만 — 조종 속도 쪽 골반 빠르기가 과녁(= min(조종 속도 − brakeLead, 다리 목표) · 0 밑은 0)을 넘는 몫만 · 과녁에 닿으면 0 · 조종 속도가 0 이 되면 끝(선 몸은 안 건드림)
++      if (AID.brakeMax > 0 && gl < 1e-4 && cl > 1e-4) {
++        const ux = c.x / cl, uz = c.z / cl;
++        const vT = Math.max(0, Math.min(cl - AID.brakeLead, Math.max(0, w.x * ux + w.z * uz)));
++        const over = v.x * ux + v.z * uz - vT;
++        if (over > 0) { const F = Math.min(AID.brakeMax * this.aidMg, AID.brakeK * M * over); fx -= ux * F; fz -= uz * F; }
++      }
++      // (나) 첫걸음: 조종 속도가 걷기 문턱(GAIT.walkMin) 밑인 몸에 스틱이 들어온 스텝부터 goT s(뒤 절반에 곧은 줄로 0) — 스틱 쪽 골반 빠르기가 과녁(= 다리 목표 + goGoal × (스틱이 달라는 빠르기[다리 한도까지] − 다리 목표))에 모자란 몫만 · 스틱을 놓으면 끝
++      if (AID.goMax > 0) {
++        if (gl > 1e-4) { if (!(this.aidGoPrev > 1e-4) && cl < GAIT.walkMin) this.aidGoT = 0; } else this.aidGoT = Infinity;
++        this.aidGoPrev = gl;
++        if (gl > 1e-4 && this.aidGoT < AID.goT) {
++          const ux = g.x / gl, uz = g.z / gl, wl = w.x * ux + w.z * uz;
++          const vT = wl + AID.goGoal * Math.max(0, Math.min(gl, this.gait.legV()) - wl);
++          const lack = vT - (v.x * ux + v.z * uz);
++          if (lack > 0) { const F = Math.min(AID.goMax * this.aidMg, AID.goK * M * lack) * THREE.MathUtils.clamp(2 * (1 - this.aidGoT / AID.goT), 0, 1); fx += ux * F; fz += uz * F; }
++          this.aidGoT += 1 / 120;
++        }
++      }
++      if (Math.abs(fx) + Math.abs(fz) > 1e-3) pel.addForce({ x: fx, y: 0, z: fz }, true);
++    }
+     if (!rise) return;
+     // ⓐ ① 위로 드는 힘
+     const p = pel.translation();
+@@ -2984,6 +3011,7 @@ export class Fighter {
+       const c = (this.cmdVel ||= new THREE.Vector3());
+       const tx = want.x;
+       const tz = want.z;
++      (this.aidGoal ||= new THREE.Vector3()).set(tx, 0, tz); // r84 본뜸: 스틱이 달라는 속도(오르내림 한도를 거치기 앞 — driveAid ⓒ 가 읽음 · 힘 아님)
+       const t2 = tx * tx + tz * tz;
+       const c2 = c.x * c.x + c.z * c.z;
+       if (c2 > 1e-8 || t2 > 1e-8) {

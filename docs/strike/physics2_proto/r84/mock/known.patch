@@ -1,0 +1,75 @@
+diff --git a/src/config.js b/src/config.js
+index b5be3023..9eb115bd 100644
+--- a/src/config.js
++++ b/src/config.js
+@@ -470,7 +470,7 @@ export const RUN = {
+   knee: 0.15, // 딛은 다리 무릎 굽힘(rad)
+   drop: 0.06, // 골반을 더 낮춤(m)
+   flyK: 0.7, // 뛰기 섞임이 이만큼 넘어야 날며 뛰기
+-  flyFrom: realV(2.6), // 몸 앞으로 이 빠르기(실제 m/s) 넘으면 두 발이 모두 뜬 채 나감
++  flyFrom: realV(+(globalThis.process?.env?.RUN_FLYFROM ?? 2.6)), /* [본뜸 r84] 재는 동안만 환경 변수 */ // 몸 앞으로 이 빠르기(실제 m/s) 넘으면 두 발이 모두 뜬 채 나감
+   flyOut: 0.6, // 날던 몸은 flyFrom × 이 몫 밑으로 줄 때까지 날기
+   flyFore: 0.8, // 몸이 가는 쪽이 몸 앞에서 이 cos 안일 때만 날기
+   flyCad: [realRate(2.0), 0.2], // 박자 [바탕 초당 걸음, m/s 마다 더하는 걸음]
+@@ -489,7 +489,7 @@ export const RUN = {
+   arc: 1.62,
+   arcOut: 0.1,
+   flyReach: 0.3, // 엉덩이 앞 이 거리(m)까지만 딛음
+-  legVmax: 1.7, // 뛰는 걸음에서 다리가 따라갈 수 있는 빠르기 한도(m/s · 물리 2.0 넷째 판 — gait.js runCapTick · 걷는 한도 GAIT.legVmax 1.1 의 1.55 배). 플레이어가 느끼는 것: 올리면 뛰는 끝 빠르기가 오르지만 넘어진다. 잰 값(합친 나무 · 뛰기 · 끊고 서기 장면 흔듦 0 ~ 7 · 세 무기 안 넘어진 판): 1.7 은 8/8/8 · 8/8/8 (무게중심 평균 1.33 · 골반 최고 2.2 ~ 2.4 m/s) · 1.8 은 츠바이핸더 뛰기 7/8 · 1.9 는 6/6/6 — 넘어짐 없는 가장 높은 값. 지금 게임은 5 m/s: 이 다리로는 2 m/s 위를 못 따라간다(디딘 엉덩이 토크 한도 200 N·m · 내딛는 발 · 날며 디딤 — physics-2 가지의 docs/strike/physics2_notes/r4_run.md §1). 뛰기 장면의 통과 금(평균 1.9 · 최고 2.5 m/s)에는 못 닿는다
++  legVmax: +(globalThis.process?.env?.RUN_LEGVMAX ?? 1.7), /* [본뜸 r84] 재는 동안만 환경 변수 */ // 뛰는 걸음에서 다리가 따라갈 수 있는 빠르기 한도(m/s · 물리 2.0 넷째 판 — gait.js runCapTick · 걷는 한도 GAIT.legVmax 1.1 의 1.55 배). 플레이어가 느끼는 것: 올리면 뛰는 끝 빠르기가 오르지만 넘어진다. 잰 값(합친 나무 · 뛰기 · 끊고 서기 장면 흔듦 0 ~ 7 · 세 무기 안 넘어진 판): 1.7 은 8/8/8 · 8/8/8 (무게중심 평균 1.33 · 골반 최고 2.2 ~ 2.4 m/s) · 1.8 은 츠바이핸더 뛰기 7/8 · 1.9 는 6/6/6 — 넘어짐 없는 가장 높은 값. 지금 게임은 5 m/s: 이 다리로는 2 m/s 위를 못 따라간다(디딘 엉덩이 토크 한도 200 N·m · 내딛는 발 · 날며 디딤 — physics-2 가지의 docs/strike/physics2_notes/r4_run.md §1). 뛰기 장면의 통과 금(평균 1.9 · 최고 2.5 m/s)에는 못 닿는다
+ };
+ 
+ // 혼자 싸움 판단(셋 이상 판 · 동료와 붙지 않은 적 둘 이상이 range m 안 = 수가 밀림 · src/ai_lone.js) — out · outK 둘째 적 칼끝 + out 안이면 멀어지는 스틱 outK × 숙련 몫 · many.out 유파만(일본) [사장님 11/19 · 값 감독]
+@@ -797,7 +797,8 @@ export const AID = {
+   // ⓑ 서 있는 동안 발이 못 낸 나머지의 상한 (N·m). 플레이어가 느끼는 것: 낮추면 가로로 베거나 돌아설 때 윗몸이 칼 반대쪽으로 돌아가 버리고(yaw), 베며 내딛다 앞뒤로 휘청여 넘어지는 일이 는다(기울기).
+   //  싸움 24 판(몸 48)에서 한 번도 안 넘어진 몸 · 스스로 넘어짐: 둘 다 0 이면 9 · 65 번 / yaw 100 만 18 · 25 / 기울기 80 만 17 · 46 / 100 · 80 이면 23 · 22 / 50 · 40 이면 17 · 23 / 100 · 160 이면 20 · 26 (더 올려도 안 는다)
+   yawMax: 100, // 수직축(몸을 돌리는 쪽) — 옛 닻 yaw 상한(BODY.anchorYawMax 100 — 닻과 함께 지움)과 같은 값. 50 이면 스스로 넘어짐이 다시 는다(24 판: 49 번 · 기울기 0 일 때)
+-  tiltMax: 80, // 기울기 두 축(앞뒤 · 좌우)의 합 크기 — 칼 팔 반작용 맞받기(LEGS.armMax 150 까지) 가운데 한 발 압력 중심이 못 내는 몫을 덮는 크기. 40 이면 20 / 48 · 160 이면 20 / 48
++  runPush: +(globalThis.process?.env?.AID_RUNPUSH ?? 0), kRun: +(globalThis.process?.env?.AID_KRUN ?? 600), // [본뜸 r84 · known 줄] ⓒ 뛰는 동안 모자란 앞 빠르기를 메우는 수평 힘 — 상한(체중의 몫 · 0 = 없음) · 스프링(N per m/s). 본뜨는 동안만 환경 변수로 값을 바꿔 잼(본판에 들 때는 숫자 하나)
++  tiltMax: +(globalThis.process?.env?.AID_TILTMAX ?? 80), /* [본뜸 r84] 재는 동안만 환경 변수 */ // 기울기 두 축(앞뒤 · 좌우)의 합 크기 — 칼 팔 반작용 맞받기(LEGS.armMax 150 까지) 가운데 한 발 압력 중심이 못 내는 몫을 덮는 크기. 40 이면 20 / 48 · 160 이면 20 / 48
+ };
+ 
+ export const BALANCE = {
+diff --git a/src/fighter.js b/src/fighter.js
+index 34db2106..8542f6f3 100644
+--- a/src/fighter.js
++++ b/src/fighter.js
+@@ -2910,6 +2910,17 @@ export class Fighter {
+       if (h2 > cap) { tx *= cap / h2; tz *= cap / h2; }
+     }
+     if (Math.abs(tx) + Math.abs(ty) + Math.abs(tz) > 1e-3) pel.addTorque({ x: tx, y: ty, z: tz }, true); // (1e-3 N·m 밑은 셈 잔차 — 걸지 않아 장부의 '걸린 스텝'이 뜻을 갖게)
++    // ⓒ [본뜸 r84 · known 줄] 뛰는 동안 모자란 앞 빠르기만 메우는 수평 힘 (AID.runPush = 상한 · 체중의 몫 · 0 이면 없음 — 이 가지를 아예 안 탐).
++    //  과녁 = 조종 속도(cmdVel — runWant 가 RUN.accel · RUN.lead 로 이미 묶은 값 × 유파 걸음 빠르기)의 몸 앞 몫. 골반 앞 빠르기가 닿으면 0(더 밀지 않음) · 딛은 발이 있을 때만(뜬 몸은 중력만) · 무기 · 사람 / AI 를 가르지 않음(f.run 이 켜진 몸)
++    if (AID.runPush > 0 && st === 'stand' && this.run?.on && !this.run.brake && this.cmdVel && this.gait?.active && (this.gait.legs.F.stance || this.gait.legs.B.stance)) {
++      const fx = Math.cos(this.heading), fz = -Math.sin(this.heading), v = pel.linvel();
++      const lack = (this.cmdVel.x * fx + this.cmdVel.z * fz) * (this.gait.P?.speedMul || 1) - (v.x * fx + v.z * fz);
++      if (lack > 0) {
++        if (this.aidMg == null) { let m = 0; const seen = new Set(); for (const b of Object.values(this.bodies)) if (b && !seen.has(b.handle)) { seen.add(b.handle); m += b.mass(); } this.aidMg = m * 9.81; }
++        const F = Math.min(AID.runPush * this.aidMg, AID.kRun * lack);
++        pel.addForce({ x: fx * F, y: 0, z: fz * F }, true);
++      }
++    }
+     if (!rise) return;
+     // ⓐ ① 위로 드는 힘
+     const p = pel.translation();
+diff --git a/tools/sim/honesty.mjs b/tools/sim/honesty.mjs
+index fdf959af..e1ccc5e8 100644
+--- a/tools/sim/honesty.mjs
++++ b/tools/sim/honesty.mjs
+@@ -598,7 +598,7 @@ async function load() {
+ const run = (G, secs, DT, each) => { const n = Math.round(secs / DT); for (let i = 0; i < n; i++) { each?.(i); G.step(); } };
+ async function sceneSolo(Gm, o, kind) {
+   const { H, FAM, DT } = Gm;
+-  const G = H.newRound({ walls: false, weapon: o.weapon, seed: o.seed });
++  const G = H.newRound({ walls: false, weapon: o.weapon, seed: o.seed, ...(kind === 'run' ? { onFighter(f) { if (f.index === 0) f.humanInput = true; } } : {}) }); // [본뜸 r84] run 장면
+   G.park();
+   const P = G.player;
+   const F = FAM[o.fam];
+@@ -621,6 +621,7 @@ async function sceneSolo(Gm, o, kind) {
+     run(G, 4, DT, () => P.move.set(0, 0));
+   }
+   if (kind === 'walk') run(G, 4, DT, () => P.move.set(0, 1));
++  if (kind === 'run') run(G, 7, DT, () => { P.move.set(0, 1); P.stickX = 0; P.stickY = 1; P.runReach = 1; }); // [본뜸 r84] 스틱을 끝까지 7 s (버팀 2.2 s + 뛰기 4.8 s)
+   if (kind === 'stroke') {
+     let tgt = F.end;
+     for (let k = 0; k < 6; k++) {

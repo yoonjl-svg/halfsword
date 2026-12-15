@@ -1,0 +1,106 @@
+diff --git a/src/config.js b/src/config.js
+index b5be3023..e2e5dd4e 100644
+--- a/src/config.js
++++ b/src/config.js
+@@ -797,6 +797,8 @@ export const AID = {
+   // ⓑ 서 있는 동안 발이 못 낸 나머지의 상한 (N·m). 플레이어가 느끼는 것: 낮추면 가로로 베거나 돌아설 때 윗몸이 칼 반대쪽으로 돌아가 버리고(yaw), 베며 내딛다 앞뒤로 휘청여 넘어지는 일이 는다(기울기).
+   //  싸움 24 판(몸 48)에서 한 번도 안 넘어진 몸 · 스스로 넘어짐: 둘 다 0 이면 9 · 65 번 / yaw 100 만 18 · 25 / 기울기 80 만 17 · 46 / 100 · 80 이면 23 · 22 / 50 · 40 이면 17 · 23 / 100 · 160 이면 20 · 26 (더 올려도 안 는다)
+   yawMax: 100, // 수직축(몸을 돌리는 쪽) — 옛 닻 yaw 상한(BODY.anchorYawMax 100 — 닻과 함께 지움)과 같은 값. 50 이면 스스로 넘어짐이 다시 는다(24 판: 49 번 · 기울기 0 일 때)
++  burstPush: 0, // [본뜬 값 r84 oldplay · 사장님 12/15 허용 아래 시험] 독일 박찬 걸음(파고들기 · 뒤 박차기) 동안만 가려는 쪽으로 골반을 미는 수평 힘 상한(맨몸 체중의 몫) — 0 이면 정직한 몸 그대로
++  burstTilt: 0, // [본뜬 값] 같은 창에서 골반을 세우는 토크 상한(N·m) — 0 이면 없음
+   tiltMax: 80, // 기울기 두 축(앞뒤 · 좌우)의 합 크기 — 칼 팔 반작용 맞받기(LEGS.armMax 150 까지) 가운데 한 발 압력 중심이 못 내는 몫을 덮는 크기. 40 이면 20 / 48 · 160 이면 20 / 48
+ };
+ 
+diff --git a/src/fighter.js b/src/fighter.js
+index 34db2106..7e4ca4be 100644
+--- a/src/fighter.js
++++ b/src/fighter.js
+@@ -2880,6 +2880,7 @@ export class Fighter {
+     if (st === 'getup' || st === 'kneel') this.aidAfter = true;
+     else if (st !== 'stand' || this.stateTime >= AID.after) this.aidAfter = false;
+     const rise = st === 'getup' || st === 'kneel' || (st === 'stand' && this.aidAfter);
++    if (st === 'stand' && this.aidPushOn) this.aidBurst(); // [본뜬 것 r84] 박찬 걸음의 미는 도움 — driveAid 안에서 걺(정직 심판 갈래 aid)
+     if (!rise && st !== 'stand') return;
+     const pel = this.bodies.pelvis;
+     let tx = 0, ty = 0, tz = 0, cap = AID.tiltMax;
+@@ -2922,6 +2923,31 @@ export class Fighter {
+     if (F > 0) pel.addForce({ x: 0, y: F, z: 0 }, true);
+   }
+ 
++  /** [본뜬 것 r84 oldplay] 독일 박찬 걸음 동안만: ① 가려는 빠르기(다리 한도로 자르기 전 gait.aimV)에 못 미치는 만큼만 골반을 수평으로 밂(상한 AID.burstPush × 맨몸 체중 · 과녁에 닿으면 0) ② 골반 세우는 토크(상한 AID.burstTilt). driveAid 안에서만 부름 */
++  aidBurst() {
++    const a = this.gait?.aimV;
++    if (!a) return;
++    const full = Math.hypot(a.x, a.z);
++    if (!(full > 1e-3)) return;
++    const pel = this.bodies.pelvis;
++    if (this.aidMg == null) { let m = 0; const seen = new Set(); for (const b of Object.values(this.bodies)) if (b && !seen.has(b.handle)) { seen.add(b.handle); m += b.mass(); } this.aidMg = m * 9.81; }
++    const dx = a.x / full, dz = a.z / full, cv = this.comVel ?? pel.linvel();
++    const F = Math.min(AID.burstPush * this.aidMg, (this.aidMg / 9.81) * LEGS.velGain * (full - (cv.x * dx + cv.z * dz)));
++    const log = (this.aidBurstLog ||= { Ns: 0, peakN: 0, Nms: 0, peakNm: 0, steps: 0 });
++    log.steps++;
++    if (F > 1e-3) { pel.addForce({ x: dx * F, y: 0, z: dz * F }, true); log.Ns += F / 120; log.peakN = Math.max(log.peakN, F); }
++    if (AID.burstTilt > 0) {
++      rot(pel, _q1);
++      const up = _tiltUp.set(0, 1, 0).applyQuaternion(_q1);
++      const h = Math.hypot(up.x, up.z);
++      if (h > 1e-6) {
++        const ax = -up.z / h, az = up.x / h, w = pel.angvel();
++        const m = Math.min(AID.burstTilt, AID.kTilt * Math.acos(THREE.MathUtils.clamp(up.y, -1, 1)) - AID.dTilt * (w.x * ax + w.z * az));
++        if (m > 1e-3) { pel.addTorque({ x: ax * m, y: 0, z: az * m }, true); log.Nms += m / 120; log.peakNm = Math.max(log.peakNm, m); }
++      }
++    }
++  }
++
+   tiltDeg() {
+     rot(this.bodies.chest, _q1);
+     // Gait.update 가 driveBalance 의 앞 방향 축(_v1)을 든 채로 이 함수를 부른다 — 같은 임시 벡터를 쓰면 앞 축이 덮여 걸음 균형이 틀어진다
+@@ -3020,6 +3046,14 @@ export class Fighter {
+       this.legYawPrev = psi;
+       const it = (this.legIntent ||= { want: new THREE.Vector3(), aLim: 0, h: 0, yaw: 0, yawRate: 0 });
+       it.want.copy(want);
++      // [본뜬 것 r84] 박찬 걸음의 미는 도움이 도는 동안 다리는 도움이 낸 빠르기를 되밀지 않는다(가려는 쪽 몫을 지금 빠르기까지 올려 둠 · r64 와 같은 꼴)
++      this.aidPushOn = AID.burstPush > 0 && G.fastK > 1 && G.kickNow() && (G.legs.F.stance || G.legs.B.stance) && G.aimV?.lengthSq() > 1e-6;
++      if (this.aidPushOn) {
++        const full = G.aimV.length(), dx = G.aimV.x / full, dz = G.aimV.z / full, cv = this.comVel ?? v;
++        const s0 = want.x * dx + want.z * dz, s1 = THREE.MathUtils.clamp(cv.x * dx + cv.z * dz, s0, full);
++        it.want.x += dx * (s1 - s0);
++        it.want.z += dz * (s1 - s0);
++      }
+       it.aLim = aLim;
+       it.h = G.h;
+       it.yaw = psi;
+diff --git a/src/gait.js b/src/gait.js
+index 18d62b9d..726fe2d2 100644
+--- a/src/gait.js
++++ b/src/gait.js
+@@ -1460,6 +1460,7 @@ export class Gait {
+       const lb = this.lungeBrake;
+       if (this.vf.x * lb.x + this.vf.z * lb.z <= Math.max(0, want.x * lb.x + want.z * lb.z) + BRAKE_TOL) this.lungeBrake = null;
+     }
++    (this.aimV ||= new THREE.Vector3()).copy(want); // [본뜬 것 r84] 다리 한도로 자르기 전 가려는 속도 — 박찬 걸음의 미는 도움이 읽음 (fighter.js aidBurst)
+     // 다리로 낼 수 있는 걷는 빠르기 한도 (물리 2.0 시제품): 내딛는 발은 몸보다 2.3 배쯤 빨리 가야 한다(발이 뜬 시간에 두 걸음 길이를 옮김) — 이 한도 너머는 발이 제때 못 닿아 넘어진다.
+     //  몸을 미는 밖 힘이 없으므로 '가려는 속도'를 다리가 따라갈 수 있는 값으로 자른다(박차기 · 런지 · 뛰기 몫도 여기서 잘린다 — 그 걸음들은 이 시제품에서 다시 맞추지 않음)
+     {
+diff --git a/tools/sim/honesty.mjs b/tools/sim/honesty.mjs
+index fdf959af..1a254915 100644
+--- a/tools/sim/honesty.mjs
++++ b/tools/sim/honesty.mjs
+@@ -598,7 +598,8 @@ async function load() {
+ const run = (G, secs, DT, each) => { const n = Math.round(secs / DT); for (let i = 0; i < n; i++) { each?.(i); G.step(); } };
+ async function sceneSolo(Gm, o, kind) {
+   const { H, FAM, DT } = Gm;
+-  const G = H.newRound({ walls: false, weapon: o.weapon, seed: o.seed });
++  let kit; if (kind === 'dig') { const ST = await import(u('src/skill_tree_data.js')); kit = ST.kitFromNodes('german', ST.allNodeIds('german')); } // [본뜬 것 r84] 파고들기 장면: 독일 스킬 모두 · 사람 입력 몸
++  const G = H.newRound({ walls: false, weapon: o.weapon, seed: o.seed, ...(kit ? { kit, onFighter(f) { if (f.index === 0) f.humanInput = true; } } : {}) });
+   G.park();
+   const P = G.player;
+   const F = FAM[o.fam];
+@@ -621,6 +622,7 @@ async function sceneSolo(Gm, o, kind) {
+     run(G, 4, DT, () => P.move.set(0, 0));
+   }
+   if (kind === 'walk') run(G, 4, DT, () => P.move.set(0, 1));
++  if (kind === 'dig') run(G, 1.2, DT, () => { P.move.set(0, 1); P.stickX = 0; P.stickY = 1; }); // [본뜬 것 r84] 파고들기: 서 있다가 스틱 끝까지 앞 1.2 s
+   if (kind === 'stroke') {
+     let tgt = F.end;
+     for (let k = 0; k < 6; k++) {

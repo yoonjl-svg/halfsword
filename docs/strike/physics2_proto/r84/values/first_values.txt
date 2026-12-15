@@ -1,0 +1,30 @@
+# r84 first — 잰 값 모음 (본판 23dfd501 의 칸 $S/r84/first/wt · src · tools/sim 은 82a53c0e 와 같음[git diff 빈 값] · 2026-12-15 10:01 ~ UTC · 기계 부하 높음 load 25 ~ 33)
+# 탐침 first_probe.mjs: 선 자리 1 판(씨앗 1) · 끊어 밀기 열 번 평균 · 놓기 여덟 자리(0.07 s 씩) 평균 — 무기마다 한 줄
+# 칸: base=도움 0 · B1=제동 상한 0.3 K 11 lead 0 · B3=제동 0.25 K 11 lead 0.72 · B2=제동 0.5 K 30 lead 0.72 · G0=첫걸음 0.3 과녁 다리 목표 · G2=첫걸음 0.15 과녁 스틱 · G1=첫걸음 0.3 과녁 스틱 · BG=B1+G1
+probe_base longsword lift 0.367 d20/40/60 0.013 0.07 0.141 pulse.2/.4 0.01 0.247 pFell false | coast 1.03 max 1.147 first30 1.201 stopS 1.386 fell 0/8 | slip st/p2/p4/coast 0.017 0.014 0.016 0.097
+probe_base rapier lift 0.333 d20/40/60 0.017 0.083 0.176 pulse.2/.4 0.017 0.252 pFell false | coast 1.109 max 1.571 first30 1.131 stopS 1.324 fell 0/8 | slip st/p2/p4/coast 0.013 0.005 0.015 0.093
+probe_base zweihander lift 0.342 d20/40/60 0.017 0.085 0.175 pulse.2/.4 0.017 0.252 pFell false | coast 1.211 max 1.347 first30 1.312 stopS 1.677 fell 0/8 | slip st/p2/p4/coast 0.014 0.006 0.022 0.15
+B1 longsword lift 0.367 d20/40/60 0.013 0.07 0.141 pulse.2/.4 -0.011 0.214 pFell false | coast 0.707 max 0.793 first30 0.837 stopS 0.976 fell 0/8 | slip st/p2/p4/coast 0.017 0.006 0.016 0.11
+B1 zweihander lift 0.342 d20/40/60 0.017 0.085 0.175 pulse.2/.4 0.016 0.213 pFell false | coast 0.738 max 0.816 first30 0.846 stopS 0.99 fell 0/8 | slip st/p2/p4/coast 0.014 0.005 0.025 0.086
+B1 rapier lift 0.333 d20/40/60 0.017 0.083 0.176 pulse.2/.4 0.016 0.177 pFell false | coast 0.825 max 0.921 first30 0.84 stopS 0.948 fell 0/8 | slip st/p2/p4/coast 0.013 0.005 0.016 0.059
+B3 longsword lift 0.367 d20/40/60 0.013 0.07 0.141 pulse.2/.4 -0.011 0.169 pFell false | coast 0.53 max 0.569 first30 0.77 stopS 0.974 fell 0/8 | slip st/p2/p4/coast 0.017 0.006 0.015 0.132
+B2 longsword lift 0.367 d20/40/60 0.013 0.07 0.141 pulse.2/.4 -0.012 0.111 pFell false | coast 0.286 max 0.403 first30 0.525 stopS 0.809 fell 0/8 | slip st/p2/p4/coast 0.017 0.005 0.013 0.094
+G0 longsword lift 0.35 d20/40/60 0.015 0.079 0.163 pulse.2/.4 0.015 0.295 pFell false | coast 1.031 max 1.148 first30 1.201 stopS 1.386 fell 0/8 | slip st/p2/p4/coast 0.013 0.012 0.017 0.096
+G2 longsword lift 0.308 d20/40/60 0.033 0.1 0.193 pulse.2/.4 0.028 0.34 pFell false | coast 1.029 max 1.148 first30 1.201 stopS 1.389 fell 0/8 | slip st/p2/p4/coast 0.014 0.018 0.017 0.098
+G1 longsword lift 0.25 d20/40/60 0.051 0.129 0.244 pulse.2/.4 0.176 0.451 pFell false | coast 0.967 max 1.155 first30 1.214 stopS 1.439 fell 0/8 | slip st/p2/p4/coast 0.016 0.043 0.029 0.106
+G1 zweihander lift 0.233 d20/40/60 0.062 0.158 0.289 pulse.2/.4 0.253 0.431 pFell false | coast 1.164 max 1.304 first30 1.255 stopS 1.73 fell 0/8 | slip st/p2/p4/coast 0.014 0.053 0.024 0.152
+G1 rapier lift 0.233 d20/40/60 0.061 0.167 0.305 pulse.2/.4 0.217 0.427 pFell false | coast 1.089 max 1.185 first30 1.135 stopS 1.34 fell 0/8 | slip st/p2/p4/coast 0.013 0.037 0.019 0.142
+BG longsword lift 0.25 d20/40/60 0.051 0.129 0.244 pulse.2/.4 0.172 0.337 pFell false | coast 0.748 max 0.903 first30 0.841 stopS 0.989 fell 0/8 | slip st/p2/p4/coast 0.016 0.032 0.033 0.117
+BG zweihander lift 0.233 d20/40/60 0.062 0.158 0.289 pulse.2/.4 0.03 0.356 pFell false | coast 0.738 max 0.819 first30 0.838 stopS 1.055 fell 0/8 | slip st/p2/p4/coast 0.014 0.015 0.02 0.087
+BG rapier lift 0.233 d20/40/60 0.061 0.167 0.305 pulse.2/.4 0.105 0.337 pFell false | coast 0.819 max 0.901 first30 0.845 stopS 0.976 fell 0/8 | slip st/p2/p4/coast 0.013 0.012 0.02 0.063
+# 0 이면 같음: r78/first_split.mjs 긴칼 — 고치기 앞(base_first_split.jsonl 둘째 줄) 과 고친 뒤 값 0(zero_first_split_longsword.json) 이 cmp 로 글자까지 같음
+# 정직 심판(칸 안 tools/sim/honesty.mjs · 긴칼 · 한 판씩)
+h_base_walkstop_longsword    yaw 평균/최고 1.3 52.8 · 기울기 2 31.2 · 드는 힘 0 · 수평 힘 N 0 0 · 걸린 스텝 몫 0.36 · 밖 힘 몫 % 0.3
+h_B1b_walkstop_longsword     yaw 평균/최고 1 52.8 · 기울기 2.1 31.2 · 드는 힘 0 · 수평 힘 N 12 221 · 걸린 스텝 몫 0.42 · 밖 힘 몫 % 1.8
+h_B2_walkstop_longsword      yaw 평균/최고 1.3 52.8 · 기울기 3.9 37.1 · 드는 힘 0 · 수평 힘 N 35 368.4 · 걸린 스텝 몫 0.47 · 밖 힘 몫 % 4.6
+h_BG_walkstop_longsword      yaw 평균/최고 4.5 100 · 기울기 4.2 41.3 · 드는 힘 0 · 수평 힘 N 24.8 221 · 걸린 스텝 몫 0.59 · 밖 힘 몫 % 3.4
+h_base_walk_longsword        yaw 평균/최고 1.5 52.8 · 기울기 1.8 31.2 · 드는 힘 0 · 수평 힘 N 0 0 · 걸린 스텝 몫 0.27 · 밖 힘 몫 % 0.5
+h_G1_walk_longsword          yaw 평균/최고 5.9 100 · 기울기 4.6 41.3 · 드는 힘 0 · 수평 힘 N 16.9 221 · 걸린 스텝 몫 0.48 · 밖 힘 몫 % 2.6
+# 츠바이핸더 걷다 0.1 s 놓고 옆(walk_act_zero.mjs --act=side --zero=12 · 흔듦 576-607 · 32 판)
+base(기록 r78/stop_zero_gap.txt 9 째 줄에서 607 까지만 셈): 8/32 = 579 588 593 601 603 605 606 607
+B2 zero12 576-607 {"act":"side","weapon":"zweihander","stick":[0,1],"period":1.6,"setup":"game","far":25,"autoGuard":true,"falls":8,"n":32,"fallsAt":"587@6.7(+0.1) 588@6.13(+0.02) 593@7.67(+1.39) 596@9.92(+0.2) 599@4.34(+1.25) 603@7.61(+0) 604@9.2(+1.33) 605@6.76(+0.23)","vMean":0.89,"vTop":1.3,"asked":5.56,"done":4.28,"latTop":0.53,"lat06":-0.04,"lat12":0.19,"bursts":5.28,"note":""}
