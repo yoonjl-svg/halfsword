@@ -29,7 +29,7 @@ index 4f101d89..6209ddf9 100644
  
  export const BALANCE = {
 diff --git a/src/fighter.js b/src/fighter.js
-index 61d1d992..8409fab6 100644
+index 61d1d992..8e344ae2 100644
 --- a/src/fighter.js
 +++ b/src/fighter.js
 @@ -1846,7 +1846,7 @@ export class Fighter {
@@ -63,7 +63,7 @@ index 61d1d992..8409fab6 100644
 +    //  **걷기의 시작과 멈춤에만**(12/15 — 처음 꼴은 제 걸음 길이 정해진 동작에도 걸려 그 길 · 시간을 바꿨다): 아래 가운데 하나라도 걸려 있으면 밀지 않고 첫걸음 창도 닫는다 — 이미 있는 상태만 읽음.
 +    //   일어선 뒤 도움 창(aidAfter) · 뛰기 · 밀치기 걸음 / 누르기(barge) · 박찬 걸음과 박자 걸음(걸림 burst · 걸릴 몸 kickDue · 빠른 걸음 fastK · 그 뒤 제동 창 burstBrake · holdBrake) · 런지 뒤 따라잡기(lungeBrake)
 +    //   · 기술 걸음(부탁 req · 떠 있는 기술 걸음 발) · 공격(휘두름 · 탭 찌르기 · 내딛기 · 뻗기 · 폼멜 · 베고 자세로 돌아가기 앞) · 막기 · 비기 / 발도.
-+    if ((AID.brakeMax > 0 || AID.goMax > 0) && st === 'stand' && !(this.sitTime > 0) && this.aidGoal && this.cmdVel && this.legIntent && this.gait && !this.aidPlainWalk()) this.aidGoT = Infinity;
++    if ((AID.brakeMax > 0 || AID.goMax > 0) && st === 'stand' && !(this.sitTime > 0) && this.aidGoal && this.cmdVel && this.legIntent && this.gait && !this.aidPlainWalk()) { this.aidGoT = Infinity; this.aidGoPrev = Math.hypot(this.aidGoal.x, this.aidGoal.z); } // 문이 닫힌 동안에도 스틱이 눌려 있었는지는 적어 둔다 — 문이 다시 열릴 때 이미 눌려 있던 스틱을 새 누름으로 보지 않게 (12/15 검토 일꾼이 짚은 흠 · 감사 서른일곱째 6)
 +    else if ((AID.brakeMax > 0 || AID.goMax > 0) && st === 'stand' && !(this.sitTime > 0) && this.aidGoal && this.cmdVel && this.legIntent && this.gait) {
 +      if (this.aidMg == null) { let m = 0; const seen = new Set(); for (const b of Object.values(this.bodies)) if (b && !seen.has(b.handle)) { seen.add(b.handle); m += b.mass(); } this.aidMg = m * 9.81; }
 +      const g = this.aidGoal, c = this.cmdVel, w = this.legIntent.want, v = pel.linvel();
