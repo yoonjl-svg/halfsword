@@ -77,8 +77,10 @@ export function installBodyReads(RAPIER) {
   for (const m of methods(W)) {
     if (WORLD_KEEP.has(m) || m.startsWith('timing')) continue;
     const f = W[m];
+    const isStep = m === 'step';
     W[m] = function (...a) {
       EPOCH++;
+      if (isStep) this._stepN = (this._stepN | 0) + 1; // 이 세계의 물리 스텝 수 = 틱 번호 (12/15 — fighter.js 의 밀쳐내기 짝 힘이 '상대가 이 틱에 이미 밟았나'를 가르는 데 읽음)
       try {
         return f.apply(this, a);
       } finally {
