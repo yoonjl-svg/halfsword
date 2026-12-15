@@ -14,7 +14,7 @@
 | 무엇 | 자리 | 근거 (읽은 줄) | 확신 | 치울 때 조심할 것 |
 |---|---|---|---|---|
 | `BODY.maxAccel: 4.5` | `src/config.js:193` | `maxAccel` 을 읽는 곳은 `GAIT.maxAccel`(`src/ai_plan_de.js:63,71` · `src/de_dirty.js:47`)과 `this.P.maxAccel` 뿐. `BODY.maxAccel` · `BODY` 딴 이름의 `.maxAccel` 읽기 0 곳(`src/` · `tools/`). `src/config.js:326` 주석이 스스로 '예전 방식(BODY.maxAccel 4.5)'이라 적음 | 확인함 | 326 줄 주석이 이 값을 견줌 말로 쓴다 — 함께 고칠 것 |
-| (거꾸로 꼴) 설정에 **없는** 열쇠를 읽음: `IB_LINK.absorb ?? 1` | `src/unique_assist.js:1189` | `IB_LINK` 는 config 에서 가져오는데(30 줄) 묶음에 `absorb` 열쇠가 없다(`src/config.js:582` 묶음 · `absorb` 는 `ANATOMY` 쪽 이름) → 늘 1 | 확인함 | 스위치를 없앤 자리. `?? 1` 을 걷어 내도 같은 셈 — 통계 `stats.link.absorb` 는 따로 살아 있다 |
+| (거꾸로 꼴) 설정에 **없는** 열쇠를 읽음: `IB_LINK.absorb ?? 1` | `src/unique_assist.js:1189 · 1190` | `IB_LINK` 는 config 에서 가져오는데(30 줄) 묶음에 `absorb` 열쇠가 없다(`src/config.js:582 ~ 587` 묶음 · `absorb` 는 `ANATOMY` 쪽 이름) → 늘 1. 1190 줄 `if (!(IB_LINK.absorb ?? 1) && …)` 은 늘 거짓 — 못 닿는 가지 | 확인함 | 스위치를 없앤 자리. `?? 1` 을 걷어 내도 같은 셈 — 통계 `stats.link.absorb` 는 따로 살아 있다 |
 
 **거짓 후보였던 묶음(지우면 안 됨 — 다음 사람이 같은 데서 속지 않게)**
 
@@ -35,7 +35,7 @@
 
 | 무엇 | 자리 | 근거 (읽은 줄) | 확신 | 치울 때 조심할 것 |
 |---|---|---|---|---|
-| **날며 뛰기(fly)** — 설정 14 열쇠 + 코드 | 설정 `src/config.js:472 ~ 484 · 491`(14 줄: flyK · flyFrom · flyOut · flyFore · flyCad · flyContact · flyDuty · flyLift · flyCarry · flySwingV · flyAhead · flyPush · flyOver · flyReach) / 코드 `src/gait.js:992 ~ 1005 · 1040 ~ 1043 · 1114 ~ 1125 · 1365 · 1393 · 1962 ~ 1966 · 2157 ~ 2165 · 2262`(통째 줄 약 48) + 한 줄 안 가지 7 곳(313 · 899 · 1330 · 2117 · 2120 · 2130 · 2384) / `src/fighter.js:3098 ~ 3107`(10 줄) · `3017` | 들어가는 문 `src/gait.js:1002`: 무게중심 앞 빠르기 `vcw > RUN.flyFrom`(= 2.6 ÷ 1.1 = 2.36 m/s). 가려는 속도는 `src/gait.js:1466 ~ 1467` 에서 `legVRun()`(뛰는 한도 `RUN.legVmax` 1.7 × 다리 힘 몫 ≤ 1) 또는 박찬 걸음 한도(1.1 × 1.375 = 1.51)로 잘림. `src/gait.js:1000` 주석도 '새 다리는 아직 날며 뛰지 못한다' | 확인함 (제 힘으로는 못 닿음) | 문턱은 **명령이 아니라 몸의 실제 빠르기**와 견준다 — 뛰는 몸이 뒤에서 세게 밀려 2.36 m/s 를 넘는 때는 글로는 못 막는다(그런 판은 못 봄 · 안 재 봄). 시험 `tools/sim/run.test.mjs:301 ~ 316` 과 탐침 `tools/sim/run_probe.mjs:98 · 99 · 111 · 119` 가 `gait.fly · flyAir` 를 읽는다. `this.flyAir` 는 쓰기만 하고(`313 · 1393`) 본판 코드가 읽는 곳이 없다. 사장님 11/20 말씀에서 나온 길이라 지우기 앞서 여쭐 것 |
+| **날며 뛰기(fly)** — 설정 14 열쇠 + 코드 | 설정 `src/config.js:472 ~ 484 · 491`(14 줄: flyK · flyFrom · flyOut · flyFore · flyCad · flyContact · flyDuty · flyLift · flyCarry · flySwingV · flyAhead · flyPush · flyOver · flyReach) / 코드 `src/gait.js:992 ~ 1005 · 1040 ~ 1041 · 1046 · 1103 ~ 1113 · 1114 ~ 1125 · 1365 · 1393 · 1962 ~ 1966 · 2157 ~ 2165 · 2262`(통째 줄 약 57) + 한 줄 안 가지 9 곳(313 · 899 · 1042 · 1043 · 1330 · 2117 · 2120 · 2130 · 2384) / `src/fighter.js:3098 ~ 3107`(10 줄) + 한 줄 안 가지 `3017` | 들어가는 문 `src/gait.js:1002`: 무게중심 앞 빠르기 `vcw > RUN.flyFrom`(= 2.6 ÷ 1.1 = 2.36 m/s). 가려는 속도는 `src/gait.js:1466 ~ 1467` 에서 `legVRun()`(뛰는 한도 `RUN.legVmax` 1.7 × 다리 힘 몫 ≤ 1) 또는 박찬 걸음 한도(1.1 × 1.375 = 1.51)로 잘림. `src/gait.js:1000` 주석도 '새 다리는 아직 날며 뛰지 못한다' | 확인함 (제 힘으로는 못 닿음) | 문턱은 **명령이 아니라 몸의 실제 빠르기**와 견준다 — 뛰는 몸이 뒤에서 세게 밀려 2.36 m/s 를 넘는 때는 글로는 못 막는다(그런 판은 못 봄 · 안 재 봄). 시험 `tools/sim/run.test.mjs:301 ~ 316` 과 탐침 `tools/sim/run_probe.mjs:98 · 99 · 111 · 119` 가 `gait.fly · flyAir` 를 읽는다. `this.flyAir` 는 쓰기만 하고(`313 · 1393`) 본판 코드가 읽는 곳이 없다. 둘째로 뜬 발 처리(`1046 · 1103 ~ 1113`)는 `fly` 깃발로 막힌 것이 아니라 '둘째 발을 떼는 곳이 날며 뛰기 덩이(1117 ~ 1123)뿐'이라 함께 죽은 것 — 지울 때 한 묶음으로. 사장님 11/20 말씀에서 나온 길이라 지우기 앞서 여쭐 것 |
 | `GAIT.kv: 0` — 늘 0 인 배율 ('빠르기 맞춤') | `src/config.js:309` / `src/gait.js:2070 · 2071 · 2121 · 2122 · 2151` | 다섯 줄 모두 `GAIT.kv × (속도 차)` — 값 0 이라 더하는 몫이 늘 0 | 확인함 | 2148 ~ 2151 주석 덩이가 이 셈을 설명한다 — 함께 |
 | `AI_THRUST_DEF.lungeReach: 0` | `src/config.js:1270` / `src/ai.js:96` | `lungeReach > 0 && lungeFoe(f) ? … : b` — 늘 `b` | 확인함 (꺼 둔 스위치) | 주석이 '0 = 지금'이라 밝힘. 아래 줄과 함께 치우면 `lungeFoe`(`src/ai.js:92`)도 부르는 곳이 없어진다 |
 | `AI_THRUST_DEF.lungeParry: 0` | `src/config.js:1271` / `src/ai.js:3068 ~ 3069` | `!(lungeParry && lungeFoe(…))` — 늘 참 | 확인함 (꺼 둔 스위치) | 위와 같음 |
@@ -90,7 +90,7 @@
 | 묶음 | 곳 | 읽은 것 | 판정 |
 |---|---|---|---|
 | physics2 낱말이 든 길(`docs/strike/physics2_notes/…` · `physics2_proto/…` · `tools/physics2_page/build.mjs` · `docs/audit/2026-12-03-physics2-order.md`) | 28 곳 · 24 길 | 28 줄 모두 읽음(`docs/decisions/2026-11.md:455 ~ 496` · `2026-12.md:5 ~ 8`) | **모두 밝혀 적음**('physics-2 `…`' · '감사 가지') — 없는 길로 셀 것 0 |
-| 날짜 없는 글(지금도 길잡이로 읽는 글) | 46 줄 읽음 | 아래 표 | 확인함 21 · 후보 12 · 읽고 뺌 10 (+ 아래 두 줄의 묶음) |
+| 날짜 없는 글(지금도 길잡이로 읽는 글 · 아래 두 묶음 빼고) | 43 곳 | 43 곳 모두 읽음 — 아래 표 | 확인함 21 · 후보 12 · 읽고 뺌 10 |
 | `docs/strike/owner_defaults_table.md`(확인표 장부) | 25 곳 · 18 길 | 25 줄 모두 읽음 | 확인함 25 — 그때 있던 파일을 적은 장부 줄이고 줄에 '지움' 밝힘이 없다 |
 | R2 설계 글 다섯(`docs/strike/r2_impl_spec.md` 32 · `r2_design_motion.md` 15 · `r2_design_physics.md` 13 · `r2_design_control.md` 10 · `r2p_design_B-force-budget.md` 3) | 73 곳 | 글 머리만 읽음 | 후보 73 — 글 머리가 '대상 코드: `wbs-impl` 가지'라 밝힘. `src/strike/` 는 본판에 생긴 적이 없다(지어지지 않은 설계) |
 | 날짜 붙은 기록(일지 · 결정 · 연구 글) | 203 곳 · 74 글 | 23 줄만 골라 읽음 | 후보 203 — 읽은 23 줄은 모두 '그때 쓴 도구 이름 · 그 뒤 지워짐 · 줄에 밝힘 없음' |
@@ -123,7 +123,7 @@
 | '선임 기록 physics2_round3' | `src/config.js:783 · 787` | 길이 아니라 줄인 이름 | 후보 (2) | — |
 | 지워진 도구를 가리킴 | `tools/sim/windmill_draw.py:1`(`tools/sim/windmill.mjs`) · `tools/sim/joint_range.mjs:25` · `tools/browser/cn_light_probe.mjs:5`(`tools/sim/cn_light_feel.mjs`) · `tools/motion/record_wbs.mjs:8` · `tools/sim/special_balance.mjs:2`(`docs/strike/special_balance_2026-10-27.md`) | 가리키는 파일이 본판에 없음 | 확인함 (5) | `windmill_draw.py` 는 그 도구가 쓴 JSON 을 그리는 짝이다 — 짝 잃은 도구 |
 
-나머지 안 밝힌 18 곳은 읽고 뺐다: '지움' · '임시 자료'라고 줄에 적은 것(`src/fighter.js:3979` · `src/slash_draw.js:2` · `src/weapon_measured.js:79` · `tools/browser/item_thumbs_page.js:26` · `tools/sim/lobby_fix.test.mjs:2`) · 없음을 시험하는 줄(`tools/sim/hp_strip.test.mjs:64` · `live_twin.mjs:117`) · 틀 이름(`tools/devmeet/publish.py:5 ~ 8`) · 그 밖 `tools/engine_build/README.md:16 · 21`(못 가름).
+나머지 안 밝힌 18 곳은 읽고 뺐다: '지움' · '임시 자료' · 다른 가지 이름을 줄에 적은 것(`src/fighter.js:3979` · `src/slash_draw.js:2` · `src/weapon_measured.js:79` · `tools/browser/item_thumbs_page.js:26` · `tools/sim/lobby_fix.test.mjs:2` · `tools/sim/chain_corr.mjs:3`) · 없음을 시험하는 줄(`tools/sim/hp_strip.test.mjs:64` 두 곳 · `live_twin.mjs:117`) · 틀 이름과 오류 글(`tools/devmeet/publish.py:5 ~ 8 · 71`) · 4 번 갈래에 적은 `.github/workflows/deploy.yml:54` · 그 밖 `tools/engine_build/README.md:16 · 21`(세 곳 — 못 가름).
 
 ---
 
@@ -133,7 +133,7 @@
 
 | 무엇 | 자리 | 근거 (읽은 줄) | 확신 | 치울 때 조심할 것 |
 |---|---|---|---|---|
-| 받침을 재는 도구가 통째로 남음 | `tools/sim/support_measure.mjs`(1,087 줄) | 머리말 '보이지 않는 받침 재기'. 본판 config 에 **없는** 열쇠 13 개를 읽음: `BODY.support`(170) · `supportStiffness`(172) · `supportDamping`(173) · `upperShare`(202) · `uprightAssist`(224) · `uprightStiffness`(231 · 235) · `legTorque`(868) · `GAIT.assist`(867) · `catchMode`(210 · 868) · `catchOff`(209) · `catchSag`(133) · `catchTilt`(134) · `handover`(218) | 확인함 | `tools/sim/getup_probe.mjs` · `tools/sim/chain_ledger.mjs` 가 이 파일을 가져다 쓴다 · `--root=` 로 옛 나무를 잴 수 있게 지은 도구다 — 통째로 지우기 앞서 그 둘을 볼 것 |
+| 받침을 재는 도구가 통째로 남음 | `tools/sim/support_measure.mjs`(1,087 줄) | 머리말 '보이지 않는 받침 재기'. 본판 config 에 **없는** 열쇠 13 개를 읽음: `BODY.support`(170) · `supportStiffness`(172) · `supportDamping`(173) · `upperShare`(202) · `uprightAssist`(224) · `uprightStiffness`(231 · 235) · `legTorque`(868) · `GAIT.assist`(867) · `catchMode`(210 · 868) · `catchOff`(209) · `catchSag`(133) · `catchTilt`(134) · `handover`(218) | 확인함 | 다른 도구가 가져다 쓰지는 않는다(`tools/sim/getup_probe.mjs:3` · `tools/sim/chain_ledger.mjs:10` 은 주석에서 이름만 듦 · `tools/sim/README.md` 에 적혀 있음). 머리말이 말하는 짝 `support_sweep.mjs` 는 본판에 없다. `--root=` 로 옛 나무를 잴 수 있게 지은 도구라, 옛 몸과 견줄 일이 남았는지 먼저 물을 것 |
 | 닻 열쇠를 읽는 도구 | `tools/sim/arm_arc_gauge.mjs:86` | `[닻] yaw 요구 토크 … 상한 ${CONFIG.BODY.anchorYawMax}` — 그 열쇠는 `src/config.js:799` 가 '닻과 함께 지움'이라 적음 | 확인함 | 찍는 값이 `undefined` |
 | 옛 걸음 스위치 `BODY.weightMode`('hybrid' / 'levitate') — config 에 없는데 도구가 읽고 씀 | `tools/sim/hybrid.mjs`(9 줄 — 빈 감싸개) · `tools/sim/with_config.mjs:4` · `tools/motion/record_wbs.mjs:35 · 146` · `tools/motion/record_game.mjs:37 · 79` · `tools/browser/live_diag.mjs:416` · `tools/sim/live_twin.mjs:505` · `thrust_review.mjs:276` · `ref_duel.mjs:125` · `armor_eval.mjs:388` · `support_measure.mjs:868 · 970` | 본판 `BODY` 묶음(`src/config.js:185 ~ 208`)에 `weightMode` 없음. `record_wbs.mjs:35` 는 없는 열쇠에 `'hybrid'` 를 써 넣음 | 확인함 | 찍는 글에 `undefined` 가 섞인다. `docs/handoff/weapon_pm_state.md:36` 이 아직 `node tools/sim/hybrid.mjs …` 를 명령으로 적는다 |
 | 옛 칸 표시(`BODY.chain · legTorque` · `GAIT.assist`) | `tools/browser/live_diag.mjs:414` · `tools/sim/live_twin.mjs:506` | 없는 열쇠를 `?? null` 로 읽어 찍음 | 확인함 | 늘 `null` |
@@ -153,7 +153,7 @@
 | 갈래 | 확인함 | 후보 | 덧 |
 |---|---|---|---|
 | 1. 안 읽히는 설정 | 2 (안 읽히는 열쇠 1 · 없는 열쇠 읽기 1) | 0 | 기계 후보 265 → 77 → 1 |
-| 2. 값 때문에 닿지 않는 길 | 8 | 6 | 날며 뛰기 = 설정 14 줄 + 코드 약 60 줄(+ 한 줄 안 가지 8 곳) + 시험 16 줄 |
+| 2. 값 때문에 닿지 않는 길 | 8 | 6 | 날며 뛰기 = 설정 14 줄 + 코드 약 67 줄(+ 한 줄 안 가지 10 곳) + 시험 16 줄 |
 | 3. 안 불리는 파일 · 함수 | 파일 0 · 함수 3 | 33 (시험만 부르는 메서드 4 · 내보내기 29) | 파일 280 · 내보내기 1,699 |
 | 4. 시험판의 흔적 | 5 곳(배포 걸음 셋 · 무시 목록 · 오프라인 목록) + 없음 확인 2(`tools/physics2_page` · `__stillnessP2`) | 0 | — |
 | 5. 글이 가리키는 없는 길(`docs/`) | 46 곳 | 288 곳 | 읽고 뺀 것 10 · physics2 길 28 곳은 모두 밝혀 적음(0) · 덧: 코드 주석 확인함 20 · 후보 2 |
@@ -161,8 +161,8 @@
 
 **가장 큰 덩이**
 
-1. `tools/sim/support_measure.mjs` — 1,087 줄(받침 재는 도구 · 없는 열쇠 13 개를 읽음 · 다른 두 도구가 가져다 씀).
-2. 날며 뛰기 — `src/` 약 74 줄(설정 14 + `src/gait.js` 약 48 + `src/fighter.js` 10 + 한 줄 안 가지 8 곳) + 시험 `tools/sim/run.test.mjs` 16 줄 + 탐침 4 줄.
+1. `tools/sim/support_measure.mjs` — 1,087 줄(받침 재는 도구 · 없는 열쇠 13 개를 읽음 · 가져다 쓰는 도구 없음).
+2. 날며 뛰기 — `src/` 약 81 줄(설정 14 + `src/gait.js` 약 57 + `src/fighter.js` 10 · 따로 한 줄 안 가지 10 곳) + 시험 `tools/sim/run.test.mjs` 16 줄 + 탐침 4 줄.
 3. 옛 걷기 사이클 `src/fighter.js:3125 ~ 3190` — 약 65 줄(후보: 누운 몸의 자세 값은 아직 이 길이 준다). 확인한 것만 치면 셋째는 배포의 physics2 걸음 — `.github/workflows/deploy.yml:31 ~ 59` 29 줄.
 
 (글 쪽 덩이: R2 설계 글 넷 1,954 줄이 본판에 생긴 적 없는 `src/strike/` 를 가리킨다 — 후보.)
