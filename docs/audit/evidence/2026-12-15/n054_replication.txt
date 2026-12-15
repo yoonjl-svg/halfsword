@@ -1,0 +1,4 @@
+# N-054 다시 재기 — 감사가 본판 23dfd501 에서 직접 돌림 (12/15 · 대본은 physics-2 의 r69/walk_act.mjs 에 r78/walk_act_zero.diff 를 댄 것 · 저장소 밖에서 돌림)
+# node walk_act.mjs --root=<본판 사본> --weapon=zweihander --act=side --zero=N --variants=576-639
+zero 12 (0.1 s 놓았다 옆): 넘어진 판 18 / 64   — 물리 2.0의 같은 묶음 값 18
+zero 1  (0.008 s 놓았다 옆): 넘어진 판 3 / 64    — 물리 2.0의 같은 묶음 값 3
