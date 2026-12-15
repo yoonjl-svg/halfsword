@@ -1,0 +1,94 @@
+diff --git a/src/iai_obi.js b/src/iai_obi.js
+index cb82d3bb..480a80d5 100644
+--- a/src/iai_obi.js
++++ b/src/iai_obi.js
+@@ -1113,10 +1113,27 @@ export function obiPush(f, pos, quat, quat0 = null) {
+   };
+   _po.copy(pos);
+   _qs1.copy(quat);
++  // 누운 몸: 찾은 자리(골반 틀)를 적어 둠 — 아무 자리도 못 찾을 때 · 붙들 때 씀 (hold = 붙든 자리) · 서 있으면 지움 (그림만)
++  const keep = (m, hold = false) => {
++    S.hold = hold;
++    if (!lie) { S.okPos = null; return m; }
++    (S.okPos ??= new THREE.Vector3()).copy(pos);
++    (S.okQuat ??= new THREE.Quaternion()).copy(quat);
++    return m;
++  };
++  // 지난 스텝을 붙든 자리로 넘겼으면(아래 맨 끝 — 아무 자리도 못 찾음) 그 자리에서 작게 밀어 되는 동안 그대로 — 다음 스텝에 처음 풀이 · 방향 찾기가 칼집을 뒤집지 않게
++  if (lie && S.hold && S.okPos) {
++    pos.copy(S.okPos);
++    quat.copy(S.okQuat);
++    const [m, l] = solve(ground);
++    if (l <= 0.002 && m <= 0.1) return keep(m, true);
++    pos.copy(_po);
++    quat.copy(_qs1);
++  }
+   let [moved, left] = solve(ground);
+   // 칼집을 30 cm 넘게 옮긴 풀이는 버림 (11/14 — 누운 몸 한 스텝에 칼집이 50 cm 튀고 사게오 끈(0.14 m)이 몸을 꿰뚫던 판 · 끈이 닿는 곳 밖)
+   const PUSH_MAX = 0.3;
+-  if (left <= 0.002 && moved <= PUSH_MAX) { S.turn = null; return moved; }
++  if (left <= 0.002 && moved <= PUSH_MAX) { S.turn = null; return keep(moved); }
+   const turnAt = (a) => {
+     pos.copy(_po);
+     quat.copy(quat0);
+@@ -1124,7 +1141,16 @@ export function obiPush(f, pos, quat, quat0 = null) {
+     [moved, left] = solve(ground);
+     return left <= 0.002 && moved <= PUSH_MAX;
+   };
+-  if (quat0 && S.turn != null && turnAt(S.turn)) return moved; // 지난 스텝에 찾은 방향 그대로 (누워 있는 동안 같은 자리 — 셈 한 번)
++  if (quat0 && S.turn != null && turnAt(S.turn)) return keep(moved); // 지난 스텝에 찾은 방향 그대로 (누워 있는 동안 같은 자리 — 셈 한 번)
++  // 돌린 방향이 더는 안 맞으면(몸이 굴러감) 다른 방향으로 뒤집기 전에 지난 자리에서 작게 밀어 봄 — 되면 그 자리를 붙듦(위 S.hold)
++  if (lie && S.turn != null && S.okPos) {
++    pos.copy(S.okPos);
++    quat.copy(S.okQuat);
++    const [m, l] = solve(ground);
++    if (l <= 0.002 && m <= 0.1) { S.turn = null; return keep(m, true); }
++    pos.copy(_po);
++    quat.copy(_qs1);
++  }
+   // 몸과 땅 사이에 끼임 (엎어지거나 왼쪽으로 누운 몸 — 배 앞 칼집 입이 몸 아래): 칼집을 골반 옆(칼집 쪽)으로 빼며 둘 다 비키는 자리를 찾음 (3 cm 씩 · 24 cm 까지)
+   quat.copy(_qs1);
+   _pl.set(0, 1, 0).applyQuaternion(quat).multiplyScalar(S.prof.len * 0.5).add(_po);
+@@ -1137,19 +1163,27 @@ export function obiPush(f, pos, quat, quat0 = null) {
+     for (const k of di === S.slideD || (!S.slideD && di === 0) ? ks : [1, 2, 3, 4, 5, 6, 7, 8]) {
+       pos.copy(_po).addScaledVector(dirs[di], 0.03 * k);
+       [moved, left] = solve(ground);
+-      if (left <= 0.002 && moved + 0.03 * k <= PUSH_MAX) { S.turn = null; S.slideK = k; S.slideD = di; return moved + 0.03 * k; }
++      if (left <= 0.002 && moved + 0.03 * k <= PUSH_MAX) { S.turn = null; S.slideK = k; S.slideD = di; return keep(moved + 0.03 * k); }
+     }
+   }
+   S.slideK = 0;
+   S.slideD = 0;
+   // 그래도 끼면(왼쪽으로 누운 몸 — 칼집 쪽이 땅): 칼집을 땅 위에 뉘인 채 수평 방향을 돌려 몸 밖 · 땅 위 자리를 찾음 (30° 씩 · 찾은 방향은 다음 스텝에 먼저)
+   if (quat0) {
+-    for (const a of TURNS) {
++    const t0 = S.turn ?? 0; // 지난 방향에 가까운 것부터 (누운 동안 칼집이 반대쪽으로 뒤집히지 않게)
++    for (const a of [...TURNS].sort((x, y) => Math.abs(x - t0) - Math.abs(y - t0))) {
+       if (a === S.turn) continue;
+-      if (turnAt(a)) { S.turn = a; return moved; }
++      if (turnAt(a)) { S.turn = a; return keep(moved); }
+     }
+   }
+   S.turn = null;
++  // 누운 몸에서 못 찾으면(12/15 — 새 몸은 더 납작하게 누워 왼쪽으로 누운 몸 한 스텝에 칼집 입이 땅으로 9 cm 듦): 지난 스텝에 찾은 자리(골반 틀)를 그대로 두고
++  //  땅 · 몸 밖으로 작게 밀어냄 — 몸은 한 스텝에 조금만 움직이니 칼집이 땅 위 몸 옆에 머묾(튀지 않음). 그림만
++  if (lie && S.okPos) {
++    pos.copy(S.okPos);
++    quat.copy(S.okQuat);
++    return keep(solve(ground)[0], true);
++  }
+   // 못 찾으면 몸을 먼저 — 땅 때문에 눕히기 전 칼집으로 되돌려 몸 밖으로만 (왼쪽으로 누운 몸: 칼집이 골반과 땅 사이 — 눕히면 골반을 지나고, 그대로면 몸 아래 땅으로 들어 몸에 가려짐)
+   pos.copy(_po);
+   if (quat0) quat.copy(quat0);
+diff --git a/tools/sim/known_failing.tsv b/tools/sim/known_failing.tsv
+index c4fe7ba6..9b999641 100644
+--- a/tools/sim/known_failing.tsv
++++ b/tools/sim/known_failing.tsv
+@@ -10,7 +10,6 @@ tools/sim/de_dirty.test.mjs	되살릴 과녁	실제 몸 — 1.0 m 안에서 밀
+ tools/sim/de_dirty.test.mjs	되살릴 과녁	칼 씨름 1] (기본 켬): 묶인 동안 상대가 지침(기력 0 아래)이면 묶임을 끝내며 세게 밀침 — 상대가 0.6 m 쯤 물러남(새 동작 없이 물리 밀침 + 균형 걸음) · 1.2 s 무너짐 · 그 순간 창 · 끄면 안 남
+ tools/sim/de_dirty.test.mjs	되살릴 과녁	파고들기 몸: 서서 앞으로 세게 밀면 박찬 앞 걸음 둘(× digV ÷ 앞 걷는 빠르기 · 파고들기 걸음 표시) · 기력 pushCost 한 번 · 셋째 걸음은 보통 · 넘어지지 않음 · 보통 걸음보다 1 m 에 빨리 닿음
+ tools/sim/finger_cut.test.mjs	되살릴 과녁	켬 = 의도대로: 허공 긋기 — arm · gain 은 칼끝 · 손이 빨라짐 (롱소드 · 우치가타나)
+-tools/sim/iai_obi.test.mjs	되살릴 과녁	⑩ 누운 몸 — 네 방향 쓰러짐에서 땅 · 몸통 · 다리 안 뚫음 · 칼집 쪽이 위인 몸도 칼집이 허공으로 서지 않음
+ tools/sim/iai_obi.test.mjs	되살릴 과녁	⑭ 쿠사나기 — 칼끝이 칼집 입으로 들어감 · 칼집 몸 옆으로 드는 스텝 없음 (사람 · AI 허리 대기)
+ tools/sim/it_back_cap.test.mjs	되살릴 과녁	실제 몸: 이어 물러서면 다섯째 디딤부터 뒷걸음 × 0.7 — 꾸준한 뒷걸음이 한도 없는 판의 0.6 ~ 0.8 배 · 멈추면 셈 0
+ tools/sim/motion_regress.test.mjs	되살릴 과녁	맞는 긋기(걸어 들어가 곁눈 베기): C 물리 두 수(걸음 운동량 · 칼날 자리 무게)를 빼면 11/16 값 그대로 — 차이는 C 몫뿐
