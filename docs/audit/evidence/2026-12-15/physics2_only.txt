@@ -1,0 +1,47 @@
+# 본판(23dfd501)에 없고 physics-2(1201ad0a)에만 있는 것 — 글(docs) 밖 · 감사가 12/15 19:10 KST 에 git diff --stat 으로 뜸
+# src 는 두 가지가 글자까지 같음(차이 0 줄). 아래는 tools 쪽뿐.
+ tools/physics2_page/build.mjs           | 227 +++++++++++++
+ tools/physics2_page/isolation_check.mjs | 150 +++++++++
+ tools/physics2_page/trial_storage.js    |  51 +++
+ tools/sim/arm_cmd_probe.mjs             |  37 +++
+ tools/sim/balance_gate.mjs              |  85 +++++
+ tools/sim/balance_scenes.mjs            | 214 ++++++++++++
+ tools/sim/bench/NOTES.md                |  45 +++
+ tools/sim/bench/contact.mjs             | 121 +++++++
+ tools/sim/bench/cuts.mjs                | 344 ++++++++++++++++++++
+ tools/sim/bench/dump_weapons.mjs        |  21 ++
+ tools/sim/bench/gains_i.json            | 173 ++++++++++
+ tools/sim/bench/game.mjs                | 202 ++++++++++++
+ tools/sim/bench/lib.mjs                 | 493 ++++++++++++++++++++++++++++
+ tools/sim/bench/out/.gitignore          |   2 +
+ tools/sim/bench/t_contact.mjs           |  97 ++++++
+ tools/sim/bench/t_digest.mjs            |  73 +++++
+ tools/sim/bench/t_main.mjs              |  79 +++++
+ tools/sim/bench/t_miss.mjs              |  68 ++++
+ tools/sim/bench/t_ref.mjs               |  24 ++
+ tools/sim/bench/t_sens.mjs              |  52 +++
+ tools/sim/bench/t_thrust.mjs            |  56 ++++
+ tools/sim/bench/t_tune_i.mjs            |  20 ++
+ tools/sim/bench/thrust.mjs              |  90 ++++++
+ tools/sim/bench/tune.mjs                |  23 ++
+ tools/sim/bench/weapons.json            | 292 +++++++++++++++++
+ tools/sim/chain.mjs                     |  49 +++
+ tools/sim/chain_probe.mjs               | 179 ++++++++++
+ tools/sim/fall_context.mjs              |  65 +++-
+ tools/sim/fall_mech.mjs                 | 128 ++++++++
+ tools/sim/getup_ledger.mjs              |  99 ++++++
+ tools/sim/legs_battery.mjs              | 558 ++++++++++++++++++++++++++++++++
+ tools/sim/legs_trace.mjs                | 333 +++++++++++++++++++
+ tools/sim/wb_gate.mjs                   | 176 ++++++++++
+ tools/sim/wb_measure.mjs                | 248 ++++++++++++++
+ 34 files changed, 4869 insertions(+), 5 deletions(-)
+
+# docs 쪽 크기(참고): physics-2 에만 있거나 다른 docs 파일 수
+   1259 docs/strike/physics2_proto
+     65 docs/strike/physics2_notes
+      3 docs/strike/physics2_baseline
+      1 docs/strike/token_ledger.md
+      1 docs/strike/physics2_trial_page_2026-11-25.md
+      1 docs/strike/physics2_state_2026-11-26.md
+      1 docs/strike/physics2_round7_2026-11-26.md
+      1 docs/strike/physics2_round6_2026-11-26.md
