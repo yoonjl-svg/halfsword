@@ -84,15 +84,23 @@ function pressUntilRun(R) {
   return o;
 }
 
+// 12/15 (감사 서른여섯째 2 — 시험만 · 줄은 그대로 · 걷는 길이만 여럿으로): 누르기 앞에 걷는 길이를 한 값(1.2 s)에 못박지 않고 RUN_TEMPO_WALKS 다섯 값으로 판을 따로 돈다.
+//  까닭[잰 12/15]: 이 시험이 보려는 것은 '버틴 셈이 빠른 디딤 가운데 차는 누름'인데, 그 누름이 생기는지는 걷기 시작부터 센 박자의 자리에 달려 있다 — 레이피어의 박자 한 바퀴 1.2 s 가운데
+//   빠른 디딤은 0.4 s 쯤(본판 d79f9847: 걷는 길이 1.0 ~ 1.35 s · 2.2 ~ 2.55 s 에서 걸림). 걷기의 시작 · 멈춤 도움을 켠 후보(physics2_proto/r89/aid_narrow.patch)는 그 자리가 0.25 s 늦어
+//   (1.25 ~ 1.65 s · 2.45 s ~) 1.2 s 한 값으로는 두 누름 모두 빠른 디딤 밖에 떨어져 아래 전제 줄이 깨졌다(고침을 못 보는 판). 0.25 s 씩 다섯 값은 박자 한 바퀴를 덮어
+//   (값 사이 0.25 s · 한 바퀴를 돌아온 틈 0.2 s — 둘 다 빠른 디딤 0.4 s 보다 짧음) 박자의 자리가 어디로 옮겨 가도 적어도 한 누름은 빠른 디딤 가운데 찬다. 씨앗은 이 판에 닿지 않음(같은 값).
+const RUN_TEMPO_WALKS = [1.0, 1.25, 1.5, 1.75, 2.0];
 test('뛰기 시작 (판 · 레이피어 — 이탈리아 박자 걸음): 버틴 셈이 빠른 디딤 가운데 차면 그 디딤이 끝난 첫 스텝에 켜진다 · 기다리는 몫은 걸음 하나 안', () => {
-  const R = round('rapier');
-  R.go(1.2, 0, 1);
   const got = [];
-  for (let c = 0; c < 2; c++) {
-    got.push(pressUntilRun(R));
-    R.go(1.0, 0, 1, 0); // 걷기로 (버틴 셈 · 뛰기 지움)
+  for (const w of RUN_TEMPO_WALKS) {
+    const R = round('rapier');
+    R.go(w, 0, 1);
+    for (let c = 0; c < 2; c++) {
+      got.push(pressUntilRun(R));
+      R.go(1.0, 0, 1, 0); // 걷기로 (버틴 셈 · 뛰기 지움)
+    }
+    R.G.world.free();
   }
-  R.G.world.free();
   for (const [c, o] of got.entries()) {
     assert.notEqual(o.n, null, `누름 ${c}: 뛰기가 켜져야`);
     assert.ok(!(o.kOn > 1), `누름 ${c}: 뛰기가 켜진 스텝에 빠른 걸음이 걸려 있음 (fastK ${o.kOn} · 스텝 ${o.n} · 버틴 셈이 찬 스텝 ${N_HOLD})`);
