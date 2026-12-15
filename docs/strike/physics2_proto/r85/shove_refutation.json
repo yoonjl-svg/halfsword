@@ -1,0 +1,67 @@
+{
+ "verdict": "서되 흠 있음",
+ "mustFix": [],
+ "shouldNote": [
+  "틱 세기가 한 번 어긋나면 끝까지 어긋난 채로 남고, 아무 알림도 없음(가장 큰 흠). 틱 세기는 '이 틱에 이미 밟은 몸이 다시 밟으면 새 틱'이라는 규칙에만 기댐. 그래서 차례상 맨 앞 몸이 한 틱을 건너뛰었다가 다시 밟거나, 새 몸이 이미 돌고 있는 world 의 맨 앞에 끼면, 그 몸은 늘 한 틱 앞 번호를 받음. 잰 값(1:1 · probe2 skipP): 차례가 PE · E · PE · PE 이면 둘째 틱부터 끝까지 'P 가슴 −320 / E 가슴 0', 곧 본판 흠과 같음. 셋 판(crowd '3 skip0 once')도 0 번 몸이 한 번 건너뛴 뒤로 Σ320 N 이 계속 남음. 이때 거꾸로 가는 힘(E→P)은 한 틱 늦게 걸리고, P 에 맡긴 힘 1 개가 늘 남아 있음. 지금 게임 길(main.js 둘 다 밟음 · match.js 는 가라앉은 죽은 몸만 건너뛰고 되돌아오지 않음 · 판마다 새 world)에서는 일어나지 않음. 앞으로 몸마다 멈칫을 따로 주거나, 되살아날 때 스텝을 건너뛰거나, 판 가운데 몸을 더하는 등 '건너뛰고 다시 밟는' 길이 생기면 소리 없이 깨짐.",
+  "한 몸만 밟는 장면(player.step 만 부름 · probe2 onlyP)에서는 상대의 _owedF 가 틱마다 1 개씩 끝없이 늘고(6 틱에 6 개), 상대 가슴에는 힘이 하나도 안 걸림. 본판도 이 장면에서는 이상함(지우지 않으니 상대 가슴 힘이 320 · 640 · 959 … 로 쌓임). 다만 고친 꼴에서는 메모리가 샘. 맡길 때(push) 지난 틱 것을 버리거나, 길이에 윗금을 두면 막을 수 있음.",
+  "가운데 몸이 한 틱 건너뛸 때(crowd '3 skip1 once' · 1:1 skipE)는 그 틱 하나만 짝이 깨지고(Σ≈320) 다음 틱에 돌아옴. 건너뛴 몸은 제 힘도 안 지우니 지난 틱 힘이 그대로 다시 들어가는데, 이건 본판에도 있는 일임. skipP back=E 에서는 끝에 P._owedF 1 개가 남음(새지는 않음).",
+  "정직 심판(honesty --scene=fight)은 두 칸 모두 '짝 안 맞는 몫 0 N·s' 로 읽음. 곧 심판은 이 흠을 보지 못함(resetForces 를 감싸지 않아 '건 힘'만 셈). 그래서 고침이 맞는지를 심판으로는 확인할 수 없음. 심판이 world.step 바로 앞의 rb.userForce() 를 읽게 하는 것이 나음.",
+  "사람 입력 탐침 walk_act 는 먼 장면(thrust · gap 25)과 가까운 장면(bump · gap 1.2) 모두 두 칸 출력이 글자까지 같음. 다만 가까운 장면에서도 gapMin 0.78 > 0.75 라 shove() 가 한 번도 힘을 걸지 않음. 스틱을 앞으로 밀고 걸어 들어가는 장면은 밀쳐내기 길을 건드리지 못함.",
+  "close_latch.test ②(1 fail)와 de_dirty.test(4 fail)는 본판 칸에서도 똑같이 실패함. 고침과는 무관한, 원래 있던 실패임."
+ ],
+ "couldNotBreak": [
+  "1:1 에서 차례와 무관함: PE · EP · 매 틱 차례를 바꿈 × 뒤로 당긴 쪽 P · E · PE 모두, world.step 바로 앞에서 두 가슴이 같은 크기 · 반대 방향임(−320/320 · −208/208 · −528/528). 첫 틱부터 그렇고, 한 틱 늦는 일도 두 번 걸리는 일도 없음.",
+  "world.step 뒤 가슴 빠르기(30 틱 · 4 dp)가 PE 와 EP 에서 완전히 같음. 고친 칸 PE 값이 본판 EP 값(그동안 맞던 쪽)과 같음.",
+  "무리 싸움(셋 · 넷 판, 한 몸을 둘이 밂 · 차례를 뒤집음): 모든 가슴 힘의 합이 매 틱 0 임(본판은 Σ238~320). 맡긴 힘도 남지 않음.",
+  "team_fight.test 12/12, de_dirty.test 14/18, close_latch.test 1/2: 두 칸의 통과 수가 같음(de_dirty · team_fight 는 시간 줄을 빼면 출력이 같음).",
+  "되살아남 · 죽음: 맡긴 힘은 shove() 머리에서 alive · revival 을 보기 전에 걸리므로, 같은 틱에 반작용만 남는 일이 없음. step() 안에서 shove() 보다 먼저 return 하는 길은 없음.",
+  "WeakMap 은 world 를 열쇠로 하므로 판마다 새 world 를 만들면(main.js:554 · harness) 옛 몸을 붙들지 않음. Set 은 한 틱만 붙듦."
+ ],
+ "checks": [
+  {
+   "what": "차례 · 틱 구멍 (1:1)",
+   "how": "refute/probe2.mjs: PE · EP · 번갈아 · 한 몸 건너뜀 · P 만 밟음. 두 칸에서 world.step 앞 userForce 를 읽음",
+   "result": "보통 차례는 모두 짝이 맞음. 'P 가 한 틱 건너뜀' 뒤로는 −320/0 이 계속됨(어긋남이 굳음). P 만 밟으면 _owedF 가 틱마다 늘어남"
+  },
+  {
+   "what": "무리 싸움",
+   "how": "refute/crowd.mjs (jelly_harness newMatch, 셋 · 넷, foe 를 손으로 정함)",
+   "result": "모두 밟으면 Σ0(본판은 Σ238~320). 0 번 몸이 한 번 건너뛰면 그 뒤 Σ320 이 계속됨"
+  },
+  {
+   "what": "물리 결과가 차례와 무관한가",
+   "how": "refute/velcmp.mjs: 30 틱 가슴 linvel 과 골반 사이 거리",
+   "result": "고친 칸은 PE = EP 가 비트까지 같음"
+  },
+  {
+   "what": "충격으로 바꾼 꼴(대안)",
+   "how": "refute/wtI (본판 사본, shove 를 applyImpulse(F·dt) 짝으로) + velcmp",
+   "result": "힘 꼴과 값이 다르고(첫 틱 P 0.896 대 0.869) 차례에 따라 값이 갈림(0.8959 대 0.8995). 더 낫지 않음"
+  },
+  {
+   "what": "정직 심판",
+   "how": "두 칸에서 honesty.mjs --scene=fight",
+   "result": "두 칸 모두 짝 안 맞는 몫 0 (심판은 이 흠을 보지 못함)"
+  },
+  {
+   "what": "사람 입력 탐침",
+   "how": "walk_act thrust(gap 25) · bump(gap 1.2), variants 0-1, 4 s, 출력을 cmp",
+   "result": "둘 다 같음. 다만 bump 에서도 shove 힘은 0 (gapMin 0.78)"
+  },
+  {
+   "what": "붙어 싸우는 시험",
+   "how": "node --test 로 team_fight · close_latch · de_dirty (shove · barge 이름의 .test 는 없음)",
+   "result": "통과 수가 같음 (12/12 · 1/2 · 14/18 — 실패는 본판과 같음)"
+  }
+ ],
+ "simplerForm": "충격으로 바꾸는 꼴은 써 볼 만하지 않음. 재 보니 값이 힘 꼴과 다르고, 컨트롤러가 이미 바뀐 빠르기를 읽게 되어 차례에 따라 값이 갈림. 세 부르는 곳(main · match · harness)에서 스텝 앞에 모든 몸의 힘을 한 번에 지우는 꼴도 있지만, 이렇게 바꾸면 tools/sim 의 손으로 돌리는 고리 여럿(m1_probe · jelly_harness · shove_check · support_measure …)을 모두 고쳐야 함. 하나라도 빠뜨리면 힘이 끝없이 쌓이므로 더 위험함. 더 튼튼한 쪽은 지금 패치는 그대로 두고 틱 세기만 바꾸는 것: world.step 이 불린 수를 세면 됨(world 마다 한 번 world.step 을 감싸거나, 부르는 쪽이 틱을 넘겨줌). 그러면 건너뜀 · 새 몸 · 한 몸만 밟기에도 어긋나지 않음. 치르는 값은 게임 코드에 숨은 감쌈이 하나 생기거나, 부르는 곳 셋에 한 줄씩 더해야 한다는 것. 그만큼 손대지 않으려면 적어도 맡길 때(push) n 이 지금 틱과 다른 옛 항목을 버려 새는 것을 막고, '건너뛰고 다시 밟는 길이 생기면 깨진다'는 말을 머리말에 적어 둘 것.",
+ "files": [
+  "$S/r85/refute/probe2.mjs",
+  "$S/r85/refute/crowd.mjs",
+  "$S/r85/refute/velcmp.mjs",
+  "$S/r85/refute/wtI",
+  "$S/r85/refute/tests.sum",
+  "$S/r85/refute/hon_wt0.txt",
+  "$S/r85/refute/hon_wtN.txt"
+ ]
+}

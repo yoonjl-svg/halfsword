@@ -1,0 +1,188 @@
+diff --git a/tools/sim/burst_whiff.test.mjs b/tools/sim/burst_whiff.test.mjs
+index 64a3d72b..6725711a 100644
+--- a/tools/sim/burst_whiff.test.mjs
++++ b/tools/sim/burst_whiff.test.mjs
+@@ -63,8 +63,10 @@ test('① 칼이 나가는 동안 뒤 박차기 + 몸에 안 닿고 끝남 → 
+   }
+ });
+ 
+-test('② 몸에 닿음(판정 문턱 밑 · 운동학 칼) · 그 몸이 센 맞힘 → 안 굳음 · 칼끼리 · 코등이 닿음(막기로 받아낸 칼)은 헛침 그대로 (11/19 몸에 안 닿으면 헛친 것)', () => {
+-  const D = duel(1.6); // 11/19 보정 v2 묶음: 1.3 m 에선 손으로 놓은 AI 꼴(날것 손 목표)의 칼이 첫 스텝에 사람 칼에 닿아 그 공격의 닿음이 됨 — 칼끝 거리 안 1.6
++test('② 몸에 닿음(판정 문턱 밑 · 운동학 칼) · 그 몸이 센 맞힘 → 안 굳음 · 칼끼리 · 코등이 닿음(막기로 받아낸 칼)은 헛침 그대로 (11/19 몸에 안 닿으면 헛친 것)', () => { for (const gap of BW1_GAPS) bw2Scene(gap); });
++/** ② 의 장면 — ① 과 같은 가슴 사이 셋(1.6 m 는 쉬던 칼이 굳은 다음 스텝에 사람 몸에 닿아 '두 스텝 뒤 닿음' 줄 앞에서 굳음이 걷힘 — 위 BW1_GAPS 주석) */
++function bw2Scene(gap) {
++  const D = duel(gap); // 11/19 보정 v2 묶음: 1.3 m 에선 손으로 놓은 AI 꼴(날것 손 목표)의 칼이 첫 스텝에 사람 칼에 닿아 그 공격의 닿음이 됨 — 칼끝 거리 안(BW1_GAPS)
+   try {
+     for (const hit of ['body', 'kin', 'landed']) {
+       swing(D);
+@@ -111,7 +113,7 @@ test('② 몸에 닿음(판정 문턱 밑 · 운동학 칼) · 그 몸이 센 
+   } finally {
+     D.G.world.free();
+   }
+-});
++}
+ 
+ test('③ 뒤 박차기 없이 헛침 → 안 굳음 · ④ 처음부터 칼끝 밖(닿지 않을 칼) → 박차도 안 굳음', () => {
+   const D = duel(1.3);
+diff --git a/tools/sim/close_latch.test.mjs b/tools/sim/close_latch.test.mjs
+index d1ec66e7..d2648fd1 100644
+--- a/tools/sim/close_latch.test.mjs
++++ b/tools/sim/close_latch.test.mjs
+@@ -43,7 +43,8 @@ test('① 쥔 채 걸어 들어오면 곧장 밀치기 · 밀치는 동안 새
+ });
+ 
+ test('② 탈진으로 풀린 누르기는 스틱을 한 번 놓아야 다시 (bargeEnd exhausted — 걸쇠처럼)', () => {
+-  const g = newRound({ weapon: 'longsword', seed: 7, gap: 0.6, sameLook: true });
++  // 장면: 겹치지 않게 세우고(① 과 같은 가슴 사이 1.6 m) 사람 몸이 쥔 채 걸어 들어가 누르기에 든 뒤 탈진으로 풀림 — 옛 장면(0.6 m 에 붙여 세움)은 새 몸에서 칼 · 팔이 겹쳐 1.38 m 로 벌어져 20 스텝 안에 안 붙음
++  const g = newRound({ weapon: 'longsword', seed: 7, gap: 1.6, sameLook: true, onFighter(f) { if (f.index === 0) f.humanInput = true; } }); // 사람 입력 몸 — 닿는 거리 CLOSE.startD 1.0 m (시뮬 몸은 reach 0.77 m 라 누르기 자리 0.73 ~ 0.80 m 와 여유가 없음)
+   g.ai.update = () => g.enemy.move.set(0, 0);
+   const P = g.player;
+   P.canShove = true;
+@@ -51,12 +52,15 @@ test('② 탈진으로 풀린 누르기는 스틱을 한 번 놓아야 다시 (b
+     for (let i = 0; i < 2.2 / DT; i++) g.step();
+     P.move.set(0, 1); P.stickX = 0; P.stickY = 1;
+     g.before = () => { P.move.set(0, 1); P.stickX = 0; P.stickY = 1; };
+-    for (let i = 0; i < 20 && !P.barge; i++) g.step();
+-    assert.ok(P.barge, '닿는 거리 안 · 쥔 채 밀치기');
++    for (let i = 0; i < 4 / DT && P.barge?.phase !== 'press'; i++) g.step(); // 걸어 들어가 밀치기 걸음 → 누르기 (탈진 해제는 누르기에서 남 · 걸음 요청이 걸린 동안은 걸쇠가 없어도 안 붙어 아래 줄이 헛돎)
++    assert.equal(P.barge?.phase, 'press', '닿는 거리 안 · 쥔 채 밀치기 → 누르기');
+     P.barge = null;
+     P.bargeEnd = 'exhausted'; // stamina.js stepClinch 의 '누르기 해제' 와 같은 끝
+-    for (let i = 0; i < 10; i++) g.step();
+-    assert.equal(P.barge, null, '탈진 해제 뒤 쥔 채로는 다시 안 붙음');
++    for (let i = 0; i < 10; i++) {
++      g.step();
++      assert.equal(P.barge, null, '탈진 해제 뒤 쥔 채로는 다시 안 붙음');
++      assert.ok(!P.gait.req && P.foeDistance() <= CLOSE.startD, `전제: 닿는 거리 안 · 걸린 걸음 요청 없음 — 걸쇠가 없다면 곧장 다시 붙을 자리 (가슴 사이 ${P.foeDistance().toFixed(3)})`);
++    }
+     g.before = () => { P.move.set(0, 0); P.stickX = 0; P.stickY = 0; };
+     g.step();
+     g.before = () => { P.move.set(0, 1); P.stickX = 0; P.stickY = 1; };
+diff --git a/tools/sim/de_dirty.test.mjs b/tools/sim/de_dirty.test.mjs
+index c8895bb9..42fca097 100644
+--- a/tools/sim/de_dirty.test.mjs
++++ b/tools/sim/de_dirty.test.mjs
+@@ -121,8 +121,9 @@ test('시작 거리: 사람 · AI 1.0 m(무기와 상관없이 — reach 가 더
+   assert.equal(closeRulesOn(sim), false);
+ });
+ 
+-/** 실제 몸 밀치기 장면: 사람(롱소드 · 무유파 아님)이 상대(AI 끔 — 서 있음)를 가슴 사이 d0 에서 앞으로 민다 */
+-function shoveScene(fn, { gap = 0.85, seed = 4 } = {}) {
++/** 실제 몸 밀치기 장면: 사람(롱소드 · 무유파 아님)이 상대(AI 끔 — 서 있음)에게 겹치지 않는 자리(세운 1.3 m — 가슴 사이 1.34 m)에서 앞으로 밀며 걸어 들어간다
++ *  (옛 장면은 0.85 m 에 붙여 세움 — 새 몸에서는 칼 · 팔이 겹쳐 판 시작 정지 동안 1.20 m 로 벌어져 '시작 가슴 사이 0.8 ~ 1.0' 전제가 안 섬) */
++function shoveScene(fn, { gap = 1.3, seed = 4 } = {}) {
+   const G = newRound({ weapon: 'longsword', seed, gap, onFighter(f) { if (f.index === 0) f.humanInput = true; } });
+   try {
+     G.ai.update = () => {};
+@@ -137,11 +138,18 @@ function shoveScene(fn, { gap = 0.85, seed = 4 } = {}) {
+ test('실제 몸 — 1.0 m 안에서 밀면 밀치기가 남(옛 판 reach 0.77 은 아직 안 남) · 누르기에 들면 묶임 1.2 s: 스틱을 놓아도 안 끝남 → 묶임이 풀리면 끝 · 쿨타임 2.0 s 안 새 밀치기는 묶임 없음', () => {
+   shoveScene(({ G, P, push }) => {
+     let d = P.foeDistance();
+-    assert.ok(d > 0.8 && d < 1.0, `시작 가슴 사이 ${d}`);
++    assert.ok(d > 1.0 && d < 1.5, `시작 가슴 사이 ${d} — 밀치기 거리(1.0 m) 밖에서 걸어 들어감`);
+     push(0.9);
+-    let tPress = null;
+-    for (let i = 0; i < 400 && tPress == null; i++) { G.step(); if (P.barge?.phase === 'press') tPress = G.t; }
++    let tPress = null, dShove = null;
++    for (let i = 0; i < 400 && tPress == null; i++) {
++      const dPrev = P.foeDistance();
++      G.step();
++      if (!P.barge) assert.equal(P.shoves, 0, '밀치기 전');
++      else if (dShove == null) { dShove = P.barge.d0; assert.ok(dPrev > 1.0 - 0.03, `1.0 m 에 들자마자 남 (앞 스텝 가슴 사이 ${dPrev})`); }
++      if (P.barge?.phase === 'press') tPress = G.t;
++    }
+     assert.ok(P.shoves >= 1 && tPress != null, '밀치기 → 누르기');
++    assert.ok(dShove <= 1.0 && dShove > CLOSE.reach(P.weapon) + 0.1, `밀치기가 난 가슴 사이 ${dShove} — 1.0 m 안 · 옛 판 reach ${CLOSE.reach(P.weapon)} 보다 먼 데서`);
+     assert.ok(P.barge.hold > 0);
+     push(0); // 스틱 놓음 — 묶인 동안은 안 끝남
+     let tEnd = null;
+diff --git a/tools/sim/known_failing.tsv b/tools/sim/known_failing.tsv
+index c4fe7ba6..e649bbbb 100644
+--- a/tools/sim/known_failing.tsv
++++ b/tools/sim/known_failing.tsv
+@@ -3,10 +3,7 @@
+ # 목록을 고칠 때(시험이 고쳐지거나 새로 깨짐을 받아들일 때)는 같은 커밋에 까닭을 적는다. 첫 목록: 11/29 감사 증거 failing_tests_640eaa2c.txt 와 본판 158cee70 실패 이름이 같음.
+ # 12/11 감사가 사장님 하루 위임으로 정함: '사장님 결정 기다림' 다섯은 사장님이 정하신 값이 그대로 유효해 되살릴 과녁 — 넷은 물리 2.0 다음 과제 · 뛰는 빠르기 5.0 은 큰 짓기라 뒤로.
+ tools/sim/ai_run.test.mjs	되살릴 과녁	② 셋 이상 판 AI 는 사람과 같은 규칙으로 뜀 (2:1 판 시작 — 짝의 둘째가 동료와 붙은 혼자에게 · 11/21 스틱을 끝까지 민 채 RUN.hold 를 걸은 뒤)
+-tools/sim/burst_whiff.test.mjs	되살릴 과녁	② 몸에 닿음(판정 문턱 밑 · 운동학 칼) · 그 몸이 센 맞힘 → 안 굳음 · 칼끼리 · 코등이 닿음(막기로 받아낸 칼)은 헛침 그대로 (11/19 몸에 안 닿으면 헛친 것)
+-tools/sim/close_latch.test.mjs	되살릴 과녁	② 탈진으로 풀린 누르기는 스틱을 한 번 놓아야 다시 (bargeEnd exhausted — 걸쇠처럼)
+ tools/sim/de_dirty.test.mjs	되살릴 과녁	거리 제한 없음: 칼 거리(measure.contact) 근처에서 시작해도 서지 않음(잡기 없음 · 그 안으로 더 들어감) — 옛 간격 잡기(시뮬 몸)는 칼 거리에서 섬
+-tools/sim/de_dirty.test.mjs	되살릴 과녁	실제 몸 — 1.0 m 안에서 밀면 밀치기가 남(옛 판 reach 0.77 은 아직 안 남) · 누르기에 들면 묶임 1.2 s: 스틱을 놓아도 안 끝남 → 묶임이 풀리면 끝 · 쿨타임 2.0 s 안 새 밀치기는 묶임 없음
+ tools/sim/de_dirty.test.mjs	되살릴 과녁	칼 씨름 1] (기본 켬): 묶인 동안 상대가 지침(기력 0 아래)이면 묶임을 끝내며 세게 밀침 — 상대가 0.6 m 쯤 물러남(새 동작 없이 물리 밀침 + 균형 걸음) · 1.2 s 무너짐 · 그 순간 창 · 끄면 안 남
+ tools/sim/de_dirty.test.mjs	되살릴 과녁	파고들기 몸: 서서 앞으로 세게 밀면 박찬 앞 걸음 둘(× digV ÷ 앞 걷는 빠르기 · 파고들기 걸음 표시) · 기력 pushCost 한 번 · 셋째 걸음은 보통 · 넘어지지 않음 · 보통 걸음보다 1 m 에 빨리 닿음
+ tools/sim/finger_cut.test.mjs	되살릴 과녁	켬 = 의도대로: 허공 긋기 — arm · gain 은 칼끝 · 손이 빨라짐 (롱소드 · 우치가타나)
+@@ -19,5 +16,4 @@ tools/sim/motion_regress.test.mjs	되살릴 과녁	허공 risoluto: 걸린 시
+ tools/sim/run.test.mjs	되살릴 과녁	공격 입력으로 끊으면 몸은 RUN.accel 안에서 걷는 빠르기로 줄어듦 (순간이동 없음)
+ tools/sim/run.test.mjs	되살릴 과녁(큰 짓기 · 뒤로)	빠르기 (11/20 사장님 '최소 5에서 6은 돼야겠던데?' — RUN.mul 3 → 11/21 '너무 빠르더라. 2.5배로 하고' 2.5): 보통 몸 뛰는 끝 실제 5.0 m/s · 날며 뜀(두 발 모두 뜬 몫) · 고른 빠르기에서 붙잡기 반사 · 넘어짐 없음 · 일본 J1 은 걷기 × 2.5 = 실제 3.5
+ tools/sim/run.test.mjs	되살릴 과녁	판 안: 뒤 끝으로 밀면 뛰지 않고 상대를 본 채 뒷걸음 · 옆 끝으로 뛰면 걷는 끝보다 빠르고 · 놓으면 서고 나서 상대 쪽으로 돌아옴 · 넘어지지 않음
+-tools/sim/secret_sfx.test.mjs	되살릴 과녁	AI 모르트슐라크 (독일 숙련도 5 · mordTick → mordGo): 누르기 · 창 동안 0 · 낸 순간 한 번 · g2
+ tools/sim/wrist_audit.test.mjs	되살릴 과녁	10/24 17:2x 뒤 탭 찌르기 (롱소드 황소 → 칼 내린 상대 · 1.5 ~ 2.3 m): 기본 찌름 판정 수 ≥ 전 판(돌림 · 교정 끔) · 머묾 손목 범위 안 — JOINTS.swivelThrust 0(17:2x 판)은 찌름 0
+diff --git a/tools/sim/secret_sfx.test.mjs b/tools/sim/secret_sfx.test.mjs
+index 5882045e..868b5d54 100644
+--- a/tools/sim/secret_sfx.test.mjs
++++ b/tools/sim/secret_sfx.test.mjs
+@@ -194,38 +194,52 @@ test('AI 고노센 (일본 숙련도 5 · AI 실행부 secretGo): 한 번 · g1
+   }
+ });
+ 
++// ⑧ 의 장면 (12/15 · 12/13 폼멜 AI 몫 시험 mordschlag.test.mjs MORD_AI_GAPS 와 같은 장면): 겹치지 않게 세우고 AI 가 앞으로 밀어 게임이 스스로 누르기를 건다
++//  (발을 묶지 않음 · 누르기를 손으로 걸지 않음 · 내기 시작하면 미는 것을 멈춤). 옛 장면(0.7 m 에 세우고 발을 묶은 채 E.barge 를 손으로 걺)은 새 몸에서 칼 · 팔이 겹쳐
++//  판 시작 정지 동안 벌어져 창은 열려도 붙은 거리 밖이라 내지 못했다(냄 null) — 장면 탓. 소리 줄(창 동안 0 · 낸 순간 한 번 · g2)은 그대로
++//  SFX_MORD_GAPS 세우는 가슴 사이(m — 폼멜 AI 몫의 잰 띠 1.05 ~ 1.2 의 가운데 두 칸) · SFX_MORD_STILL 밀기 앞에 가만히 두는 시간(s) · SFX_MORD_WAIT 내기를 기다리는 한도(s) · SFX_MORD_GAP_TOL 가만히 둔 뒤 벌어짐 허용(m)
++const SFX_MORD_GAPS = [1.1, 1.15], SFX_MORD_STILL = 0.3, SFX_MORD_WAIT = 10, SFX_MORD_GAP_TOL = 0.05;
++const sfxChestGap = (a, b) => Math.hypot(a.bodies.chest.translation().x - b.bodies.chest.translation().x, a.bodies.chest.translation().z - b.bodies.chest.translation().z);
+ test('AI 모르트슐라크 (독일 숙련도 5 · mordTick → mordGo): 누르기 · 창 동안 0 · 낸 순간 한 번 · g2', () => {
+-  const g = newRound({ weapon: 'longsword', weapon2: 'longsword', gap: 0.7, seed: 7, walls: false, AIClass: AI, persona: { proficiency: { german: 5 }, planOff: true } }); // 3 단계(11/14): 비기 셈을 보는 장면 — 독일 플랜 전 판(planOff · 인물 칸 없는 밀치기 몸 아님)
++  for (const gap0 of SFX_MORD_GAPS) {
++  const g = newRound({ weapon: 'longsword', weapon2: 'longsword', gap: gap0, seed: 7, walls: false, AIClass: AI, persona: { proficiency: { german: 5 }, planOff: true } }); // 3 단계(11/14): 비기 셈을 보는 장면 — 독일 플랜 전 판(planOff · 인물 칸 없는 밀치기 몸 아님)
+   const s = fakeSound();
+   const { W, reqs } = watchRound(g, s);
+-  const E = g.enemy, ai = g.ai;
++  const P = g.player, E = g.enemy, ai = g.ai;
+   try {
+     assert.equal(ai.secret?.name, 'mordschlag');
+     const S = ai.secret, PR = ai.press; // 판당 1 번 (10/29 19:5x — 다 쓰면 ai.secret · ai.press 를 비움 · dropSecret)
+     ai.watch = () => {};
+-    ai.moveFeet = function () { this.me.move.set(0, 0); this.me.stickX = 0; this.me.stickY = 0; };
+-    for (let i = 0; i < Math.round(0.3 / DT); i++) { g.step(); W.tick(); }
+-    E.barge = { phase: 'press' };
+-    let opened = null, fired = null, ended = null, quietBeforeFire = true;
+-    for (let i = 0; i < Math.round((CONFIG.SECRET.mordPress + 1.5) / DT); i++) { // 누르기 mordPress(실제 2 s · 게임 2.2) 뒤 창 · 냄 · 끝까지
++    E.canShove = true; // 싸우는 몸은 밀칠 수 있다 (main.js 가 판마다 두는 것)
++    let push = 0;
++    ai.moveFeet = function () { this.me.move.set(0, push); this.me.stickX = 0; this.me.stickY = push; };
++    for (let i = 0; i < Math.round(SFX_MORD_STILL / DT); i++) { g.step(); W.tick(); }
++    assert.ok(Math.abs(sfxChestGap(P, E) - gap0) <= SFX_MORD_GAP_TOL, `${gap0}: 겹치지 않게 세움 — 가만히 둔 뒤 가슴 사이 ${sfxChestGap(P, E).toFixed(3)} m (장면 전제)`);
++    assert.equal(E.barge, null, `${gap0}: 누르기를 손으로 걸지 않음 (장면 전제)`);
++    push = 1; // 실제 누르기처럼 앞으로 민다 — 밀치기 걸음 · 누르기는 게임이 건다 · 내기 시작하면 미는 것을 멈춘다
++    let pressed = false, opened = null, fired = null, ended = null, quietBeforeFire = true, fireGap = null;
++    for (let i = 0; i < Math.round(SFX_MORD_WAIT / DT) && ended == null; i++) {
+       g.step();
+       W.tick();
++      if (E.barge?.phase === 'press') pressed = true;
+       if (opened == null && PR.wins > 0) opened = g.t;
+-      if (fired == null && ai.secretRun?.stage === 'mord') fired = g.t;
++      if (fired == null && ai.secretRun?.stage === 'mord') { fired = g.t; fireGap = sfxChestGap(P, E); push = 0; }
+       if (fired == null && reqs.length) quietBeforeFire = false;
+       if (fired != null && ended == null && !ai.secretRun) ended = g.t;
+     }
+-    E.barge = null;
+     for (let i = 0; i < 120; i++) { g.step(); W.tick(); }
+-    assert.ok(opened != null && fired != null && ended != null, `창 ${opened} · 냄 ${fired} · 끝 ${ended}`);
+-    assert.ok(quietBeforeFire, '누르기 · 창 동안 소리 없음');
+-    assert.equal(ai.secretStat(S).fired, 1);
++    assert.ok(pressed, `${gap0}: 게임이 누르기를 검 (장면 전제)`);
++    assert.ok(opened != null && fired != null && ended != null, `${gap0}: 창 ${opened} · 냄 ${fired} · 끝 ${ended}`);
++    assert.ok(fireGap <= CONFIG.SECRET.mordCloseN, `${gap0}: 낼 때 가슴 사이 ${fireGap?.toFixed(3)} m — 붙은 거리 안 (장면 전제)`);
++    assert.ok(quietBeforeFire, `${gap0}: 누르기 · 창 동안 소리 없음`);
++    assert.equal(ai.secretStat(S).fired, 1, `${gap0}`);
+     assert.equal(reqs.length, 1, JSON.stringify(reqs));
+     assert.deepEqual([reqs[0].who, reqs[0].school, reqs[0].file, reqs[0].sounded], ['ai', 'german', G2, 1]);
+     assert.ok(Math.abs(reqs[0].t - fired) <= 2 * DT);
+   } finally {
+     g.world.free();
+   }
++  }
+ });
+ 
+ test('걸쇠 셈: 새 판 바탕(묵은 수는 안 터짐) · 같은 화면 둘이 내면 각자 유파로 한 번씩 · 수가 둘 올라도 한 번 · 잔상(instantArc)만 바뀌면 0 · 표에 없는 유파 0', () => {

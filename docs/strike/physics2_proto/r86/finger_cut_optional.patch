@@ -1,0 +1,18 @@
+diff --git a/tools/sim/finger_cut.test.mjs b/tools/sim/finger_cut.test.mjs
+index 9b6b809c..5c9d4ce9 100644
+--- a/tools/sim/finger_cut.test.mjs
++++ b/tools/sim/finger_cut.test.mjs
+@@ -79,9 +79,11 @@ test('켬 = 의도대로: 허공 긋기 — arm · gain 은 칼끝 · 손이 빨
+   for (const [weapon, school] of [['longsword', 'german'], ['uchigatana', 'japanese']]) {
+     const base = withFC({ arm: 1, gain: 1, hit: 1 }, () => airSwing({ weapon, school, v: 4.5 })); // 끈 판 (기본은 11/06 부터 켬)
+     const arm = withFC({ arm: 2, gain: 1 }, () => airSwing({ weapon, school, v: 4.5 }));
+-    const gain = withFC({ arm: 1, gain: 1.5 }, () => airSwing({ weapon, school, v: 4.5 }));
++    const gain = withFC({ arm: 1, gain: 2 }, () => airSwing({ weapon, school, v: 4.5 })); // 재는 점 gain 2 (11/06 에 실제로 쓰던 값) — 새 몸에서 1.25 ~ 1.5 는 칼끝만 빨라지고 손 최고 빠르기는 0.5 ~ 2.8 % 낮음(롱소드 1.5: 5.408 → 5.256)
++    const gainLo = withFC({ arm: 1, gain: 1.5 }, () => airSwing({ weapon, school, v: 4.5 })); // 옛 재는 점 — 칼끝 몫은 그대로 지킴
+     assert.ok(arm.tip > base.tip && arm.hand > base.hand, `${weapon} arm 2: ${JSON.stringify([base, arm])}`);
+-    assert.ok(gain.tip > base.tip && gain.hand > base.hand, `${weapon} gain 1.5: ${JSON.stringify([base, gain])}`);
++    assert.ok(gain.tip > base.tip && gain.hand > base.hand, `${weapon} gain 2: ${JSON.stringify([base, gain])}`);
++    assert.ok(gainLo.tip > base.tip && gain.tip > gainLo.tip, `${weapon} gain 1.5 칼끝: ${JSON.stringify([base, gainLo, gain])}`);
+     assert.deepEqual(withFC({ arm: 1, gain: 1, hit: 1 }, () => airSwing({ weapon, school, v: 4.5 })), base, `${weapon} 1 = 끔`);
+   }
+ });

@@ -1,54 +1,58 @@
+diff --git a/src/body_reads.js b/src/body_reads.js
+index f4c60498..f6c56243 100644
+--- a/src/body_reads.js
++++ b/src/body_reads.js
+@@ -77,8 +77,10 @@ export function installBodyReads(RAPIER) {
+   for (const m of methods(W)) {
+     if (WORLD_KEEP.has(m) || m.startsWith('timing')) continue;
+     const f = W[m];
++    const isStep = m === 'step';
+     W[m] = function (...a) {
+       EPOCH++;
++      if (isStep) this._stepN = (this._stepN | 0) + 1; // 이 세계의 물리 스텝 수 = 틱 번호 (12/15 — fighter.js 의 밀쳐내기 짝 힘이 '상대가 이 틱에 이미 밟았나'를 가르는 데 읽음)
+       try {
+         return f.apply(this, a);
+       } finally {
 diff --git a/src/fighter.js b/src/fighter.js
-index 34db2106..551da622 100644
+index 34db2106..05014666 100644
 --- a/src/fighter.js
 +++ b/src/fighter.js
-@@ -611,6 +611,19 @@ function putState(b, o = {}) {
-   return o;
- }
- 
-+// 밀쳐내기 짝 힘 (12/15 흠 고침 — 도움 아님): 몸은 제 스텝 머리에서 제 몸에 쌓인 힘을 지운다(step 의 resetForces). 그래서 먼저 밟는 몸이 '상대 가슴'에 건 힘은
-+//  상대의 스텝 머리에서 지워지고 제 가슴의 반작용만 남았다(짝 없는 밖 힘). 고침: 상대가 이 틱에 아직 안 밟았으면 그 힘을 상대에게 맡겨 두고(_owedF),
-+//  상대가 제 힘을 지운 뒤 제 shove() 머리에서 건다 · 이미 밟았으면 바로 건다 → 스텝 차례와 무관하게 두 가슴에 같은 크기 · 반대 방향.
-+//  틱 세기: 같은 world 에서 이미 이 틱에 밟은 몸이 다시 밟으면 새 틱(몸마다 틱에 한 번 밟는다 — main.js · match.js · harness_m.mjs 모두). 지난 틱에 맡겨진 힘은 버린다(쉬는 몸).
-+const _stepTicks = new WeakMap(); // world → { n, seen }
-+function stepTick(f) {
-+  let t = _stepTicks.get(f.world);
-+  if (!t) _stepTicks.set(f.world, (t = { n: 0, seen: new Set() }));
-+  if (t.seen.has(f)) { t.n++; t.seen.clear(); }
-+  t.seen.add(f);
-+  return t.n;
-+}
-+
- export class Fighter {
-   /**
-    * @param {object} o
-@@ -1610,6 +1623,10 @@ export class Fighter {
+@@ -1610,6 +1610,15 @@ export class Fighter {
     * 아주 가까우면(몸이 닿으면) 물러날 생각이 없어도 조금은 밀어낸다.
     */
    shove() {
-+    if (this._owedF) { // 상대가 이 틱에 먼저 밟으며 내 가슴에 맡긴 힘: 내가 제 힘을 지운 뒤인 지금 건다 (지난 틱 것은 버림 · 정직 심판이 '밀쳐내기' 이름으로 두 몸 합을 읽게 이 함수 안에서)
-+      for (const o of this._owedF) if (o.n === this._tickN) o.rb.addForce(o.F, true);
++    //  짝 힘 (12/15 흠 고침 — 도움 아님): 몸은 제 스텝 머리에서 제 몸에 쌓인 힘을 지운다(step 의 resetForces). 그래서 먼저 밟는 몸이 '상대 가슴'에 건 힘은
++    //   상대의 스텝 머리에서 지워지고 제 가슴의 반작용만 남았다(짝 없는 밖 힘 — 저장소 첫 판부터). 고침: 상대가 이 틱에 아직 안 밟았으면 그 힘을 상대에게도 맡겨 두고(_owedF),
++    //   상대가 제 힘을 지운 뒤 제 shove() 머리(여기)에서 다시 건다 → 스텝 차례와 무관하게 두 가슴에 같은 크기 · 반대 방향. 상대가 이미 밟았거나 안 밟는 몸이면 전과 한 글자도 같다.
++    //   틱 = 이 세계의 물리 스텝 수(world._stepN — body_reads.js 가 world.step 마다 올림) · 몸이 밟은 틱은 step 머리에서 _tickN 에 적는다. 지난 틱에 맡겨진 힘은 버린다(스텝을 건너뛴 몸).
++    const tick = this.world._stepN | 0;
++    if (this._owedF) {
++      if (this._owedN === tick) for (const o of this._owedF) this.bodies.chest.addForce(o, true);
 +      this._owedF = null;
 +    }
      const f = this.foe;
      if (!f || !f.alive || this.revival || f.revival || this.muscle < 0.5) return; // 부활하는 동안엔 밀지도 밀리지도 않는다
      if (this.state !== 'stand' && this.state !== 'kneel') return;
-@@ -1625,7 +1642,9 @@ export class Fighter {
+@@ -1625,7 +1634,13 @@ export class Fighter {
      if (dir.lengthSq() < 1e-6) return;
      dir.normalize();
      const F = BODY.shoveForce * amt * this.muscle * this.strength * (0.4 + 0.6 * this.limbs.armO);
 -    f.bodies.chest.addForce({ x: dir.x * F, y: 0, z: dir.z * F }, true);
 +    const Ff = { x: dir.x * F, y: 0, z: dir.z * F };
-+    if (f._tickN === this._tickN && f.world === this.world) f.bodies.chest.addForce(Ff, true); // 상대가 이 틱에 이미 밟음(제 힘을 이미 지움) → 바로
-+    else (f._owedF ??= []).push({ n: this._tickN, rb: f.bodies.chest, F: Ff }); // 아직 안 밟음 → 상대가 제 힘을 지운 바로 뒤에
++    f.bodies.chest.addForce(Ff, true); // 전과 같이 바로 건다 — 상대가 이 틱에 이미 밟았거나 이 틱에 안 밟는 몸이면 이것이 그대로 물리 스텝에 들어간다
++    if (!(f._tickN === tick && f.world === this.world)) {
++      // 상대가 이 틱에 아직 안 밟음: 곧 밟으면 제 스텝 머리에서 위 힘을 지우므로, 지운 뒤 다시 걸 수 있게 맡겨 둔다 (지난 틱 것은 여기서 버림 — 안 밟는 몸에 쌓이지 않게)
++      if (f._owedN !== tick) (f._owedN = tick), (f._owedF = []);
++      f._owedF.push(Ff);
++    }
      this.bodies.chest.addForce({ x: -dir.x * F, y: 0, z: -dir.z * F }, true);
    }
  
-@@ -1799,6 +1818,7 @@ export class Fighter {
+@@ -1799,6 +1814,7 @@ export class Fighter {
      this.muscle += (targetMuscle - this.muscle) * Math.min(1, dt * (targetMuscle > this.muscle ? 4 : 12));
  
      for (const { rb } of this.meshes) rb.resetForces(true), rb.resetTorques(true);
-+    this._tickN = stepTick(this); // 이 틱에 밟았다는 표 (밀쳐내기 짝 힘 — 위 stepTick 머리말 · 힘은 여기서 안 건다: 맡겨진 힘은 shove() 머리에서)
++    this._tickN = this.world._stepN | 0; // 이 틱에 밟았다는 표 (밀쳐내기 짝 힘 — shove 머리말)
      this.jolt = Math.max(0, this.jolt - dt / RECOIL.joltTime);
  
      if ((this.humanInput && !this.aiControlled) || this.run || this.runReach > 0) runStep(this, dt); // 뛰기 (11/18 — src/run.js: 들어감 · 나감 · 뛰는 쪽 · 조종 입력을 몸 틀로) — 사람 몸은 늘(예전 그대로) · 다른 몸은 스틱 길 몫(runReach)을 둔 때부터(11/19 셋 이상 판 AI — ai_run.js) · 1:1 AI · 시뮬 대본 몸은 두지 않아 안 부름
