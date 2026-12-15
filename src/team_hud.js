@@ -99,13 +99,13 @@ export function createTeamHud(doc = document) {
       if (!behind && Math.abs(x) <= 1 && Math.abs(y) <= 1) {
         // 화면 안: 상대(1 편)만 머리 위(기력 막대 · 체력 칸 위)에 작게 아래로 — 내 편은 없음 · 11/18 막대 자리(머리 위 0.28 m)에서 화면 px 로 위 (HEAD_MARK_UP — 멀어도 칸에 안 겹침)
         const h = f.bodies.head.translation();
-        const veiled = !!hiddenBy?.(f, _w.set(h.x, h.y + 0.28, h.z)); // 벽 너머: 세모만 흐리게 (막대는 숨김 — 자리는 알되 몸 상태는 안 보임)
         _v.set(h.x, h.y + 0.28, h.z).project(camera);
         const hy = ((1 - _v.y) / 2) * height - HEAD_MARK_UP();
         if (f.team === 0 || f === me || _v.z > 1 || Math.abs(_v.x) > 1 || Math.abs(_v.y) > 1 || hy < 0) {
           a.style.display = 'none';
           continue;
         }
+        const veiled = !!hiddenBy?.(f, _w.set(h.x, h.y + 0.28, h.z)); // 벽 너머: 세모만 흐리게 (막대는 숨김 — 자리는 알되 몸 상태는 안 보임) · 숨길 표시(내 편 · 내 몸 · 화면 밖)는 셈하지 않음 (감사 12/15)
         a.style.display = '';
         a.dataset.kind = 'head';
         if (a.dataset.warn) (a.dataset.warn = ''), (a.style.borderBottomColor = TEAM_COLORS[f.team] ?? '#888'); // 등 뒤 알림이 걷힘 (화면 안)
