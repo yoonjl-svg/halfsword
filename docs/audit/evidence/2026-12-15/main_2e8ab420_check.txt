@@ -1,0 +1,27 @@
+# 본판 2e8ab420(밀쳐내기 짝 고침이 든 뒤) — 감사가 12/16 01:39 ~ 01:56 KST 에 직접 돌림
+## node tools/sim/test_known.mjs (끝줄)
+# tests 1003
+# pass 984
+# fail 19
+# 아는 깨짐 대조: 실패 19 · 목록 19 · 새로 깨짐 0 · 새로 고쳐짐 0
+종료 코드 0
+## bash tools/gate/measure.sh --check
+fights12 47a92ede
+live 83f082b4
+ft 7a04784e
+ftd c51ca45c
+hon dff58267
+hon_share 0.2
+corr 12/12
+smoke 34/34
+smoke_hash 82583ac6
+match_twin 47a92ede
+team_fights 4e1b66f8
+build 0
+namepolicy 0
+GATE OK
+종료 코드 0
+## 밀쳐내기 확인 대본(일꾼이 쓴 대본을 감사가 고친 본판과 고치기 앞 본판에 돌림)
+고친 본판 2e8ab420 — player 가 밀쳐냄: 스텝 뒤 player 가슴 x −319.9 · enemy 가슴 x +319.9 / enemy 가 밀쳐냄: −18.2 · +18.2
+고치기 앞 23dfd501 — player 가 밀쳐냄: 스텝 뒤 player 가슴 x −319.9 · enemy 가슴 0 / enemy 가 밀쳐냄: −18.2 · +18.2
+## 들어간 줄: git show 2e8ab420 -- src 의 바뀐 줄 23 개가 physics-2 r85/shove_pair.patch 의 바뀐 줄과 같음(앞 공백을 빼고 견줌)
