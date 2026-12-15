@@ -19,3 +19,9 @@ secret_sfx.test.mjs:205 AI 모르트슐라크 ⑧: 1.1: 창 null · 냄 null · 
 제동만: ai_intercept 10/0 · mordschlag 4/0 · motion_regress 12/4(talhoRodeado dur 1.575) · run_burst_foot 12/0 · secret_sfx 13/0
 첫걸음만: ai_intercept 10/0 · mordschlag 3/1 · motion_regress 13/3 · run_burst_foot 11/1 · secret_sfx 12/1
 본판: ai_intercept 10/0 · mordschlag 4/0 · motion_regress 13/3 · run_burst_foot 12/0 · secret_sfx 13/0
+
+# 좁힌 꼴 · 제동만(첫걸음 0)의 시험 전체 (20:19 UTC): # tests 1010 # pass 992 # fail 18 
+# 아는 깨짐 대조: 실패 18 · 목록 15 · 새로 깨짐 3 · 새로 고쳐짐 0
+# 새로 깨짐: ⑤ 뚫음 · 틈 한도 — 쉬는 칼집은 골반 · 배 겉에서 0 ~ 1.5 cm · 몸통 뚫음 0.5 cm 아래 · 다리 · 가슴 안 닿음 · 땅 안 듦 (동작 대본)
+# 새로 깨짐: 판 (씨앗 넷 · 서 있는 상대): 물러나며 탭이 날개 접기로 나가 허리(배 · 골반)를 침 · 손목 사람 범위
+# 새로 깨짐: 허공 talhoRodeado: 걸린 시간 · 칼끝 길 · 칼끝 최고 = 11/16 ± 5 % · 같은 수가 남
