@@ -1,13 +1,16 @@
 // ─────────────────────────────────────────────────────────────
 //  honesty.mjs — 물리 정직성 지표 H1 (물리 2.0 · 0 단계 · docs/strike/physics2_plan_2026-11-23.md §4 · §8). 재기만 한다 — 몸에 아무것도 걸지 않는다.
 //
-//   node tools/sim/honesty.mjs [--scene=stand|stand30|walk|walkstop|strafe|back|kick|stroke|fight|school|all] [--kick=40 (N·s)] [--kickdir=front|back|left|right] · ragdoll(바닥값) · perf [--compare=<기준 json — 지문 견줌>] [--cells=유파:무기:상대,…] [--weapon=longsword] [--seed=7] [--secs=30] [--fam=diagR] [--json=<파일>] [--root=<트리>] [--selftest]
+//   node tools/sim/honesty.mjs [--scene=stand|stand30|walk|walkstop|strafe|back|kick|stroke|fight|school|all] [--kick=40 (N·s)] [--kickdir=front|back|left|right] · ragdoll(바닥값) · perf [--compare=<기준 json — 지문 견줌>] [--cells=유파:무기:상대,…] [--weapon=longsword] [--seed=7] [--secs=30] [--fam=diagR] [--json=<파일>] [--root=<트리>] [--aids (도움 이름별 표 · 지워진 힘 · 밀쳐내기 짝 힘 — 기본 출력 뒤에 덧붙음)] [--selftest]
 //
 //  H1 = 몸(14 강체 + 칼)이 받는 힘 가운데 '몸 밖'에서 온 몫. 힘 몫과 일 몫을 따로 적는다 (감사 11/24: 선 몸은 받침이 한 일이 0 이라 일만으로는 안 보인다).
 //   밖 = 받침(support) · 걷기 밀기(push) · 닻 모터 토크(anchor) · 엔진 감쇠(damp) · 속도 직접 쓰기(write) · 질량 바뀜(mass) · 그 밖 짝 없는 선언 힘(unpaired)
 //   안 = 근육 쌍(한 단계의 선언 힘 합 = 0 인 몫) · 발 핀(pin — 마찰 모형) · 엔진이 푼 것(땅 접촉 · 관절 · 상대와의 접촉 = 잔차 res)
 //   따로 = 밀쳐내기(shove — 쌍이지만 닿아서 생긴 힘이 아님) · 판정 뒤 충격(combat — 끌림 · 되튐 · 규칙 충격. 쌍 여부는 두 몸 합으로 검산)
+//   밀쳐내기는 두 몸 사이 짝 힘(합 0 · 도움 아님): 두 싸움꾼을 함께 잴 때 두 장부의 합을 맞춰 보고(--aids 줄), 합이 0 이 아닌 나머지만 밖 힘(갈래 shoveOut)으로 센다 (12/15).
 //  재는 법: 강체 메서드(addForce … applyImpulse · setLinvel · setAngvel)를 감싸 선언 힘을 단계 이름표와 함께 적고(인자는 그대로 넘김),
+//   쌓이는 힘(addForce · addForceAtPoint · addTorque)은 resetForces · resetTorques 도 감싸 world.step 에 실제로 닿은 것만 센다 — 걸었다가 스텝 앞에 지워진 것은 '지워짐'으로 따로 (12/15 · 감사 force_map 4-2).
+//   도움 이름별: src/fighter.js driveAid 가 이름마다 건 것을 적어 둔 기록(aidRec · AID_NAMES)을 읽어 이름마다 평균 · 스텝 최고 · 걸린 스텝 몫 (--aids). 이름 합은 갈래 aid 합과 스텝마다 벡터로 맞춰 본다.
 //   스텝마다 운동량 P · 에너지 E 표본을 떠서 잔차 res = dP/dt − M g − Σ선언 − 감쇠 로 엔진이 준 힘(땅 + 접촉)을 얻는다 (계 선운동량 — 정확).
 //   닻 토크는 엔진 모터라 직접 못 읽는다 → 넘어간 k · d 로 다시 셈 τ̂ = −(k·e + d·ω_rel) (chain_ledger.mjs 와 같은 식 · 묵시 풀이라 ± 20 % 쯤).
 //   엔진 감쇠: Rapier 는 풀이 뒤 v ← v/(1 + c·dt) → 충격량 = −m·v_뒤·c·dt (회전도 같은 꼴). world.step 바로 뒤 속도로 셈.
@@ -76,7 +79,7 @@ const OFF_F = [150, 250];
 
 const AXG = { x: 3, z: 4, y: 5 }; // 닻 generic 관절의 raw 축 (chain_ledger.mjs · 측정 10/7)
 const PAIRED = new Set(['sword', 'offhand', 'muscle', 'elbowG', 'track', 'anat', 'swing']); // 한 몸 안에서 짝이 맞아야 하는 단계 — 안 맞는 몫은 unpaired 로
-const OUT = ['support', 'push', 'anchor', 'damp', 'write', 'mass', 'unpaired', 'aid'];
+const OUT = ['support', 'push', 'anchor', 'damp', 'write', 'mass', 'unpaired', 'aid', 'shoveOut']; // shoveOut = 밀쳐내기 짝 힘이 두 몸 합으로 0 이 아닌 나머지 (hook — 두 싸움꾼을 함께 잴 때만)
 const SHARED = { phase: 'other', sets: [] }; // 단계 이름표는 한 번에 하나 (모든 장부가 같이 봄)
 
 /** 맨몸 체중 (N) — 도움 · 받침을 '÷ 체중' 으로 적을 때 쓰는 하나뿐인 분모. 싸움꾼 자기 토막들의 충돌 모양 질량 합 × 중력.
@@ -103,17 +106,27 @@ export function attach(world, named, opts = {}) {
   L.bareMg = f ? bareWeight(f, g) : null; // 맨몸 체중 (칼 · 덧질량 빼고) — 붙일 때 한 번
   const A = (k) => (L.acc[k] ||= { Fimp: 0, Fy: 0, Timp: 0, Wabs: 0, Wpos: 0, Wneg: 0, n: 0 });
   let decl = [];
+  // 쌓인 힘 · 토크 (12/15 고침 — 감사 force_map 4-2): addForce · addForceAtPoint · addTorque 는 엔진처럼 지울 때(resetForces · resetTorques)까지 몸에 남고,
+  //  world.step 이 닿는 때(mid) 남아 있는 것만 '이 스텝에 걸린 것'으로 센다. 걸었다가 스텝 앞에 지워진 것은 세지 않고 L.wiped 에 따로(갈래마다 N·s · N·m·s · 번).
+  //  충격량 · 속도 쓰기(applyImpulse … setLinvel · setAngvel)는 건 때 바로 속도를 바꾸므로 예전처럼 건 스텝에 센다.
+  let held = [], landed = null;
+  L.wiped = {};
+  const wipe = (d, F, T) => { if (d.ghost || d.hit) return; // 한 번이라도 world.step 에 닿은 것(hit)을 지우는 것은 엔진의 보통 지움 — 안 적음
+    const x = (L.wiped[d.kind] ||= { Ns: 0, Nms: 0, n: 0 }); if (F) x.Ns += len(F) * DT; if (T) x.Nms += len(T) * DT; x.n++; };
   const mine = new Map(bodies.map((b, i) => [b.handle, i]));
   bodies.forEach((rb, bi) => {
     const o = {};
-    for (const k of ['addForce', 'addForceAtPoint', 'addTorque', 'applyImpulse', 'applyImpulseAtPoint', 'applyTorqueImpulse', 'setLinvel', 'setAngvel', 'setTranslation', 'setRotation']) o[k] = rb[k];
+    for (const k of ['addForce', 'addForceAtPoint', 'addTorque', 'applyImpulse', 'applyImpulseAtPoint', 'applyTorqueImpulse', 'setLinvel', 'setAngvel', 'setTranslation', 'setRotation', 'resetForces', 'resetTorques']) o[k] = rb[k];
     // 자리 직접 놓기 (운동학 칼 · 순간 이동): 힘이 아니라 자리를 쓴다 → 스텝 수 · 옮긴 질량 × 거리로 따로 센다
     rb.setTranslation = function (t, w) { const t0 = this.translation(); L.place.calls++; L.place.kgm += this.mass() * Math.hypot(t.x - t0.x, t.y - t0.y, t.z - t0.z); placedNow = true; if (bi === iSword) swordNow = true; return o.setTranslation.call(this, t, w); };
     rb.setRotation = function (q, w) { L.place.calls++; placedNow = true; if (bi === iSword) swordNow = true; return o.setRotation.call(this, q, w); };
     const com = () => cv(rb.worldCom());
-    rb.addForce = function (F, w) { decl.push({ bi, r: V3(), p: com(), F: cv(F), T: null, kind: SHARED.phase }); return o.addForce.call(this, F, w); };
-    rb.addForceAtPoint = function (F, P, w) { decl.push({ bi, r: sub(cv(P), com()), p: cv(P), F: cv(F), T: null, kind: SHARED.phase }); return o.addForceAtPoint.call(this, F, P, w); };
-    rb.addTorque = function (T, w) { decl.push({ bi, r: null, F: null, T: cv(T), kind: SHARED.phase }); return o.addTorque.call(this, T, w); };
+    rb.addForce = function (F, w) { held.push({ bi, r: V3(), p: com(), F: cv(F), T: null, kind: SHARED.phase }); return o.addForce.call(this, F, w); };
+    rb.addForceAtPoint = function (F, P, w) { held.push({ bi, r: sub(cv(P), com()), p: cv(P), F: cv(F), T: null, kind: SHARED.phase }); return o.addForceAtPoint.call(this, F, P, w); };
+    rb.addTorque = function (T, w) { held.push({ bi, r: null, F: null, T: cv(T), kind: SHARED.phase }); return o.addTorque.call(this, T, w); };
+    // 지우기: 엔진은 힘(선) · 토크를 따로 쌓는다 — 점에 건 힘은 선 힘 + 팔 × 힘 토크로 나뉘어 쌓이므로, 한쪽만 지우면 다른 쪽이 남는다
+    rb.resetForces = function (w) { held = held.flatMap((d) => { if (d.bi !== bi || !d.F) return [d]; const tr = d.r && len(d.r) > 0 ? cross(d.r, d.F) : null; wipe(d, d.F, null); return tr || d.T ? [{ ...d, F: null, r: null, T: d.T ? add(d.T, tr ?? V3()) : tr }] : []; }); return o.resetForces.call(this, w); };
+    rb.resetTorques = function (w) { held = held.flatMap((d) => { if (d.bi !== bi) return [d]; if (!d.F) { if (d.T) wipe(d, null, d.T); return []; } if (d.r && len(d.r) > 0) { wipe(d, null, cross(d.r, d.F)); return [{ ...d, r: V3(), p: sub(d.p, d.r) }]; } return [d]; }); return o.resetTorques.call(this, w); };
     rb.applyImpulse = function (J, w) { decl.push({ bi, r: V3(), p: com(), F: scl(cv(J), 1 / DT), T: null, kind: SHARED.phase, imp: true }); return o.applyImpulse.call(this, J, w); };
     rb.applyImpulseAtPoint = function (J, P, w) { decl.push({ bi, r: sub(cv(P), com()), p: cv(P), F: scl(cv(J), 1 / DT), T: null, kind: SHARED.phase, imp: true }); return o.applyImpulseAtPoint.call(this, J, P, w); };
     rb.applyTorqueImpulse = function (J, w) { decl.push({ bi, r: null, F: null, T: scl(cv(J), 1 / DT), kind: SHARED.phase, imp: true }); return o.applyTorqueImpulse.call(this, J, w); };
@@ -130,6 +143,18 @@ export function attach(world, named, opts = {}) {
   if (f) {
     const wrap = (obj, name, tag) => { const orig = obj?.[name]; if (typeof orig !== 'function') return; obj[name] = function (...a) { const prev = SHARED.phase; SHARED.phase = tag; try { return orig.apply(this, a); } finally { SHARED.phase = prev; } }; };
     for (const [n, t] of [['driveBalance', 'balance'], ['shove', 'shove'], ['closeStep', 'closePush'], ['driveSword', 'sword'], ['offHand', 'offhand'], ['driveJoints', 'muscle'], ['elbowGravity', 'elbowG'], ['anatSoft', 'anat'], ['trackBlade', 'track'], ['driveAid', 'aid']]) wrap(f, n, t); // aid = 선언된 밖 도움(세우는 토크 · 일으키는 힘 — 크기를 못박아 따로 적는 갈래)
+    // 도움 이름 (12/15): driveAid 가 이 스텝에 이름마다 건 것을 적어 둔 기록(f.aidRec — src/fighter.js aidNote)을 부름 바로 뒤에 읽어 그림자 항목으로 쌓는다.
+    //  그림자 = 실제 힘이 아니라 이름표 (합에 안 들어감 · 실제 힘과 같이 지워짐) — 스텝 끝에 이름별 표(aidNames)를 만들고, 이름 합이 갈래 aid 의 합과 맞는지 본다(chk.aidNameMax).
+    if (typeof f.driveAid === 'function') {
+      const da = f.driveAid;
+      f.driveAid = function (...a) {
+        const r = da.apply(this, a), rec = this.aidRec;
+        if (rec) for (const k in rec) { const e = rec[k]; if (!e.on || !e.rb) continue; const bi = mine.get(e.rb.handle); if (bi == null) continue; const p = cv(e.rb.worldCom());
+          if (e.fx || e.fy || e.fz) held.push({ bi, r: V3(), p, F: V3(e.fx, e.fy, e.fz), T: null, kind: 'aid', aidName: k, ghost: true });
+          if (e.tx || e.ty || e.tz) held.push({ bi, r: null, F: null, T: V3(e.tx, e.ty, e.tz), kind: 'aid', aidName: k, ghost: true }); }
+        return r;
+      };
+    }
     wrap(f.gait, 'pinFeet', 'pin');
     wrap(f.gait, 'swingPull', 'swing'); // 내딛는 발 ↔ 골반 당김 (쌍 — 힘은 맞지만 작용선이 달라 짝힘 토크가 남을 수 있음)
     const rs = (f.uprightJoint ?? f.joints?.find((j) => j.joint)?.joint ?? f.gripJoint)?.rawSet; // 닻이 없는 몸에서도 모터 매개변수를 잡는다 (관절 묶음은 세계에 하나)
@@ -241,7 +266,9 @@ export function attach(world, named, opts = {}) {
   const stab = { yMin: Infinity, ySum: 0, tiltMax: 0, states: {}, fellAt: null, c0: null, c1: null, tipMax: 0, path: 0 };
   let prev = null, mid = null;
   L.pre = () => { if (!prev) prev = sample(); decl = []; };
-  L.mid = () => { // world.step 바로 뒤: 감쇠 충격량 (v_뒤 로)
+  L.mid = () => { // world.step 바로 뒤: 감쇠 충격량 (v_뒤 로) · 이 스텝에 닿은 쌓인 힘
+    for (const d of held) d.hit = true;
+    landed = held.slice();
     mid = { J: V3(), Jabs: 0, Tabs: 0, W: 0, tauDo: V3(), dF: [], dT: [] };
     for (let i = 0; i < bodies.length; i++) {
       const b = bodies[i], cl = b.linearDamping(), ca = b.angularDamping();
@@ -265,6 +292,8 @@ export function attach(world, named, opts = {}) {
     const by = {};
     let Fdecl = V3(), tauDeclO = V3();
     const expl = []; // 몸 안 쌍으로 판정된 선언 힘 · 토크 (관절 등가 토크 셈에 씀)
+    const ghosts = [];
+    if (landed) { for (const d of landed) (d.ghost ? ghosts : decl).push(d); landed = null; }
     const declAll = decl;
     for (const d of decl) {
       let kind = d.kind;
@@ -284,6 +313,7 @@ export function attach(world, named, opts = {}) {
     { // H2 (접촉 쌍 보존): 엔진 접촉이 아닌 '규칙 충격'(판정 뒤 충격 · 밀쳐내기 · 속도 쓰기)의 이 스텝 합 — 두 싸움꾼 것을 hook 이 더해 짝이 맞는지 본다
       const X = { F: V3(), tauO: V3(), gross: 0, by: {} };
       for (const kind of ['combat', 'shove', 'write']) { const k = by[kind]; if (!k) continue; for (const d of k.items) { if (d.F) { X.F = add(X.F, d.F); X.tauO = add(X.tauO, cross(d.p, d.F)); X.gross += len(d.F); X.by[kind] = (X.by[kind] || 0) + len(d.F); } if (d.T) X.tauO = add(X.tauO, d.T); } }
+      const sv = by.shove; X.shoveF = sv ? sv.F : V3(); X.shoveGross = sv ? sv.gross : 0; X.shoveTauO = V3(); if (sv) for (const d of sv.items) { if (d.F) X.shoveTauO = add(X.shoveTauO, cross(d.p, d.F)); if (d.T) X.shoveTauO = add(X.shoveTauO, d.T); }
       L.stepCross = X; L.stepCom = cur.c;
     }
     const put = (name, Fnet, tauAbs, P, Fy = 0) => { const a = A(name); a.Fimp += len(Fnet) * DT; a.Fy += Fy * DT; a.Timp += tauAbs * DT; a.Wabs += Math.abs(P) * DT; if (P > 0) a.Wpos += P * DT; else a.Wneg += P * DT; a.n++; };
@@ -313,6 +343,21 @@ export function attach(world, named, opts = {}) {
           q.pureTnms += len(Tp) * DT; q.purePeakNm = Math.max(q.purePeakNm, len(Tp)); q.netPeakN = Math.max(q.netPeakN, len(k.F));
           q.steps++;
         }
+      }
+    }
+    { // 도움 이름별 (그림자 항목): 이름마다 이 스텝의 알짜 힘 · 계 질량중심 둘레 토크 → 네 갈래 · 걸린 스텝. 이름 합 ↔ 갈래 aid 합 어긋남
+      const nm = {}; let SF = V3(), ST = V3();
+      for (const d of ghosts) { const x = (nm[d.aidName] ||= { F: V3(), T: V3(), gross: 0 }); if (d.F) { x.F = add(x.F, d.F); x.gross += len(d.F); const t = cross(sub(d.p, prev.c), d.F); x.T = add(x.T, t); SF = add(SF, d.F); ST = add(ST, t); } if (d.T) { x.T = add(x.T, d.T); ST = add(ST, d.T); } }
+      const k = by.aid ?? { F: V3(), T: V3() };
+      if (ghosts.length || by.aid) { const e = Math.max(len(sub(SF, k.F)), len(sub(ST, k.T))); L.chk.aidNameMax = Math.max(L.chk.aidNameMax || 0, e); }
+      { const rF = sub(k.F, SF), rT = sub(k.T, ST); if (len(rF) > 1e-6 || len(rT) > 1e-6) nm[AID_UNNAMED] = { F: rF, T: rT, gross: len(rF) }; } // driveAid 가 걸었으나 기록(aidRec)에 안 적은 몫 = 갈래 aid − 이름 합 → 제 줄로 드러냄(1e-6 밑은 셈 잔차)
+      L.aidNames ||= {};
+      for (const [n, x] of Object.entries(nm)) {
+        const q = (L.aidNames[n] ||= { steps: 0, grossNs: 0, peakN: 0, Tnms: 0, peakNm: 0, yawNms: 0, yawPk: 0, tiltNms: 0, tiltPk: 0, liftNs: 0, liftPk: 0, pushNs: 0, pushPk: 0 });
+        const yaw = Math.abs(x.T.y), tilt = Math.hypot(x.T.x, x.T.z), lift = x.F.y, push = Math.hypot(x.F.x, x.F.z), tAll = len(x.T);
+        q.steps++; q.grossNs += x.gross * DT; q.peakN = Math.max(q.peakN, x.gross); q.Tnms += tAll * DT; q.peakNm = Math.max(q.peakNm, tAll);
+        q.yawNms += yaw * DT; q.yawPk = Math.max(q.yawPk, yaw); q.tiltNms += tilt * DT; q.tiltPk = Math.max(q.tiltPk, tilt);
+        q.liftNs += lift * DT; q.liftPk = Math.max(q.liftPk, Math.abs(lift)); q.pushNs += push * DT; q.pushPk = Math.max(q.pushPk, push);
       }
     }
     // 감쇠
@@ -478,6 +523,7 @@ export function attach(world, named, opts = {}) {
       aid: (() => {
         const q = L.aid ?? {}, T = Math.max(1e-9, L.T), n = (x) => x ?? 0, bare = L.bareMg > 0 ? L.bareMg : null;
         return {
+          sums: { yawNms: n(q.yawNms), tiltNms: n(q.tiltNms), liftNs: n(q.liftNs), pushNs: n(q.pushNs), grossNs: n(q.grossNs) },
           liftShare: v('aid', 'Fy') / Math.max(1e-9, L.Mg * L.T), forceNs: v('aid', 'Fimp'), torqueRate: n(q.Tnms) / T, peakN: n(q.peakN), peakNm: n(q.peakNm), stepShare: n(q.steps) / Math.max(1, L.rows),
           torqueNms: n(q.Tnms), grossNs: n(q.grossNs), grossRate: n(q.grossNs) / T,
           yaw: { avg: n(q.yawNms) / T, peak: n(q.yawPk) }, tilt: { avg: n(q.tiltNms) / T, peak: n(q.tiltPk) },
@@ -486,6 +532,11 @@ export function attach(world, named, opts = {}) {
           pureTorqueRate: n(q.pureTnms) / T, pureTorquePeak: n(q.purePeakNm), netForcePeak: n(q.netPeakN),
         };
       })(),
+      // 도움 이름별 (12/15 · --aids 표): 이름마다 평균(잰 시간 전체로 나눔) · 스텝 최고 · 걸린 스텝 몫. nameSumErrMax = 이름 합과 갈래 aid 합의 스텝 최고 어긋남(N 또는 N·m)
+      aidNames: Object.fromEntries(Object.entries(L.aidNames ?? {}).map(([k, q]) => { const T = Math.max(1e-9, L.T), bare = L.bareMg > 0 ? L.bareMg : null; return [k, { stepShare: q.steps / Math.max(1, L.rows), grossRate: q.grossNs / T, peakN: q.peakN, torqueRate: q.Tnms / T, peakNm: q.peakNm, yaw: { avg: q.yawNms / T, peak: q.yawPk }, tilt: { avg: q.tiltNms / T, peak: q.tiltPk }, lift: { avgN: q.liftNs / T, peakN: q.liftPk, share: bare ? q.liftNs / (bare * T) : null }, push: { avgN: q.pushNs / T, peakN: q.pushPk }, sums: { yawNms: q.yawNms, tiltNms: q.tiltNms, liftNs: q.liftNs, pushNs: q.pushNs, grossNs: q.grossNs } }]; })),
+      aidNameSumErrMax: L.chk.aidNameMax ?? 0,
+      wiped: Object.fromEntries(Object.entries(L.wiped).map(([k, x]) => [k, { Ns: +x.Ns.toFixed(3), Nms: +x.Nms.toFixed(3), n: x.n }])), // 걸었다가 world.step 앞에 지워진 것 (세지 않음)
+      shovePair: L.shovePair ? { grossNs: +L.shovePair.grossNs.toFixed(3), netNs: +L.shovePair.netNs.toFixed(6), netTNms: +L.shovePair.netTNms.toFixed(3), steps: L.shovePair.steps, worstN: +L.shovePair.worstN.toFixed(6), outNs: +L.shovePair.outNs.toFixed(6) } : null,
       workShare: Wout / Math.max(1e-9, Wout + Win),
       anchorYawNms: v('anchorYaw', 'Timp'), anchorTiltNms: v('anchorTilt', 'Timp'),
       pairResidualMaxN: L.chk.pairMax, coupleBy: L.chk.coupleBy ?? {},
@@ -508,6 +559,8 @@ export function attach(world, named, opts = {}) {
       })() } : {}),
     };
   };
+  /** 밖 갈래에 한 스텝 값 더하기 (hook 이 두 몸 합으로 정하는 밀쳐내기 나머지) */
+  L.putOut = (name, F) => { const a = A(name); a.Fimp += len(F) * DT; a.Fy += F.y * DT; a.n++; };
   SHARED.sets.push(L);
   return L;
 }
@@ -520,10 +573,19 @@ export function hook(G, ledgers) {
   const s0 = G.step;
   const H2 = { gross: 0, netF: 0, netT: 0, by: {}, steps: 0, worst: 0 }; // ∫ Σ|F| dt · ∫ |ΣF| dt · ∫ |Στ| dt (두 몸 질량중심의 가운데 둘레) — 규칙 충격이 두 몸 사이에서 짝이 맞으면 뒤 둘이 0
   for (const l of ledgers) l.pair = H2;
+  // 밀쳐내기 짝 힘 (12/15 · Fighter.shove — 두 가슴에 같은 크기 · 반대 방향): 도움이 아니라 두 몸 사이 힘. 두 장부의 shove 갈래를 더해 합이 0 인지 본다.
+  //  0 이 아닌 나머지(한 스텝 |ΣF| > 힘 크기 합의 1e-9)만 밖 힘으로, 힘이 더 큰 쪽(짝이 없는 몫을 받은 몸)의 장부에(갈래 shoveOut — 선 힘 몫에 들어감). 한 몸만 잴 때는 예전처럼 '따로'.
+  const SP = { grossNs: 0, netNs: 0, netTNms: 0, steps: 0, worstN: 0, outNs: 0 };
+  for (const l of ledgers) l.shovePair = ledgers.length === 2 ? SP : null;
   G.step = () => {
     for (const l of ledgers) l.pre(); s0(); for (const l of ledgers) l.post();
     if (ledgers.length === 2) {
       const [a, b] = ledgers, A1 = a.stepCross, B1 = b.stepCross;
+      if (A1 && B1 && A1.shoveGross + B1.shoveGross > 0) {
+        const F = add(A1.shoveF, B1.shoveF), g = A1.shoveGross + B1.shoveGross, ref = scl(add(a.stepCom, b.stepCom), 0.5), T = sub(add(A1.shoveTauO, B1.shoveTauO), cross(ref, F));
+        SP.grossNs += g * DT0; SP.netNs += len(F) * DT0; SP.netTNms += len(T) * DT0; SP.steps++; SP.worstN = Math.max(SP.worstN, len(F));
+        if (len(F) > 1e-9 * g) { (len(A1.shoveF) >= len(B1.shoveF) ? a : b).putOut('shoveOut', F); SP.outNs += len(F) * DT0; } // 나머지는 힘이 더 큰 쪽(짝이 없는 몫을 받은 몸)의 장부에만 — 힘을 받지 않은 몸의 몫은 그대로
+      }
       if (A1 && B1 && A1.gross + B1.gross > 0) {
         const F = add(A1.F, B1.F), ref = scl(add(a.stepCom, b.stepCom), 0.5), T = sub(add(A1.tauO, B1.tauO), cross(ref, F));
         H2.gross += (A1.gross + B1.gross) * DT0; H2.netF += len(F) * DT0; H2.netT += len(T) * DT0; H2.steps++; H2.worst = Math.max(H2.worst, len(F) * DT0);
@@ -565,6 +627,24 @@ export function report(title, S) {
   const order = ['support', 'push', 'aid', 'anchor', 'damp', 'write', 'mass', 'unpaired', 'other', 'shove', 'combat', 'pin', 'res', 'musclePair', 'inside'];
   const lab = { aid: '선언된 도움(밖)', support: '받침(밖)', push: '걷기 밀기(밖)', anchor: '닻(밖)', damp: '엔진 감쇠(밖)', write: '속도 쓰기(밖)', mass: '질량 바뀜(밖)', unpaired: '짝 없는 힘(밖)', other: '그 밖 선언(밖)', shove: '밀쳐내기(따로)', combat: '판정 뒤 충격(따로)', pin: '발 핀(안)', res: '땅 · 접촉(안)', musclePair: '근육 쌍(안)', inside: '안쪽 일(합)' };
   for (const k of order) { const c = S.cats[k]; if (!c) continue; lines.push(`   ${lab[k].padEnd(14)}${n1(c.Fimp, 10)} ${n1(c.Fy, 10)} ${n1(c.Timp, 13)} ${n1(c.Wabs, 13)} ${n1(c.Wpos, 12)} ${n1(c.Wneg, 12)}`); }
+  return lines.join('\n');
+}
+
+/** --aids 표 (기본 출력에는 안 붙음 — 관문 hon 해시를 지킴): 도움 이름별 · 지워진 힘 · 밀쳐내기 두 몸 사이 짝 힘 */
+export const AID_UNNAMED = '(이름 없음 — 기록 밖)'; // driveAid 안에서 걸렸지만 aidNote 로 적지 않은 도움의 줄 이름
+export function aidsReport(S, names = {}) {
+  const lines = ['  도움 이름별 (driveAid 기록 · 평균은 잰 시간 전체로 나눔 · 스텝 최고 · 걸린 스텝 몫):'];
+  const ent = Object.entries(S.aidNames ?? {});
+  if (!ent.length) lines.push('   (이름 붙은 도움 없음)');
+  for (const [k, a] of ent) lines.push(`   ${(names[k] ? names[k] + ' [' + k + ']' : k).padEnd(30)} yaw ${a.yaw.avg.toFixed(2)} (최고 ${a.yaw.peak.toFixed(1)}) · 기울기 ${a.tilt.avg.toFixed(2)} (최고 ${a.tilt.peak.toFixed(1)}) N·m · 드는 힘 ${a.lift.avgN.toFixed(1)} N (최고 ${a.lift.peakN.toFixed(0)}${a.lift.share == null ? '' : ' · 맨몸 체중의 ' + (100 * a.lift.share).toFixed(2) + ' %'}) · 수평 힘 ${a.push.avgN.toFixed(2)} N (최고 ${a.push.peakN.toFixed(1)}) · 걸린 스텝 ${pct(a.stepShare)}`);
+  const s = S.aid?.sums, t = { yawNms: 0, tiltNms: 0, liftNs: 0, pushNs: 0 };
+  for (const [n, a] of ent) if (n !== AID_UNNAMED) for (const k in t) t[k] += a.sums[k]; // 이름 합에는 이름 붙은 것만 — 이름 없는 줄이 있으면 종류 합과 어긋난 채로 보임
+  if (s) lines.push(`   이름 합 ↔ 종류 합: yaw ${t.yawNms.toFixed(3)} ↔ ${s.yawNms.toFixed(3)} N·m·s · 기울기 ${t.tiltNms.toFixed(3)} ↔ ${s.tiltNms.toFixed(3)} N·m·s · 드는 힘 ${t.liftNs.toFixed(3)} ↔ ${s.liftNs.toFixed(3)} N·s · 수평 ${t.pushNs.toFixed(3)} ↔ ${s.pushNs.toFixed(3)} N·s · 스텝마다 벡터 합 어긋남 최고 ${(S.aidNameSumErrMax ?? 0).toExponential(2)} (yaw · 기울기는 크기라 이름이 겹친 스텝에는 합이 같지 않을 수 있음)`);
+  const w = Object.entries(S.wiped ?? {});
+  lines.push('  걸었다가 world.step 앞에 지워진 것 (세지 않음): ' + (w.length ? w.map(([k, x]) => `${k} ${x.Ns} N·s · ${x.Nms} N·m·s (${x.n} 번)`).join(' · ') : '없음'));
+  const p = S.shovePair;
+  if (p) lines.push(`  밀쳐내기 = 두 몸 사이 짝 힘 (도움 아님 · 밖 힘에 안 듦): 두 몸 힘 크기 합 ${p.grossNs} N·s · 합(알짜) ${p.netNs} N·s (스텝 최고 ${p.worstN} N) · 합 토크 ${p.netTNms} N·m·s · 스텝 ${p.steps} · 그중 밖 힘으로 센 나머지 ${p.outNs} N·s`);
+  else if (S.cats?.shove) lines.push(`  밀쳐내기: 한 몸만 잼 — 짝을 못 맞춤 (따로 ${S.cats.shove.Fimp} N·s)`);
   return lines.join('\n');
 }
 
@@ -802,6 +882,26 @@ async function selftest() {
       all &= ok('도움: 절반 시간', near(a.stepShare, 0.5, 1e-9) && near(a.tilt.avg, 4) && near(a.tilt.peak, 8) && near(a.lift.avgN, 15) && near(a.lift.peakN, 30) && near(a.grossRate, 15), `${A4(a)} · 걸린 스텝 ${pct(a.stepShare)}`);
     }
   }
+  { // 24 ~ 26 지워진 힘 (12/15 · 감사 force_map 4-2): 걸었다가 world.step 앞에 resetForces 로 지운 힘은 세지 않는다 (지워짐으로 따로)
+    { // 무중력 상자에 받침 이름으로 50 N 을 걸고 지운 뒤 스텝 → 받침 0 · 힘 몫 0 · 지워짐 50 N × T · 상자는 안 움직임
+      const w = mk(0), b = box(w, 2), L = attach(w, [['box', b]]);
+      const S = drive(w, L, 1, () => { b.resetForces(true); SHARED.phase = 'balance'; b.addForce({ x: 0, y: 50, z: 0 }, true); b.resetForces(true); SHARED.phase = 'other'; });
+      const wp = S.wiped.balance?.Ns ?? 0;
+      all &= ok('지운 힘은 안 셈', !S.cats.support && S.forceShare < 1e-9 && Math.abs(wp - 50 * S.T) < 1e-6 && Math.abs(b.linvel().y) < 1e-9, `받침 ${S.cats.support ? S.cats.support.Fimp : '없음'} · 힘 몫 ${pct(S.forceShare)} · 지워짐 ${wp.toFixed(3)} N·s (기대 ${(50 * S.T).toFixed(3)}) · 상자 속도 ${b.linvel().y.toExponential(1)}`);
+    }
+    { // 지난 스텝에 걸고 안 지운 힘은 엔진처럼 다음 스텝에도 걸린다 (한 번 건 20 N → 매 스텝 20 N)
+      const w = mk(0), b = box(w, 2), L = attach(w, [['box', b]]); let i = 0;
+      const S = drive(w, L, 1, () => { if (i++ === 0) { SHARED.phase = 'balance'; b.addForce({ x: 20, y: 0, z: 0 }, true); SHARED.phase = 'other'; } });
+      const m = b.mass(), dv = b.linvel().x;
+      all &= ok('남은 힘은 셈', Math.abs(S.cats.push.Fimp - 20 * S.T) < 1e-6 && Math.abs(m * dv - 20 * S.T) / (20 * S.T) < 1e-3 && S.cats.res.Fimp < 1e-6, `밀기 ${S.cats.push.Fimp.toFixed(3)} N·s · m·Δv ${(m * dv).toFixed(3)} · 기대 ${(20 * S.T).toFixed(3)}`);
+    }
+    { // 점에 건 힘의 선 힘만 지우면 팔 × 힘 토크는 남는다 (엔진 그대로): 0.2 m 위에 30 N → 토크 6 N·m 만 걸림
+      const w = mk(0), b = box(w, 2), L = attach(w, [['box', b]]);
+      const S = drive(w, L, 0.5, () => { b.resetForces(true); b.resetTorques(true); SHARED.phase = 'balance'; const c = b.worldCom(); b.addForceAtPoint({ x: 30, y: 0, z: 0 }, { x: c.x, y: c.y + 0.2, z: c.z }, true); b.resetForces(true); SHARED.phase = 'other'; });
+      const k = S.cats.push ?? S.cats.support ?? S.cats.unpaired ?? { Fimp: 0, Timp: 0 }, wz = b.angvel().z, Iz = b.principalInertia().z;
+      all &= ok('점 힘의 선 힘만 지움', k.Fimp < 1e-9 && Math.abs(k.Timp - 6 * S.T) < 1e-6 && Math.abs(Iz * Math.abs(wz) - 6 * S.T) / (6 * S.T) < 1e-3 && Math.abs(b.linvel().x) < 1e-9, `힘 ${k.Fimp.toExponential(1)} · 토크 ${k.Timp.toFixed(3)} N·m·s (기대 ${(6 * S.T).toFixed(3)}) · I·ω ${(Iz * Math.abs(wz)).toFixed(3)}`);
+    }
+  }
   console.log(`honesty.mjs 자가 시험 (Rapier ${RAPIER.version?.() ?? ''})\n${out.join('\n')}\n${all ? '모두 통과' : '실패 있음'}`);
   process.exit(all ? 0 : 1);
 }
@@ -815,9 +915,11 @@ async function main() {
   const all = [];
   o.cells = String(args.cells ?? 'german:longsword:longsword,italian:rapier:longsword,iberian:zweihander:longsword,japanese:uchigatana:longsword,chinese:hwando:longsword').split(',');
   for (const s of scenes) all.push(...(s === 'perf' ? await scenePerf(Gm, o) : s === 'ragdoll' ? await sceneRagdoll(Gm, o) : s === 'fight' ? await sceneFight(Gm, o) : s === 'school' ? await sceneSchool(Gm, o) : await sceneSolo(Gm, o, s)));
+  let AIDN = {}; try { AIDN = (await import(u('src/fighter.js'))).AID_NAMES ?? {}; } catch { /* 옛 트리 */ }
   const base = args.compare ? JSON.parse(readFileSync(String(args.compare), 'utf8')) : null;
   for (const [t, S] of all) {
     console.log(report(t, S));
+    if (args.aids) console.log(aidsReport(S, AIDN));
     if (base) { const key = t.split(' ')[0], b = base.find((x) => x.title.split(' ')[0] === key); if (b) { const d = diffFingerprint(b, S); console.log(d.length ? `  지문이 기준과 다름 (${d.length}):\n    ` + d.slice(0, 40).join('\n    ') : '  지문: 기준과 같음'); } }
     console.log('');
   }

@@ -2893,8 +2893,11 @@ export class Fighter {
    *  ⓐ 와 ⓑ 가 겹치는 '선 뒤 AID.after s': ⓐ 는 창의 뒤 절반에 곧은 줄로 0 까지 줄어든다(드는 힘 · 세우는 토크 · 합 크기 상한 torqueMax → tiltMax) ·
    *     기울기 축은 둘을 더한 뒤 그 상한 안으로 · yaw 는 ⓑ 뿐(± AID.yawMax).
    *  누운 동안 · 죽은 몸에는 걸지 않는다.
+   *  기록(재기만 — 움직임과 무관): 건 것을 이름마다 this.aidRec 에 숫자로 적는다(aidNote · 아래 AID_NAMES). 심판 tools/sim/honesty.mjs --aids 가 이름별 표로 읽는다.
    */
   driveAid() {
+    const rec = (this.aidRec ||= {});
+    aidClear(rec);
     const st = this.state;
     if (st === 'getup' || st === 'kneel') this.aidAfter = true;
     else if (st !== 'stand' || this.stateTime >= AID.after) this.aidAfter = false;
@@ -2902,6 +2905,7 @@ export class Fighter {
     if (!rise && st !== 'stand') return;
     const pel = this.bodies.pelvis;
     let tx = 0, ty = 0, tz = 0, cap = AID.tiltMax;
+    let bx = 0, by = 0, bz = 0, rx = 0, rz = 0, ks = 1; // 기록용 (ⓑ 나머지 · ⓐ 세우는 토크 · 합 상한에 함께 곱해진 수) — 거는 값 tx · ty · tz 의 셈은 그대로
     // 선 뒤 AID.after s 동안 ⓐ 는 창의 앞 절반은 그대로, 뒤 절반에 곧은 줄로 0 까지 줄어든다(fade 1 → 0): 창이 끝나는 스텝에 뚝 끊기지 않는다(예전: 체중의 34 ~ 49 % 를 들다가 한 스텝에 0). 일어서는 동안 · 무릎 꿇은 동안은 1
     const fade = st === 'stand' ? THREE.MathUtils.clamp(2 * (1 - this.stateTime / AID.after), 0, 1) : 1;
     if (st === 'stand' && !(this.sitTime > 0)) {
@@ -2912,6 +2916,7 @@ export class Fighter {
       tz = r.z;
       const h = Math.hypot(tx, tz);
       if (h > AID.tiltMax) { tx *= AID.tiltMax / h; tz *= AID.tiltMax / h; }
+      bx = tx; by = ty; bz = tz;
     }
     if (rise) {
       // ⓐ ② 세우는 토크
@@ -2922,13 +2927,17 @@ export class Fighter {
         // 세우는 축 = 골반 위 × 세계 위 (수평) · 세우는 쪽 각속도가 +
         const ax = -up.z / h, az = up.x / h, w = pel.angvel();
         const m = Math.min(AID.torqueMax, AID.kTilt * Math.acos(THREE.MathUtils.clamp(up.y, -1, 1)) - AID.dTilt * (w.x * ax + w.z * az)) * fade;
-        if (m > 0) { tx += ax * m; tz += az * m; }
+        if (m > 0) { tx += ax * m; tz += az * m; rx = ax * m; rz = az * m; }
       }
       cap = AID.tiltMax + (AID.torqueMax - AID.tiltMax) * fade; // (선 뒤: 합 크기 상한도 torqueMax → tiltMax 로 같이 줄어든다)
       const h2 = Math.hypot(tx, tz);
-      if (h2 > cap) { tx *= cap / h2; tz *= cap / h2; }
+      if (h2 > cap) { tx *= cap / h2; tz *= cap / h2; ks = cap / h2; }
     }
-    if (Math.abs(tx) + Math.abs(ty) + Math.abs(tz) > 1e-3) pel.addTorque({ x: tx, y: ty, z: tz }, true); // (1e-3 N·m 밑은 셈 잔차 — 걸지 않아 장부의 '걸린 스텝'이 뜻을 갖게)
+    if (Math.abs(tx) + Math.abs(ty) + Math.abs(tz) > 1e-3) {
+      pel.addTorque({ x: tx, y: ty, z: tz }, true); // (1e-3 N·m 밑은 셈 잔차 — 걸지 않아 장부의 '걸린 스텝'이 뜻을 갖게)
+      if (bx !== 0 || by !== 0 || bz !== 0) aidNote(rec, 'standRest', pel, 0, 0, 0, bx * ks, by, bz * ks);
+      if (rx !== 0 || rz !== 0) aidNote(rec, 'riseTilt', pel, 0, 0, 0, rx * ks, 0, rz * ks);
+    }
     if (!rise) return;
     // ⓐ ① 위로 드는 힘
     const p = pel.translation();
@@ -2938,7 +2947,10 @@ export class Fighter {
     //   목표 그대로 + 창 처음부터 줄이기 22 / 24 · 목표 그대로 + 창의 뒤 절반에 줄이기 24 / 24) — 일어선 상태가 된 몸은 아직 골반 0.6 ~ 0.8 m 로 덜 일어나 있고 처음 0.75 s 의 받침이 마저 세운다)
     const want = this.groundHeightAt(p.x, p.z) + BODY.standHeight * (1 - AID.kneelDrop * (st === 'stand' ? 0 : this.kneelAmount));
     const F = Math.min(AID.liftMax * this.aidMg, AID.kLift * (want - p.y) - AID.dLift * pel.linvel().y) * fade;
-    if (F > 0) pel.addForce({ x: 0, y: F, z: 0 }, true);
+    if (F > 0) {
+      pel.addForce({ x: 0, y: F, z: 0 }, true);
+      aidNote(rec, 'riseLift', pel, 0, F, 0, 0, 0, 0);
+    }
   }
 
   tiltDeg() {
@@ -5205,6 +5217,25 @@ const _eu = new THREE.Euler();
 const _bloodColor = new THREE.Color(BLOOD_RED.blade); // bloodyBlade 가 그때그때 벤 몸의 색으로 바꿔 쓴다 (붉은 피 = 0x5a0808 그대로)
 const _paleColor = new THREE.Color(0xb8b4a8);
 const _v4 = new THREE.Vector3();
+/** 도움 이름 (driveAid 의 기록 aidRec 의 열쇠 → 사람이 읽는 이름). 새 도움은 driveAid 안 aidNote 한 줄 + 여기 한 줄 (이름표가 없어도 열쇠 그대로 표에 들어감) */
+export const AID_NAMES = { riseLift: 'ⓐ 일어서는 동안 드는 힘', riseTilt: 'ⓐ 일어서는 동안 세우는 토크', standRest: 'ⓑ 선 몸의 나머지 토크' };
+/** 도움 기록 한 칸: 이 스텝에 이름 name 으로 몸 rb 에 건 힘(그 몸 질량중심에 · N) · 순수 토크(N·m)를 더해 적는다. 칸은 이름마다 처음 한 번만 만든다(스텝마다 새 객체 없음). 재기만 — 힘을 걸지 않는다. */
+function aidNote(rec, name, rb, fx, fy, fz, tx, ty, tz) {
+  const e = rec[name] || (rec[name] = { on: false, rb: null, fx: 0, fy: 0, fz: 0, tx: 0, ty: 0, tz: 0 });
+  e.on = true;
+  e.rb = rb;
+  e.fx += fx; e.fy += fy; e.fz += fz;
+  e.tx += tx; e.ty += ty; e.tz += tz;
+}
+/** driveAid 머리: 지난 스텝의 기록을 0 으로 (칸은 그대로 둠) */
+function aidClear(rec) {
+  for (const k in rec) {
+    const e = rec[k];
+    e.on = false;
+    e.rb = null;
+    e.fx = e.fy = e.fz = e.tx = e.ty = e.tz = 0;
+  }
+}
 const _tiltUp = new THREE.Vector3(); // tiltDeg 전용 (driveBalance 의 _v1 과 겹치지 않게)
 // R2′ 운동 사슬 전용 임시값 (다른 함수의 임시 벡터와 겹치지 않게)
 const _cv1 = new THREE.Vector3();
