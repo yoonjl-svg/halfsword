@@ -118,10 +118,10 @@ index c4fe7ba6..e649bbbb 100644
 -tools/sim/secret_sfx.test.mjs	되살릴 과녁	AI 모르트슐라크 (독일 숙련도 5 · mordTick → mordGo): 누르기 · 창 동안 0 · 낸 순간 한 번 · g2
  tools/sim/wrist_audit.test.mjs	되살릴 과녁	10/24 17:2x 뒤 탭 찌르기 (롱소드 황소 → 칼 내린 상대 · 1.5 ~ 2.3 m): 기본 찌름 판정 수 ≥ 전 판(돌림 · 교정 끔) · 머묾 손목 범위 안 — JOINTS.swivelThrust 0(17:2x 판)은 찌름 0
 diff --git a/tools/sim/secret_sfx.test.mjs b/tools/sim/secret_sfx.test.mjs
-index 5882045e..868b5d54 100644
+index 5882045e..311cf0d7 100644
 --- a/tools/sim/secret_sfx.test.mjs
 +++ b/tools/sim/secret_sfx.test.mjs
-@@ -194,38 +194,52 @@ test('AI 고노센 (일본 숙련도 5 · AI 실행부 secretGo): 한 번 · g1
+@@ -194,38 +194,57 @@ test('AI 고노센 (일본 숙련도 5 · AI 실행부 secretGo): 한 번 · g1
    }
  });
  
@@ -129,7 +129,9 @@ index 5882045e..868b5d54 100644
 +//  (발을 묶지 않음 · 누르기를 손으로 걸지 않음 · 내기 시작하면 미는 것을 멈춤). 옛 장면(0.7 m 에 세우고 발을 묶은 채 E.barge 를 손으로 걺)은 새 몸에서 칼 · 팔이 겹쳐
 +//  판 시작 정지 동안 벌어져 창은 열려도 붙은 거리 밖이라 내지 못했다(냄 null) — 장면 탓. 소리 줄(창 동안 0 · 낸 순간 한 번 · g2)은 그대로
 +//  SFX_MORD_GAPS 세우는 가슴 사이(m — 폼멜 AI 몫의 잰 띠 1.05 ~ 1.2 의 가운데 두 칸) · SFX_MORD_STILL 밀기 앞에 가만히 두는 시간(s) · SFX_MORD_WAIT 내기를 기다리는 한도(s) · SFX_MORD_GAP_TOL 가만히 둔 뒤 벌어짐 허용(m)
-+const SFX_MORD_GAPS = [1.1, 1.15], SFX_MORD_STILL = 0.3, SFX_MORD_WAIT = 10, SFX_MORD_GAP_TOL = 0.05;
++//  SFX_MORD_HOLD 창이 열린 뒤 내기를 붙들어 두는 스텝 수 — 이 장면은 창이 열린 스텝에 곧장 내므로(창 동안 0 스텝), 붙들지 않으면 '창 동안 소리 없음'이 아무것도 못 본다
++//   (12/15 흔들어 봄: 창이 열릴 때 소리를 내게 고쳐도 통과했음). 붙드는 법 = 다른 비기와 같은 문(ai.secretFree)을 그 스텝 동안만 닫음 · 창 시간(SECRET.playerWindow)보다 짧게
++const SFX_MORD_GAPS = [1.1, 1.15], SFX_MORD_STILL = 0.3, SFX_MORD_WAIT = 10, SFX_MORD_GAP_TOL = 0.05, SFX_MORD_HOLD = 6;
 +const sfxChestGap = (a, b) => Math.hypot(a.bodies.chest.translation().x - b.bodies.chest.translation().x, a.bodies.chest.translation().z - b.bodies.chest.translation().z);
  test('AI 모르트슐라크 (독일 숙련도 5 · mordTick → mordGo): 누르기 · 창 동안 0 · 낸 순간 한 번 · g2', () => {
 -  const g = newRound({ weapon: 'longsword', weapon2: 'longsword', gap: 0.7, seed: 7, walls: false, AIClass: AI, persona: { proficiency: { german: 5 }, planOff: true } }); // 3 단계(11/14): 비기 셈을 보는 장면 — 독일 플랜 전 판(planOff · 인물 칸 없는 밀치기 몸 아님)
@@ -156,12 +158,14 @@ index 5882045e..868b5d54 100644
 +    assert.equal(E.barge, null, `${gap0}: 누르기를 손으로 걸지 않음 (장면 전제)`);
 +    push = 1; // 실제 누르기처럼 앞으로 민다 — 밀치기 걸음 · 누르기는 게임이 건다 · 내기 시작하면 미는 것을 멈춘다
 +    let pressed = false, opened = null, fired = null, ended = null, quietBeforeFire = true, fireGap = null;
++    const free0 = ai.secretFree; let held = 0; ai.secretFree = function () { return false; }; // 창이 열릴 때까지 · 열린 뒤 SFX_MORD_HOLD 스텝 동안 내기를 붙듦 (위 머리말)
 +    for (let i = 0; i < Math.round(SFX_MORD_WAIT / DT) && ended == null; i++) {
        g.step();
        W.tick();
 +      if (E.barge?.phase === 'press') pressed = true;
        if (opened == null && PR.wins > 0) opened = g.t;
 -      if (fired == null && ai.secretRun?.stage === 'mord') fired = g.t;
++      if (opened != null && ai.secretFree !== free0 && ++held > SFX_MORD_HOLD) ai.secretFree = free0;
 +      if (fired == null && ai.secretRun?.stage === 'mord') { fired = g.t; fireGap = sfxChestGap(P, E); push = 0; }
        if (fired == null && reqs.length) quietBeforeFire = false;
        if (fired != null && ended == null && !ai.secretRun) ended = g.t;
@@ -174,6 +178,7 @@ index 5882045e..868b5d54 100644
 +    assert.ok(pressed, `${gap0}: 게임이 누르기를 검 (장면 전제)`);
 +    assert.ok(opened != null && fired != null && ended != null, `${gap0}: 창 ${opened} · 냄 ${fired} · 끝 ${ended}`);
 +    assert.ok(fireGap <= CONFIG.SECRET.mordCloseN, `${gap0}: 낼 때 가슴 사이 ${fireGap?.toFixed(3)} m — 붙은 거리 안 (장면 전제)`);
++    assert.ok(fired - opened >= SFX_MORD_HOLD * DT - 1e-9, `${gap0}: 창이 열린 채 ${SFX_MORD_HOLD} 스텝 넘게 지난 뒤 냄 — 창 ${opened?.toFixed(4)} · 냄 ${fired?.toFixed(4)} (장면 전제 — '창 동안'을 실제로 봄)`);
 +    assert.ok(quietBeforeFire, `${gap0}: 누르기 · 창 동안 소리 없음`);
 +    assert.equal(ai.secretStat(S).fired, 1, `${gap0}`);
      assert.equal(reqs.length, 1, JSON.stringify(reqs));

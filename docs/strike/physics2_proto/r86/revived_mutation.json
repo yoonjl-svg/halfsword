@@ -1,0 +1,72 @@
+{
+ "rows": [
+  {
+   "test": "tools/sim/burst_whiff.test.mjs ② (두 스텝 뒤 닿음은 그 공격 밖)",
+   "rule": "src/burst_whiff.js:92 bwTouch — 굳음을 거두는 닿음은 그 칼이 끝난 같은 물리 스텝 안(fightT − bwEnd.t ≤ lastDt)만",
+   "mutation": "src/burst_whiff.js:92 창을 lastDt → 3 × lastDt 로 넓힘(두 스텝 뒤 닿음도 굳음을 거두게)",
+   "result": "깨짐 — error '두 스텝 뒤 닿음은 그 공격 밖' (같은 파일 ① 도 함께 깨짐: 1.64 ~ 1.72 m 에서 늦은 닿음이 굳음을 거둠)",
+   "guards": "지킴 — 깨질 때 글이 바로 까닭을 말함"
+  },
+  {
+   "test": "tools/sim/burst_whiff.test.mjs ② (몸에 닿으면 안 굳음)",
+   "rule": "src/burst_whiff.js:130 bwAtkEnd — A.touched(몸 · 운동학 칼 닿음) 또는 landed 면 굳음 없음",
+   "mutation": "src/burst_whiff.js:130 `if (A.touched || landed)` → `if (landed)` (몸 닿음을 무시)",
+   "result": "깨짐 — error 'body / true !== false' (② 만 깨짐, 8 통과)",
+   "guards": "지킴 — 다만 글이 'body' 한 낱말뿐이라 까닭(몸에 닿았는데 굳음)이 짧게만 드러남"
+  },
+  {
+   "test": "tools/sim/close_latch.test.mjs ② (탈진으로 풀린 누르기 — 걸쇠)",
+   "rule": "src/fighter.js:1713/1716 — latch = bargeEnd === 'exhausted' 이면 closeArmed 없이는 다시 안 붙음",
+   "mutation": "src/fighter.js:1713 `const latch = false;` (걸쇠를 안 걺)",
+   "result": "깨짐 — error '탈진 해제 뒤 쥔 채로는 다시 안 붙음' (1 통과 1 깨짐)",
+   "guards": "지킴 — 새로 넣은 루프 안 전제(닿는 거리 안 · 걸음 요청 없음) 덕에 걸쇠가 없으면 곧장 다시 붙는 자리임이 확인됨"
+  },
+  {
+   "test": "tools/sim/close_latch.test.mjs ② (한 번 놓으면 다시)",
+   "rule": "src/fighter.js:1715 — idle(스틱 놓음)이면 closeArmed = true 로 걸쇠가 풀림",
+   "mutation": "src/fighter.js:1715 `else if (idle)` → `else if (idle && !latch)` (놓아도 안 풀림)",
+   "result": "깨짐 — error '한 번 놓았다 밀면 다시'",
+   "guards": "지킴"
+  },
+  {
+   "test": "tools/sim/de_dirty.test.mjs '실제 몸 — 1.0 m 안에서 밀면 밀치기가 남'",
+   "rule": "src/close_hold.js:26 closeStartD — 사람 몸은 CLOSE.startD(1.0 m, src/config.js:222), 옛 판은 reach 0.77",
+   "mutation": "src/close_hold.js:26 사람 몫 CLOSE.startD → null (옛 reach 0.77 로 되돌아감 — 밀치기가 안 남/늦게 남)",
+   "result": "깨짐 — error '1.0 m 에 들자마자 남 (앞 스텝 가슴 사이 0.762…)'. 같은 파일 7(시작 거리) · 9(입력 문)도 깨짐. 2 · 3 은 본판에서도 깨짐(아는 깨짐)",
+   "guards": "지킴"
+  },
+  {
+   "test": "tools/sim/de_dirty.test.mjs '실제 몸 — 1.0 m 안에서 밀면 밀치기가 남'",
+   "rule": "src/close_hold.js:26 — 1.0 m 밖에서는 밀치기가 안 남",
+   "mutation": "src/close_hold.js:26 사람 몫 CLOSE.startD → CLOSE.startD + 0.3 (먼 데서도 남)",
+   "result": "깨짐 — error '밀치기가 난 가슴 사이 1.2986… — 1.0 m 안 · 옛 판 reach 0.77 보다 먼 데서'. 7 · 9 도 깨짐",
+   "guards": "지킴 — 새 dShove 상한/하한 줄이 양쪽을 모두 잡음"
+  },
+  {
+   "test": "tools/sim/secret_sfx.test.mjs ⑧ AI 모르트슐라크 소리 (낸 순간 한 번)",
+   "rule": "src/ai.js:3865 mordGo — this.secretBursts++ (src/secret_sfx.js SecretSfxWatch.tick 이 그 수의 오름을 소리로)",
+   "mutation": "src/ai.js:3865 secretBursts 올림을 지움 (소리를 안 냄)",
+   "result": "깨짐 — error '[]' (reqs.length 1 기대 · 빈 목록)",
+   "guards": "지킴 — 다만 글이 '[]' 뿐이라 '소리 요청 없음'을 읽어 내야 함"
+  },
+  {
+   "test": "tools/sim/secret_sfx.test.mjs ⑧ (누르기 동안 0)",
+   "rule": "소리는 mordGo(낸 순간)에서만 — 누르기 중 secretBursts 가 오르면 안 됨",
+   "mutation": "src/ai.js:3801 mordTick 머리에 '누르기에 처음 들면 secretBursts++' 를 넣음 (누르기 시작에 소리 · 낸 순간에 또 소리 = 두 번)",
+   "result": "깨짐 — error '1.1: 누르기 · 창 동안 소리 없음'",
+   "guards": "지킴(누르기 몫)"
+  },
+  {
+   "test": "tools/sim/secret_sfx.test.mjs ⑧ (창 동안 0)",
+   "rule": "소리는 창이 열린 때(src/ai.js:3804 P.wins++)가 아니라 mordGo 에서",
+   "mutation": "src/ai.js:3804 `P.wins++;` 뒤에 secretBursts++ 를 덧붙임 (창이 열릴 때 소리)",
+   "result": "안 깨짐 — 13 통과. 엿보니 두 가슴 사이(1.1 · 1.15) 모두 창이 열린 스텝과 mordGo 스텝이 같은 fightT(7.2917 · 6.7083)라 한 tick 에 수가 둘 올라 소리 한 번으로 합쳐짐",
+   "guards": "헛돎(창 몫만) — 이 장면에는 '창 동안'이 0 스텝이라 창 동안 소리를 가르지 못함"
+  }
+ ],
+ "vacuous": [
+  "tools/sim/secret_sfx.test.mjs ⑧ 의 '창 동안 0' 몫: 새 장면에서는 창이 열린 스텝에 곧장 냄(opened == fired)이라 창이 열릴 때 소리를 내도 통과한다. 고치려면 → 시험에서 opened < fired 인 스텝이 적어도 하나 있다는 전제를 세우고(보기: 창이 열린 뒤 몇 스텝 동안 ai.secretFree 를 막거나 push 를 늦춰 mordGo 를 미룸) `assert.ok(fired - opened >= DT, ...)` 를 넣어 창 동안 quietBeforeFire 를 실제로 재게 할 것. 누르기 몫 · 낸 순간 한 번 · g2 몫은 지킴.",
+  "나머지 셋(burst_whiff ② · close_latch ② · de_dirty '실제 몸 1.0 m')은 헛돎 없음. 작은 흠: burst_whiff ② 의 assert.equal(bwAtkEnd(...), false, hit) 와 secret_sfx ⑧ 의 reqs.length 줄은 깨질 때 글이 'body' · '[]' 처럼 짧아 까닭을 덜 말함(지키기는 함)."
+ ],
+ "restored": "git -C .../r86/tX status --short 에 src 줄 없음 — 남은 줄은 패치의 tools/sim 다섯(M burst_whiff · close_latch · de_dirty · known_failing.tsv · secret_sfx)과 ?? tools/sim/shove_pair.test.mjs 뿐. 흔든 기록은 $S/r86/mut/ (bw_m1 · bw_m2 · cl_m1 · cl_m2 · dd_m1 · dd_m2 · sfx_m1 · sfx_m2 · sfx_m3 .txt)"
+}
