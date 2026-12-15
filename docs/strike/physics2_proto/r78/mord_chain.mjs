@@ -6,6 +6,9 @@ import { holdForward } from './hold_ai.mjs';
 //  밀치기(barge) 걸음 · 누르기가 시작된 수와 누른 시간 · 누르기 1.5 s(SECRET.mordPress)를 채운 수 · 비기(폼멜 찍기 — 독일)를 낸 수와 칼자루로 머리 · 목을 맞힌 수 · 넘어짐
 const MIX = !!process.env.MIX, FW = ['longsword', 'rapier', 'zweihander'];
 const [root, w1, w2, s0, s1, secs = MIX ? '30' : '40'] = process.argv.slice(2);
+//  환경 변수 COVER=<글> 이면(r83 · 감사 12/15 스물셋째) 감싸개를 '까닭 하나씩만 덮는' 꼴로(r83/hold_why.mjs — all = hold_ai.mjs 와 같음 · none = 세기만) + AI 발 뜻에 '어느 줄이 적었나' 꼬리표(r83/why_loader.mjs — 게임 파일은 그대로)
+const COVER = process.env.COVER ?? null; let holdWhy = null; const WHY = { steps: 0, win: 0, starts: 0, held: 0, by: {} };
+if (COVER != null) { const { register } = await import('node:module'); register('../r83/why_loader.mjs', import.meta.url); ({ holdWhy } = await import('../r83/hold_why.mjs')); }
 const { newRound, DT, AI, CONFIG } = await import(`${root}/tools/sim/harness_m.mjs`);
 const gaitOv = {}; if (process.env.GAITOV) { const { GAIT } = await import(`${root}/src/config.js`); for (const kv of process.env.GAITOV.split(',')) { const [k, v] = kv.split('='); if (!(k in GAIT)) throw new Error(`GAIT.${k} 없음`); GAIT[k] = +v; gaitOv[k] = +v; } }
 //  넘어짐 가르기 (12/14 감사 스무째 답 3): 붙은 사이(가슴 사이 0.8 m 안) 동안 fallsIn · 붙은 사이가 끝난 뒤 1.2 s 안 fallsAfter(밀쳐져 0.8 m 밖으로 나간 뒤 쓰러지는 몫 — 재는 쪽의 가름 값) · 그 밖 fallsOut. 붙은 사이 밖의 시간 outS = simS − closeS
@@ -23,7 +26,7 @@ const P5 = process.env.P5 ? { proficiency: { german: 5 } } : null; // P5=1: 두 
 for (let seed = +s0; seed <= +s1; seed++) {
   if (MIX && process.env.PAIR != null && seed % 3 !== +process.env.PAIR) continue; // 표준 묶음을 무기 짝으로 가름: 씨앗 % 3 = 1 긴칼 대 레이피어 · 2 레이피어 대 츠바이핸더 · 0 츠바이핸더 대 긴칼
   const g = MIX ? newRound({ walls: true, seed, weapon: FW[(seed - 1) % FW.length], weapon2: FW[seed % FW.length], AI2Class: AI }) : newRound({ weapon: w1, weapon2: w2, seed, walls: true, AIClass: AI, AI2Class: AI, ...(P5 ? { persona: P5, persona2: P5 } : {}) });
-  holdForward(g, +(process.env.HOLD ?? 0));
+  if (holdWhy) holdWhy(g, +(process.env.HOLD ?? 0), COVER, WHY); else holdForward(g, +(process.env.HOLD ?? 0));
   const win = [null, null];
   const F = [g.player, g.enemy], ais = [g.ai2, g.ai];
   const chest = (f) => f.bodies.chest.translation();
@@ -82,4 +85,4 @@ for (let seed = +s0; seed <= +s1; seed++) {
   g.world.free();
 }
 const r2 = (x) => +x.toFixed(2);
-console.log(JSON.stringify({ root: root.split('/').pop(), hold: +(process.env.HOLD ?? 0), gaitOv, p5: !!process.env.P5, w1, w2, seeds: `${s0}-${s1}`, fights: T.fights, simS: r2(T.time), closeS: r2(T.closeT), closeShare: r2(T.closeT / T.time), eps: T.eps, epMeanS: r2(T.eps ? T.closeT / T.eps : 0), epLong: T.epLong, latMeanM: r2(T.latN ? T.lat / T.latN : 0), awaySumM: r2(T.away), endFall: T.endFall, endShove: T.endShove, endPlain: T.endPlain, bargeStep: T.bargeStep, press: T.press, pressS: r2(T.pressT), pressMeanS: r2(T.press ? T.pressT / T.press : 0), pressFull: T.pressFull, mord: T.mord, hiltHead: T.hiltHead, hiltNeck: T.hiltNeck, hiltOther: T.hiltOther, shoves: T.shoves, falls: T.falls, fallsIn: T.fallsIn, fallsAfter: T.fallsAfter, fallsOut: T.fallsOut, fallsSelf: T.fallsSelf, fallsSelfOut: T.fallsSelfOut, kneels: T.kneels, deadStanding: T.deadStanding, outS: r2(T.time - T.closeT), wStab: T.wStab, wCut: T.wCut, wBlunt: T.wBlunt, atk: T.atk, atkThrust: T.atkThrust, mix: MIX, deaths: T.deaths, chain: CH }));
+console.log(JSON.stringify({ root: root.split('/').pop(), hold: +(process.env.HOLD ?? 0), ...(COVER != null ? { cover: COVER, why: WHY } : {}), gaitOv, p5: !!process.env.P5, w1, w2, seeds: `${s0}-${s1}`, fights: T.fights, simS: r2(T.time), closeS: r2(T.closeT), closeShare: r2(T.closeT / T.time), eps: T.eps, epMeanS: r2(T.eps ? T.closeT / T.eps : 0), epLong: T.epLong, latMeanM: r2(T.latN ? T.lat / T.latN : 0), awaySumM: r2(T.away), endFall: T.endFall, endShove: T.endShove, endPlain: T.endPlain, bargeStep: T.bargeStep, press: T.press, pressS: r2(T.pressT), pressMeanS: r2(T.press ? T.pressT / T.press : 0), pressFull: T.pressFull, mord: T.mord, hiltHead: T.hiltHead, hiltNeck: T.hiltNeck, hiltOther: T.hiltOther, shoves: T.shoves, falls: T.falls, fallsIn: T.fallsIn, fallsAfter: T.fallsAfter, fallsOut: T.fallsOut, fallsSelf: T.fallsSelf, fallsSelfOut: T.fallsSelfOut, kneels: T.kneels, deadStanding: T.deadStanding, outS: r2(T.time - T.closeT), wStab: T.wStab, wCut: T.wCut, wBlunt: T.wBlunt, atk: T.atk, atkThrust: T.atkThrust, mix: MIX, deaths: T.deaths, chain: CH }));
