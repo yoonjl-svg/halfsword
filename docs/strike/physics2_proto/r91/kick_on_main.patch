@@ -1,8 +1,8 @@
 diff --git a/src/config.js b/src/config.js
-index 4f101d89..d60243bc 100644
+index 4f101d89..6209ddf9 100644
 --- a/src/config.js
 +++ b/src/config.js
-@@ -798,6 +798,24 @@ export const AID = {
+@@ -798,6 +798,25 @@ export const AID = {
    //  싸움 24 판(몸 48)에서 한 번도 안 넘어진 몸 · 스스로 넘어짐: 둘 다 0 이면 9 · 65 번 / yaw 100 만 18 · 25 / 기울기 80 만 17 · 46 / 100 · 80 이면 23 · 22 / 50 · 40 이면 17 · 23 / 100 · 160 이면 20 · 26 (더 올려도 안 는다)
    yawMax: 100, // 수직축(몸을 돌리는 쪽) — 옛 닻 yaw 상한(BODY.anchorYawMax 100 — 닻과 함께 지움)과 같은 값. 50 이면 스스로 넘어짐이 다시 는다(24 판: 49 번 · 기울기 0 일 때)
    tiltMax: 80, // 기울기 두 축(앞뒤 · 좌우)의 합 크기 — 칼 팔 반작용 맞받기(LEGS.armMax 150 까지) 가운데 한 발 압력 중심이 못 내는 몫을 덮는 크기. 40 이면 20 / 48 · 160 이면 20 / 48
@@ -22,13 +22,14 @@ index 4f101d89..d60243bc 100644
 +  // ⓓ 박찬 걸음 밀기 (fighter.js driveAid — 0 이면 그 줄을 안 탄다): 박찬 걸음(독일 파고들기 · 뒤 박차기 · 이베리아 옆 박차기 — 걸음 장치의 fastK > 1 && (kickStep || fastSide) · 유파를 따로 가리지 않아
 +  //  동방 AI 의 앞 박찬 걸음도 같다)의 **박찬 발이 떠 있는 동안**, 골반에 다리 목표 쪽 수평 힘 — 다리 목표(걸음 장치가 다리 한도로 자른 '가려는 속도' legIntent.want)에 모자란 몫만. 자르기는 안 푼다
 +  //  (정하신 2.5 m/s 까지 풀면 파고들기가 놓은 뒤 넘어짐 — 밀기 0.3 배에 8/16 · physics2_proto/r91/form1_values.txt). 딛은 발이 있을 때만 · 힘 = 상한 × 체중 × min(1, 모자란 빠르기 ÷ GAIT.walkMin).
++  //  움직이는 몸에 건 옆 박차기(sideDash — 걷다가 · 놓은 직후)는 밀지 않는다(걷다 0.1 s 놓고 옆: 넘어짐 12 → 19 · 28 / 64 로 늚 — 0.2 · 0.3 배 · physics2_proto/r91/n054_values.txt).
 +  //  문(Fighter.aidKickFree): 일어선 직후 · 뛰기 · 밀치기(내 것 · 상대가 나를 미는 것) · 기술 걸음 · 공격 · 막기 · 비기 동안은 안 건다 · 붙은 거리(밀치기 시작 거리) 안에서는 상대 쪽으로는 안 민다
 +  kickMax: 0, // 상한 (체중의 몫) [사장님 12/15 허용 · 확인 전 · 재는 중]
  };
  
  export const BALANCE = {
 diff --git a/src/fighter.js b/src/fighter.js
-index 61d1d992..dc2ecb19 100644
+index 61d1d992..8409fab6 100644
 --- a/src/fighter.js
 +++ b/src/fighter.js
 @@ -1846,7 +1846,7 @@ export class Fighter {
@@ -93,8 +94,8 @@ index 61d1d992..dc2ecb19 100644
 +        }
 +      }
 +    }
-+    // ⓓ 박찬 걸음 밀기 (config AID.kickMax — 0 이면 이 줄을 안 탄다): 서 있는 몸 · 박찬 걸음의 박찬 발이 떠 있는 동안 · 딛은 발이 있을 때만 · 골반에 다리 목표 쪽 수평 힘 — 다리 목표(legIntent.want · 걸음 장치가 자른 값)에 모자란 몫만
-+    if (AID.kickMax > 0 && st === 'stand' && !(this.sitTime > 0) && this.legIntent && this.gait && this.gait.fastK > 1 && (this.gait.kickStep || this.gait.fastSide) && this.gait.burstLeg && this.aidKickFree()) {
++    // ⓓ 박찬 걸음 밀기 (config AID.kickMax — 0 이면 이 줄을 안 탄다): 서 있는 몸 · 선 채로 건 박찬 걸음(움직이는 몸에 건 옆 박차기 fastDash 는 아님)의 박찬 발이 떠 있는 동안 · 딛은 발이 있을 때만 · 골반에 다리 목표 쪽 수평 힘 — 다리 목표(legIntent.want · 걸음 장치가 자른 값)에 모자란 몫만
++    if (AID.kickMax > 0 && st === 'stand' && !(this.sitTime > 0) && this.legIntent && this.gait && this.gait.fastK > 1 && (this.gait.kickStep || this.gait.fastSide) && !this.gait.fastDash && this.gait.burstLeg && this.aidKickFree()) {
 +      const L = this.gait.legs, w = this.legIntent.want, sp = Math.hypot(w.x, w.z);
 +      if (sp > 1e-6 && L && (L.F.stance || L.B.stance)) {
 +        if (this.aidMg == null) { let m = 0; const seen = new Set(); for (const bd of Object.values(this.bodies)) if (bd && !seen.has(bd.handle)) { seen.add(bd.handle); m += bd.mass(); } this.aidMg = m * 9.81; }
