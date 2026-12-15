@@ -25,3 +25,14 @@ GATE OK
 고친 본판 2e8ab420 — player 가 밀쳐냄: 스텝 뒤 player 가슴 x −319.9 · enemy 가슴 x +319.9 / enemy 가 밀쳐냄: −18.2 · +18.2
 고치기 앞 23dfd501 — player 가 밀쳐냄: 스텝 뒤 player 가슴 x −319.9 · enemy 가슴 0 / enemy 가 밀쳐냄: −18.2 · +18.2
 ## 들어간 줄: git show 2e8ab420 -- src 의 바뀐 줄 23 개가 physics-2 r85/shove_pair.patch 의 바뀐 줄과 같음(앞 공백을 빼고 견줌)
+
+# 본판 0cee76cd(덩이 1 첫 몫 — 시험만) — 감사가 12/16 02:41 ~ 02:5x KST 에 직접
+git diff --numstat 2e8ab420 0cee76cd -- src : 0 줄 · 아는 깨짐 목록 15 줄
+## node tools/sim/test_known.mjs (끝줄)
+# tests 1007
+# pass 992
+# fail 15
+# 아는 깨짐 대조: 실패 15 · 목록 15 · 새로 깨짐 0 · 새로 고쳐짐 0
+## 지킴 시험 node --test tools/sim/shove_pair.test.mjs
+본판 0cee76cd: 4 / 4 통과
+고치기 앞 본판 d35f8be5 에 같은 시험 파일을 대어 봄: ① ② 깨짐 · ③ ④ 통과(2 / 4) — 흠이 되살아나면 시험이 잡음
