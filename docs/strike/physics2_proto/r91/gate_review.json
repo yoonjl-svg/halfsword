@@ -1,0 +1,161 @@
+{
+ "paths": [
+  {
+   "trigger": "Human German dig (파고들기): stick forward >= burstStick from a near-standing body with both feet down, chase kit on",
+   "where": "src/gait.js update ~l.960 sets burst{fore:1,dig:GAIT.digSteps}; fastBegin l.610-628 sets fastK=digV/moveSpeed, kickStep=true, and re-arms burst for the second step (free)",
+   "who": "human stick",
+   "aidActs": true,
+   "risk": "Two kick steps in a row, so the push lasts about two steps plus the double support between them (fastK stays >1 until the next lift). The second step can reach blade or body contact. No contact gate, so a blocked pelvis gives lack ≈ v and full kickMax*mg."
+  },
+  {
+   "trigger": "Human German back-kick: stick back from standing (burstOk, mv.y<0, vf < burstStandV)",
+   "where": "gait.js update l.951 burst{fore:-1,foreOnly:mv.x!==0,bw}; fastBegin l.630-646 kickStep=!B.side",
+   "who": "human stick",
+   "aidActs": true,
+   "risk": "Single-support push backward. Measured foot slip rises from 0.083 (base) to 0.239 (C30) and 0.444 m (C50). The kick fires in only 9/16 probes, so the aid's cost lands on the runs where it does fire."
+  },
+  {
+   "trigger": "Human Iberian side kick from standing (P.burstSide, |mv.x|>|mv.y|)",
+   "where": "gait.js update l.950 burst{side,lat}; fastBegin sets fastSide=B.side, kickStep=false",
+   "who": "human stick",
+   "aidActs": true,
+   "risk": "kickNow() is false for side kicks, so want comes from cmdVel slewed at goAccel. lack starts small and grows late, so the push peaks near or after touchdown, while fastK stays >1 until the next lift. vmax=legVRun is a forward/run limit applied sideways. Measured side distance doubles (0.37 to 0.77 m at C20)."
+  },
+  {
+   "trigger": "Iberian sideDash on a moving body (human dashPend after walkNow, or AI ai_plan_ib.js l.297 gait.sideDash while walking)",
+   "where": "gait.js sideDash l.760 burst{side,dash:true}; update l.973",
+   "who": "human stick while walking/staggering, or AI plan (feint/retreat/guard)",
+   "aidActs": true,
+   "risk": "Acts on a body that is already moving: just after a stop, a thrust or a cut (see the comment at l.758). There is no check that an attack has ended. walkside end speed changes from 0.202 (base) to 0.008 (C30)."
+  },
+  {
+   "trigger": "AI German dig deDigAi (planned near the opponent's tip reach +1.0 m)",
+   "where": "gait.js deDigAi l.771 burst{fore:1,dig:digSteps,ai:2}; called from ai_plan_de.js",
+   "who": "AI plan",
+   "aidActs": true,
+   "risk": "Fired on purpose at close range and paired with a strike (digT stick push, deFeet). The push acts during sk.swinging and into contact with the opponent."
+  },
+  {
+   "trigger": "AI German back-kick backBurstAi",
+   "where": "gait.js l.778; ai_plan_de.js l.311/328/348 (random C.back)",
+   "who": "AI plan (back off or evade, often while the opponent's blade is coming: bwAim)",
+   "aidActs": true,
+   "risk": "Acts while being attacked or hit, and possibly while shoved or in a bind. It resists shoves at up to kickMax*mg."
+  },
+  {
+   "trigger": "Chinese AI forward kick step: ai_plan_cn.js l.267 writes g.burst={fore:1,dig:1,ai:2} directly",
+   "where": "src/ai_plan_cn.js:267 → fastBegin dig branch sets kickStep=true",
+   "who": "AI plan (CN tradition, no footworkTradition check on this path)",
+   "aidActs": true,
+   "risk": "The aid comment and config name only German dig, back and Iberian side. The CN path also gets kickPush, which is undocumented and unmeasured (not in form2 probes)."
+  },
+  {
+   "trigger": "Death-strike (Mortschlag) forced back-kick (SECRET.mord burstBack/burstFree)",
+   "where": "Only config.js l.933 comment and gait.js l.644 (B.free). I could not locate the setter in the files I was told to read.",
+   "who": "secret technique after a strike",
+   "aidActs": true,
+   "risk": "If it still sets gait.burst{fore:-1}, the push acts during the technique's recovery window (secretGuard). aidPlainWalk excludes secretReaching for chunk 2; the kick aid has no equivalent. Unverified."
+  },
+  {
+   "trigger": "Italian rhythm and German chase fast steps (fastK>1 from RH/C in fastBegin)",
+   "where": "fastBegin l.554-590 sets fastSide=0, and kickStep was reset to false at the top",
+   "who": "human/AI",
+   "aidActs": false,
+   "risk": "Correctly excluded. Caveat: on paired gait (PR), the trail-step branch l.592 keeps fastK>1 and clears kickStep but NOT fastSide. A side kick with PR would keep pushing through the trail step, while a German kick would stop pushing mid-pair and its vmax would drop to legVRun."
+  }
+ ],
+ "unintended": [
+  {
+   "state": "Dig or back-kick while the body is in contact or pressing: second dig step into the opponent, a barge, closeStep or holdPushBack, a blade bind",
+   "why": "lack = v_target − pelvis speed. A body blocked by the opponent has speed ≈ 0, so the aid applies the full kickMax×mg into the opponent every tick for the rest of the step and double support. Unlike aidPlainWalk, the gate has no barge, contact, or shove exclusion.",
+   "severity": "high"
+  },
+  {
+   "state": "Being shoved or knocked back during a kick step (opponent shove, hit recoil, ringHit)",
+   "why": "The aid has no stagger or jolt exclusion, so it pushes against the external shove at full strength. The kicker becomes harder to displace than the same body walking. This hidden asymmetry favours German and Iberian users, especially AI that back-kicks when attacked (bwAim).",
+   "severity": "high"
+  },
+  {
+   "state": "Kick during an attack: sk.swinging, tap, lunge pending, thrustPush, pom, cutPending, or parrying (AI dig+strike combo, sideDash pressed just after a cut)",
+   "why": "fastK is not cleared by attacks. chunk-2 needed aidPlainWalk to stop exactly this. The push changes strike reach and timing, and the arm reaction torques are applied on single support.",
+   "severity": "medium"
+  },
+  {
+   "state": "A technique step (G.req) is requested during or after the kick but not yet lifted",
+   "why": "req contributions to want (l.1461) only apply when the swinging step is req, and that step's fastBegin resets fastK=1. So want does NOT normally include req or lunge terms (good). But while G.req is pending (up to 1 s), the kick push keeps running until the next lift, so the technique starts from a body the aid has sped up. aidPlainWalk treats G.req as blocking; this aid ignores it.",
+   "severity": "medium"
+  },
+  {
+   "state": "Just after getting up (aidAfter window, rise aids ⓐ and ⓑ active)",
+   "why": "No aidAfter check, so the kick push stacks with riseLift and riseTilt on a body that just stood up. aidPlainWalk excludes this for chunk 2.",
+   "severity": "medium"
+  },
+  {
+   "state": "Single-support phase of a back-kick",
+   "why": "The push acts on the pelvis while one foot holds the body. Foot slip grows steeply with kickMax: 0.08 base, 0.24 at 0.3, 0.44 m at 0.5. This is the 'body slides with the foot planted' look that goMax was capped to avoid.",
+   "severity": "medium"
+  },
+  {
+   "state": "Iberian side kick: push timing",
+   "why": "want is the cmdVel slewed by goAccel (kickNow is false for side kicks), so the push is weak at launch and strongest late or after touchdown. Because fastK persists after touchdown until the next lift, the push lands during double support and the next weight shift.",
+   "severity": "medium"
+  },
+  {
+   "state": "Kick while running or right after (run.k>0), or sideDash pressed during a run",
+   "why": "vmax = max(legVRun, …). With a run the target rises to the run limit, so the aid pushes toward run speed during a kick step. sideDash does not check f.run.",
+   "severity": "low"
+  },
+  {
+   "state": "Stale kickAid",
+   "why": "Checked: gait.update has no early return before l.1478, and driveBalance runs G.update every standing tick before driveAid. When not standing, driveAid's st==='stand' check hides any stale value. Not an issue as written, but it breaks if someone adds an early return or changes the order.",
+   "severity": "low"
+  },
+  {
+   "state": "CN AI forward kick step (ai_plan_cn.js:267)",
+   "why": "It gets kickStep=true through the dig branch, so the aid acts on a tradition not named in the design and not in the probe table.",
+   "severity": "low"
+  }
+ ],
+ "probes": [
+  {
+   "scene": "--act=dig with a passive dummy or opponent standing 1.0–1.3 m ahead (second dig step reaches contact)",
+   "how": "Sweep kickMax 0 / 0.2 / 0.3, 16 seeds per weapon. Log kickPush force per tick against pelvis-to-opponent distance, plus opponent displacement and falls.",
+   "expect": "Full kickMax×mg applied while blocked. The opponent is pushed or toppled, or the kicker tilts over the contact. This cost does not show in free-space probes."
+  },
+  {
+   "scene": "--act=back with a shove applied at kick lift (and AI back-kick under attack)",
+   "how": "Script a shove or holdPushBack on the kicker mid back-kick. Compare kicker displacement and the shover's effect with kickMax 0 vs 0.3.",
+   "expect": "The kicker resists the shove with up to kickMax×mg, so shoves lose effect during kicks."
+  },
+  {
+   "scene": "AI vs AI batch: German vs Italian, German vs German, Iberian vs Zweihander, CN vs any",
+   "how": "Batch run, e.g. 24 fights per pair. Count kickPush ticks with sk.swinging, barge, parry, aidAfter, run, or distance < reach, and compare falls and win rates at kickMax 0 vs the chosen value.",
+   "expect": "Many push ticks during strikes and in contact range. CN also shows kickPush. Win and fall rates move for kick traditions."
+  },
+  {
+   "scene": "--act=side and --act=walkside (Iberian), force-time trace",
+   "how": "Plot kickPush magnitude against swing phase, touchdown time, and the next lift. Record stance-foot slip and end speed.",
+   "expect": "Force peaks late or after touchdown, during double support and the next weight shift. walkside end speed collapses (0.20 to ~0). Side distance nearly doubles."
+  },
+  {
+   "scene": "Get up, then immediately dig or back-kick (inside the AID.after window)",
+   "how": "Knock the human body down, then input dig or back on the first stand tick. Compare tilt max, falls, and aid totals (riseLift + standRest + kickPush).",
+   "expect": "Stacked rise aid and kick push. Higher tilt or slip than the same kick from a settled stance."
+  },
+  {
+   "scene": "Kick then stop vs kick then walk on (handover), plus dig followed by a quick strike or lunge request",
+   "how": "--act=dig and --act=back with the stick released at touchdown or held. Log aidPlainWalk, burstBrake, stopBrake, firstStep and kickPush per tick, and check for a firstStep that reopens when burstBrake clears.",
+   "expect": "No gap with both aids active. Possibly a spurious firstStep: aidGoPrev is not refreshed while the gate is closed, so with a small held stick and cmdVel < walkMin a reopen can look like a fresh press. While req is pending the kick push keeps running."
+  }
+ ],
+ "ruleIssues": [
+  "The target is not computed inside driveAid. gait.js now imports AID and writes this.kickAid inside gait.update at l.1478. Only the force is in Fighter.driveAid, so the aid's logic is split across modules.",
+  "With kickMax 0, the gait.js line still runs and assigns this.kickAid = null every tick. Behaviour is unchanged (the force path is skipped), but 'code path not taken' is not strictly true: a new property is written on every Gait. Guard the whole statement with `if (AID.kickMax > 0)`.",
+  "Chunk-2 code in the same cell: kickDue (gait.js l.934-938) is computed every tick regardless of config, and its dig branch reads f.humanInput. That is a human/AI split, even though it mirrors the existing human-only dig trigger. The aid gate therefore treats a human's 'about to dig' differently from an AI's, whose dig shows only via gait.burst.",
+  "The aidMg mass sum is duplicated verbatim in ⓒ and ⓓ, and its cache never invalidates. This is minor rather than a rule violation.",
+  "No weapon-name branching and no new switches were found. aidNote 'kickPush' and its AID_NAMES entry are present."
+ ],
+ "interplay": "At the kick start both aids are idle from the moment the stick qualifies until the kick foot lifts. burst and kickDue make aidPlainWalk false, which also sets aidGoT=Infinity, and fastK is still 1, so kickPush is off. The weight shift and liftHold wait before a kick get no help, so the kick aid cannot shorten the slow start. It only adds speed once the foot is in the air. During the kick only kickPush acts (fastK>1 closes the gate), and that is clean. At kick end (next lift, stick reversed, or stick released) fastK returns to 1 and burstBrake is already set, so neither aid acts. That matches the intended hard stop, and burstBrake also blocks stopBrake. Once burstBrake clears, aidPlainWalk reopens: stopBrake can take any leftover overspeed, and firstStep stays closed because aidGoT=Infinity. One hole: aidGoPrev is not updated while the gate is closed. If the stick was idle before the kick and cmdVel is under walkMin when the gate reopens, firstStep can mistake that moment for a fresh press and push right after the hard stop. This is unlikely for German kicks, where cmdVel jumps instantly, and more plausible for slewed Iberian side input. The real asymmetry is in the gating, not the handover. aidPlainWalk bars attacks, req, barge, run, aidAfter, parry and secrets, but kickPush checks none of them. So the 'not while another action owns the body' rule that chunk 2 needed returns for the kick aid. A second mismatch is the paired-gait trail step: kickStep clears but fastSide and fastK>1 persist, so a German push stops mid-pair while a side-kick push continues. Meanwhile aidPlainWalk stays closed (fastK>1), so in the German case neither aid acts.",
+ "toolCalls": 13,
+ "stoppedEarly": false
+}
