@@ -1,16 +1,17 @@
 # 관문 기대값 (tools/gate/measure.sh --check 가 견줌) — 값이 바뀌는 커밋에서 같이 고치고 커밋 글에 까닭을 적는다
 # 12/09 처음 둠: 본판 de33a91c 에서 잰 값 (12/05 런지 걸음 고침 b4fd0ae2 뒤 그대로 · team_fights 51dd245d → eafa8b82 는 그 고침 때 바뀜 — 감사 12/09 재현)
 # 12/13: team_fights eafa8b82 → 07175243 — 일본 · 이탈리아 · 중국 따라 붙는 걸음 고침(physics-2 r77 · src/gait.js) · 열 무기에 우치가타나 · 모노호시자오 · 청강검 · 레이피어가 들어 바뀜. 나머지 값 그대로
-fights12 d595f882
+# 12/15: fights12 · match_twin d595f882 → 47a92ede · ftd ead7ada0 → c51ca45c · hon 1bb0d893 → dff58267 · team_fights 07175243 → 4e1b66f8 — 밀쳐내기 짝 힘 고침(감사 N-055 · physics-2 r85 · 먼저 밟는 몸이 민 힘이 상대 스텝 머리에서 지워지던 흠). 나머지 값 그대로 · hon_share 0.2 그대로
+fights12 47a92ede
 live 83f082b4
 ft 7a04784e
-ftd ead7ada0
-hon 1bb0d893
+ftd c51ca45c
+hon dff58267
 hon_share 0.2
 corr 12/12
 smoke 34/34
 smoke_hash 82583ac6
-match_twin d595f882
-team_fights 07175243
+match_twin 47a92ede
+team_fights 4e1b66f8
 build 0
 namepolicy 0
