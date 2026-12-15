@@ -1,0 +1,31 @@
+# 관문(bash tools/gate/measure.sh --check · 후보 칸 = 본판 9503c312 + r85/shove_pair.patch)
+fights12 47a92ede
+live 83f082b4
+ft 7a04784e
+ftd c51ca45c
+hon dff58267
+hon_share 0.2
+corr 12/12
+smoke 34/34
+smoke_hash 82583ac6
+match_twin 47a92ede
+team_fights 4e1b66f8
+build 0
+namepolicy 0
+GATE MISMATCH
+-fights12 d595f882
++fights12 47a92ede
+-ftd ead7ada0
+-hon 1bb0d893
++ftd c51ca45c
++hon dff58267
+-match_twin d595f882
++match_twin 47a92ede
+-team_fights 07175243
++team_fights 4e1b66f8
+gate exit 1
+# 시험 전부(node tools/sim/test_known.mjs · 같은 칸)
+# tests 1003
+# pass 984
+# fail 19
+# 아는 깨짐 대조: 실패 19 · 목록 19 · 새로 깨짐 0 · 새로 고쳐짐 0
