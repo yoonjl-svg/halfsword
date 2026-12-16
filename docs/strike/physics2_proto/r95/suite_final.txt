@@ -1,0 +1,8 @@
+마지막 후보의 시험 전체(npm test 와 같은 tools/sim/test_known.mjs) — 칸 $S/r95/final = 새로 꺼낸 본판 8d68262b + r95/bundle_on_main.patch · 12/16 14:37 ~ 14:47 UTC
+패치에 든 것: src/config.js · src/fighter.js · src/gait.js(덩이 2 제동 0.2 + 첫걸음 0.2 · 덩이 3 박참 밀기 0.2 · N-054 고침 · '한 벌' 주석) + 시험 파일 셋(tools/sim/dig_restart.test.mjs 새 지키는 시험 · iai_obi.test.mjs ⑤ 시험만 고침 · motion_regress.test.mjs talhoRodeado · chebuYaoji 다시 못박음)
+
+# tests 1011
+# pass 998
+# fail 13
+# 아는 깨짐 대조: 실패 13 · 목록 13 · 새로 깨짐 0 · 새로 고쳐짐 0
+rc=0
