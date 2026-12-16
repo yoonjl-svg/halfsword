@@ -1,0 +1,69 @@
+diff --git a/src/combat.js b/src/combat.js
+index bec9e3e2..b2105b5e 100644
+--- a/src/combat.js
++++ b/src/combat.js
+@@ -234,7 +234,10 @@ export class Combat {
+       // 다 쓴 박힘 풀기 (11/15 사장님 '찌르기가 … 상대 몸에 박혀서 안 뽑히기도 하고 그러다 칼을 떨어뜨리기도 함. 공격이 종종 무시될 때도' —
+       //  기록 docs/strike/thrust_stuck_2026-11-15.md): 박힌 칼(stuck)이 끌림(Eleft)과 붙잡는 시간(stuckTime)을 다 쓰면 장부를 지우고 이 짝을 다시 맞부딪히게 한다 — 칼이 몸에서 밀려 나옴.
+       //  끄면 몸과 겹치는 동안 장부가 남아 칼이 몸을 맞부딪힘 없이 지나가(두 몸이 가슴 사이 0.4 m 까지 붙음) 안 뽑힌 것처럼 보이고, 그동안 같은 부위의 새 찌르기는 판정이 안 났다
+-      if (cut.applied && cut.stuck && !(cut.Eleft > 0) && !(cut.stuckT > 0)) {
++      //  판정 없는 닿음도 푼다 (12/16 N-060 · 사장님 12/17 '칼로 찌르면 몸에 박혀서 빠지지도 않아'): 예측은 '가름'이라 이 짝의 맞부딪힘을 껐는데 실제로 닿을 때는 에너지가 판정 문턱 밑이라
++      //  상처도 박힘도 없이(strike 가 null — 아래 none) 장부만 남으면, 겹쳐 있는 동안 맞부딪힘이 꺼진 채라 칼을 밀어낼 힘이 없어 칼이 몸 안에 머문다(레이피어 1.7 m 탭 찌르기 16 판 가운데 7 판이 4 s 끝까지 —
++      //  docs/strike/physics2_proto/r96/stuck_values.txt). 그런 장부는 곧바로 지우고 이 짝을 다시 맞부딪히게 한다.
++      if (cut.applied && (cut.none || (cut.stuck && !(cut.Eleft > 0) && !(cut.stuckT > 0)))) {
+         this.cutting.delete(key);
+         return 1;
+       }
+@@ -554,6 +557,7 @@ export class Combat {
+         // 몸이 흡수할 실제 에너지 (판정용 보정 전 값)
+         c.Eleft = r ? Math.min(r.physE ?? r.energy, r.absorb) / STRIKE.energyScale : 0; // physE: 약화 배율 전 에너지 (없으면 energy)
+         c.stuck = r ? r.stuck : false;
++        c.none = !r; // 판정 없음(에너지가 문턱 밑 · 맞은 쪽이 받지 않음 등) — 맞부딪힘을 되살릴 장부 (physicsFilter 의 풀기 · N-060)
+         c.mFree = r ? r.mFree : 0.3;
+         c.stuckT = 0;
+         c.localPt = point.clone().sub(tv(sw.translation())).applyQuaternion(rotQ(sw).invert());
+diff --git a/tools/sim/ib_link.test.mjs b/tools/sim/ib_link.test.mjs
+index a82cc4e9..5fa91433 100644
+--- a/tools/sim/ib_link.test.mjs
++++ b/tools/sim/ib_link.test.mjs
+@@ -104,20 +104,31 @@ test('맞바꿈 B12 (사장님 11/14 확인) — 이어 돌리는 동안 몸에
+   const all = allNodeIds('iberian');
+   const kit = kitFromNodes('iberian', all);
+   // 씨앗 4 → 1 (11/19 보정 v2 묶음 — AI v2 · 판정 × 2: 씨앗 4 의 첫 상대 칼날 맞음이 몸을 쓰러뜨려(죽은 몸은 기력을 안 씀) 넘김 셈을 못 봄 · 씨앗 1 은 첫 맞음 뒤 서 있음)
+-  const G = newRound({ walls: false, weapon: 'zweihander', weapon2: 'longsword', seed: 1, gap: 1.6, kit });
+-  const P = G.player;
+-  const E = G.enemy;
+-  const real = G.combat.analyze;
+-  try {
+-    let cap = null; // 상대 AI 가 실제로 몸에 넣은 칼날 맞음 하나 (그 판정 그대로 다시 넣어 봄)
++  // 12/16 (시험만 고침 · 아래 선은 그대로): 씨앗 하나에 못박지 않고 1 ~ 8 가운데 '상대 칼날이 몸에 들고 그 몸이 살아 서 있는' 첫 판을 쓴다 — 이 판은 진짜 맞음 하나를 얻는 데만 쓰이고(그 판정을 아래에서 다시 넣어 봄),
++  //  싸움의 길은 전투 물리를 고칠 때마다 달라진다(박힌 칼 고침 N-060 뒤 씨앗 1 은 30 s 안에 그런 맞음이 없었다).
++  let G = null;
++  let P = null;
++  let E = null;
++  let real = null;
++  let cap = null; // 상대 AI 가 실제로 몸에 넣은 칼날 맞음 하나 (그 판정 그대로 다시 넣어 봄)
++  for (let seed = 1; seed <= 8 && !cap; seed++) {
++    G?.world.free();
++    G = newRound({ walls: false, weapon: 'zweihander', weapon2: 'longsword', seed, gap: 1.6, kit });
++    P = G.player;
++    E = G.enemy;
++    real = G.combat.analyze;
+     const pw = G.combat.hooks.onWound;
++    let got = null;
+     G.combat.hooks.onWound = (att, vic, r, point, pr) => {
+       pw?.(att, vic, r, point, pr);
+-      if (!cap && att === E && vic === P && r.type !== 'blunt' && r.severity > 0) cap = { r, point, pr };
++      if (!got && att === E && vic === P && r.type !== 'blunt' && r.severity > 0) got = { r, point, pr };
+     };
+-    while (!cap && G.t < 30) G.step();
+-    assert.ok(cap, '상대 칼이 몸에 듦');
++    while (!got && G.t < 30) G.step();
+     G.combat.hooks.onWound = pw;
++    if (got && P.alive && P.state === 'stand') cap = got;
++  }
++  try {
++    assert.ok(cap, '상대 칼이 몸에 듦');
+     G.combat.analyze = () => ({ ...cap.r });
+     let id = 9000;
+     const hit = (part = cap.pr.v.part, same = false) => {
