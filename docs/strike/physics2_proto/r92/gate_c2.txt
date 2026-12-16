@@ -1,0 +1,31 @@
+# 덩이 2 후보(고친 꼴 r89/aid_narrow2.patch · 본판 017b6ced 위 · 칸 $S/r92/c)의 관문 재기 — bash tools/gate/measure.sh --check (12/16 03:0x UTC · 재기만)
+#  바뀐 값: fights12 · match_twin 47a92ede → 5a7a3ad5 · live 83f082b4 → 9010a387 · ftd c51ca45c → 59469981 · hon 388f38ad → 9ef3fc60 · hon_share 0.2 → 4.9 · team_fights 4e1b66f8 → ffc5726a / 그대로: ft · corr 12/12 · smoke 34/34 · smoke_hash · build 0 · namepolicy 0
+fights12 5a7a3ad5
+live 9010a387
+ft 7a04784e
+ftd 59469981
+hon 9ef3fc60
+hon_share 4.9
+corr 12/12
+smoke 34/34
+smoke_hash 82583ac6
+match_twin 5a7a3ad5
+team_fights ffc5726a
+build 0
+namepolicy 0
+GATE MISMATCH
+-fights12 47a92ede
++fights12 5a7a3ad5
+-ftd c51ca45c
+-hon 388f38ad
+-hon_share 0.2
+-live 83f082b4
+-match_twin 47a92ede
++ftd 59469981
++hon 9ef3fc60
++hon_share 4.9
++live 9010a387
++match_twin 5a7a3ad5
+-team_fights 4e1b66f8
++team_fights ffc5726a
+rc=1
