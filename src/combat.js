@@ -234,7 +234,10 @@ export class Combat {
       // 다 쓴 박힘 풀기 (11/15 사장님 '찌르기가 … 상대 몸에 박혀서 안 뽑히기도 하고 그러다 칼을 떨어뜨리기도 함. 공격이 종종 무시될 때도' —
       //  기록 docs/strike/thrust_stuck_2026-11-15.md): 박힌 칼(stuck)이 끌림(Eleft)과 붙잡는 시간(stuckTime)을 다 쓰면 장부를 지우고 이 짝을 다시 맞부딪히게 한다 — 칼이 몸에서 밀려 나옴.
       //  끄면 몸과 겹치는 동안 장부가 남아 칼이 몸을 맞부딪힘 없이 지나가(두 몸이 가슴 사이 0.4 m 까지 붙음) 안 뽑힌 것처럼 보이고, 그동안 같은 부위의 새 찌르기는 판정이 안 났다
-      if (cut.applied && cut.stuck && !(cut.Eleft > 0) && !(cut.stuckT > 0)) {
+      //  판정 없는 닿음도 푼다 (12/16 N-060 · 사장님 12/17 '칼로 찌르면 몸에 박혀서 빠지지도 않아'): 예측은 '가름'이라 이 짝의 맞부딪힘을 껐는데 실제로 닿을 때는 에너지가 판정 문턱 밑이라
+      //  상처도 박힘도 없이(strike 가 null — 아래 none) 장부만 남으면, 겹쳐 있는 동안 맞부딪힘이 꺼진 채라 칼을 밀어낼 힘이 없어 칼이 몸 안에 머문다(레이피어 1.7 m 탭 찌르기 16 판 가운데 7 판이 4 s 끝까지 —
+      //  docs/strike/physics2_proto/r96/stuck_values.txt). 그런 장부는 곧바로 지우고 이 짝을 다시 맞부딪히게 한다.
+      if (cut.applied && (cut.none || (cut.stuck && !(cut.Eleft > 0) && !(cut.stuckT > 0)))) {
         this.cutting.delete(key);
         return 1;
       }
@@ -554,6 +557,7 @@ export class Combat {
         // 몸이 흡수할 실제 에너지 (판정용 보정 전 값)
         c.Eleft = r ? Math.min(r.physE ?? r.energy, r.absorb) / STRIKE.energyScale : 0; // physE: 약화 배율 전 에너지 (없으면 energy)
         c.stuck = r ? r.stuck : false;
+        c.none = !r; // 판정 없음(에너지가 문턱 밑 · 맞은 쪽이 받지 않음 등) — 맞부딪힘을 되살릴 장부 (physicsFilter 의 풀기 · N-060)
         c.mFree = r ? r.mFree : 0.3;
         c.stuckT = 0;
         c.localPt = point.clone().sub(tv(sw.translation())).applyQuaternion(rotQ(sw).invert());

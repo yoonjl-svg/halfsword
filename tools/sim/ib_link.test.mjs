@@ -104,20 +104,31 @@ test('맞바꿈 B12 (사장님 11/14 확인) — 이어 돌리는 동안 몸에 
   const all = allNodeIds('iberian');
   const kit = kitFromNodes('iberian', all);
   // 씨앗 4 → 1 (11/19 보정 v2 묶음 — AI v2 · 판정 × 2: 씨앗 4 의 첫 상대 칼날 맞음이 몸을 쓰러뜨려(죽은 몸은 기력을 안 씀) 넘김 셈을 못 봄 · 씨앗 1 은 첫 맞음 뒤 서 있음)
-  const G = newRound({ walls: false, weapon: 'zweihander', weapon2: 'longsword', seed: 1, gap: 1.6, kit });
-  const P = G.player;
-  const E = G.enemy;
-  const real = G.combat.analyze;
-  try {
-    let cap = null; // 상대 AI 가 실제로 몸에 넣은 칼날 맞음 하나 (그 판정 그대로 다시 넣어 봄)
+  // 12/16 (시험만 고침 · 아래 선은 그대로): 씨앗 하나에 못박지 않고 1 ~ 8 가운데 '상대 칼날이 몸에 들고 그 몸이 살아 서 있는' 첫 판을 쓴다 — 이 판은 진짜 맞음 하나를 얻는 데만 쓰이고(그 판정을 아래에서 다시 넣어 봄),
+  //  싸움의 길은 전투 물리를 고칠 때마다 달라진다(박힌 칼 고침 N-060 뒤 씨앗 1 은 30 s 안에 그런 맞음이 없었다).
+  let G = null;
+  let P = null;
+  let E = null;
+  let real = null;
+  let cap = null; // 상대 AI 가 실제로 몸에 넣은 칼날 맞음 하나 (그 판정 그대로 다시 넣어 봄)
+  for (let seed = 1; seed <= 8 && !cap; seed++) {
+    G?.world.free();
+    G = newRound({ walls: false, weapon: 'zweihander', weapon2: 'longsword', seed, gap: 1.6, kit });
+    P = G.player;
+    E = G.enemy;
+    real = G.combat.analyze;
     const pw = G.combat.hooks.onWound;
+    let got = null;
     G.combat.hooks.onWound = (att, vic, r, point, pr) => {
       pw?.(att, vic, r, point, pr);
-      if (!cap && att === E && vic === P && r.type !== 'blunt' && r.severity > 0) cap = { r, point, pr };
+      if (!got && att === E && vic === P && r.type !== 'blunt' && r.severity > 0) got = { r, point, pr };
     };
-    while (!cap && G.t < 30) G.step();
-    assert.ok(cap, '상대 칼이 몸에 듦');
+    while (!got && G.t < 30) G.step();
     G.combat.hooks.onWound = pw;
+    if (got && P.alive && P.state === 'stand') cap = got;
+  }
+  try {
+    assert.ok(cap, '상대 칼이 몸에 듦');
     G.combat.analyze = () => ({ ...cap.r });
     let id = 9000;
     const hit = (part = cap.pr.v.part, same = false) => {
