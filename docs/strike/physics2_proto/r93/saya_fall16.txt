@@ -1,0 +1,8 @@
+main {"weapon":"uchigatana","aid":"","n":16,"fell":0,"fellAt":"","noClinch":0,"tiltMean":18.4}
+main {"weapon":"monohoshizao","aid":"","n":16,"fell":0,"fellAt":"","noClinch":0,"tiltMean":21.6}
+c2 {"weapon":"uchigatana","aid":"","n":16,"fell":1,"fellAt":"1:clinch@1.40","noClinch":1,"tiltMean":21.2}
+c2 {"weapon":"monohoshizao","aid":"","n":16,"fell":2,"fellAt":"9:clinch@0.10 10:back@0.55","noClinch":1,"tiltMean":30.6}
+brake {"weapon":"uchigatana","aid":"goMax:0","n":16,"fell":0,"fellAt":"","noClinch":0,"tiltMean":22.1}
+brake {"weapon":"monohoshizao","aid":"goMax:0","n":16,"fell":2,"fellAt":"1:back@0.50 9:clinch@0.82","noClinch":1,"tiltMean":24.9}
+go {"weapon":"uchigatana","aid":"brakeMax:0","n":16,"fell":1,"fellAt":"16:back@0.85","noClinch":0,"tiltMean":23.4}
+go {"weapon":"monohoshizao","aid":"brakeMax:0","n":16,"fell":1,"fellAt":"13:back@0.89","noClinch":1,"tiltMean":23.2}
