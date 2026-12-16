@@ -1,0 +1,48 @@
+# 본판 0510a81a 확인 (12/16 18:01 KST · 감사가 <본판 사본>에서 직접 돌림 · 돌린 자리 8d68262b[0510a81a 위에 문서 한 줄만 얹힌 것]) — 손볼 시험 셋
+
+## 1. 든 줄 대 패치 (163661b0..0510a81a 의 tools/ 대 physics-2 a334cb2f r93/tests_three.patch — 더하고 뺀 줄만)
+든 줄 25 · 패치 줄 25 · cmp: 같음
+src 바뀐 파일 수 (163661b0..8d68262b): 0
+바뀐 파일 (163661b0..8d68262b):
+   docs/decisions/2026-12.md         | 2 ++
+   tools/sim/de_dirty.test.mjs       | 7 +++----
+   tools/sim/finger_cut.test.mjs     | 6 ++++--
+   tools/sim/known_failing.tsv       | 5 ++---
+   tools/sim/motion_regress.test.mjs | 7 ++++---
+   5 files changed, 15 insertions(+), 12 deletions(-)
+
+## 2. 시험 전체 (npm test)
+# tests 1010
+# pass 997
+# fail 13
+# skipped 0
+# todo 0
+# duration_ms 458951.848574
+# 아는 깨짐 대조: 실패 13 · 목록 13 · 새로 깨짐 0 · 새로 고쳐짐 0
+EXIT npm test: 0
+
+## 3. 관문 (bash tools/gate/measure.sh --check)
+fights12 47a92ede
+live 83f082b4
+ft 7a04784e
+ftd c51ca45c
+hon 388f38ad
+hon_share 0.2
+corr 12/12
+smoke 34/34
+smoke_hash 82583ac6
+match_twin 47a92ede
+team_fights 4e1b66f8
+build 0
+namepolicy 0
+GATE OK
+EXIT gates: 0
+
+## 4. 앞 확인(017b6ced)과 견줌
+시험: 1010 · 통과 995 → 997 · 실패 15 → 13 · 목록 15 → 13 · 새로 깨짐 0 · 새로 고쳐짐 0
+관문 값 13: 모두 그대로 (fights12 47a92ede · live 83f082b4 · ft 7a04784e · ftd c51ca45c · hon 388f38ad · hon_share 0.2 · corr 12/12 · smoke 34/34 82583ac6 · match_twin 47a92ede · team_fights 4e1b66f8 · build 0 · namepolicy 0)
+
+## 5. 감사가 읽은 것
+- finger_cut ④: 재는 점 gain 1.5 → 2 · 규칙 줄(칼끝 · 손 모두 끈 판보다 빠름)은 그대로 · 통과로 바뀜 · 목록에서 빠짐
+- de_dirty '거리 제한 없음': 옛 간격 잡기와 견주던 두 줄을 뺌 · 남은 줄(잡기 없음 · 박찬 걸음 둘) 그대로 · 통과로 바뀜 · 목록에서 빠짐
+- motion_regress '맞는 긋기': '11/16 값 그대로' 줄을 뺌 · 이름만 바뀌고 깨짐 그대로(한 번 긋는데 곁눈 베기 뒤에 듀플리렌이 덧남 — 감사가 돌린 출력에서 확인) · 목록에 새 이름으로 남음
