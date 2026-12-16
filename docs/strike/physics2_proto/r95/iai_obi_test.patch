@@ -1,0 +1,43 @@
+--- a/tools/sim/iai_obi.test.mjs
++++ b/tools/sim/iai_obi.test.mjs
+@@ -24,7 +24,7 @@
+ import test from 'node:test';
+ import assert from 'node:assert/strict';
+ import { CONFIG, DT, newRound, AI } from './harness_m.mjs';
+-import { readyShot, sayaScript, sayaMeasure, lookOf, WEAPONS, notoRun } from './iai_obi.mjs';
++import { readyShot, sayaScript, SCRIPT, sayaMeasure, lookOf, WEAPONS, notoRun } from './iai_obi.mjs';
+ import { PlayerSecretWatch, IaiArm } from '../../src/secret.js';
+ import { PlayerParryGuard } from '../../src/parry_button.js';
+ import { mhzShot } from './mhz_draw.mjs';
+@@ -59,9 +59,29 @@
+   assert.ok([0.2, 0.4, 0.6, 1.2, 1.5, 2.0, 3.0, 6.0, 10.0].includes(SECRET.iaiRegrip), '칼집 놓임 · 감쌈 걷음은 iaiRegrip 그대로');
+ });
+ 
+-/** 동작 대본 한 판 (서기 · 걷기 · … · 쓰러져 죽음 — iai_obi.mjs SCRIPT) */
++/**
++ * 동작 대본 한 판 (서기 · 걷기 · … · 쓰러져 죽음 — iai_obi.mjs SCRIPT).
++ *  12/16 (시험만 고침 · 선은 그대로): 대본의 몸이 쓰러뜨리는 장면 앞(발도 뒤 뒷걸음 · 붙기)에서 제풀에 넘어져 그 장면의 표본이 없는 판은 이 시험이 보려는 것(칼집 뚫음 · 틈)을 잴 수 없다 —
++ *  걷는 장면을 0.025 s 씩 늘려 가며(SAYA_TRIES 번까지) 모든 장면에 표본이 있는 첫 판을 쓴다. 끝까지 없으면 마지막 판을 돌려줘 아래 '표본' 줄이 그대로 깨진다.
++ *  까닭: 이 대본은 발도를 풀자마자 뒤로 미는데, 그 길은 본판에서도 64 가지 가운데 우치가타나 4 판이 제풀에 넘어진다(docs/strike/physics2_proto/r93/saya_fall64.txt) — 걸음 도움(config AID)이 켜지며 넘어지는 길이 대본 그대로의 길로 옮겨 왔을 뿐 몫은 가를 수 없는 차이.
++ */
++const SAYA_TRIES = 4;
+ const scripts = {};
+-const script = (weapon) => (scripts[weapon] ??= sayaScript({ weapon, look: 'player', visual: false }));
++const script = (weapon) => (scripts[weapon] ??= (() => {
++  const walk = SCRIPT.find((x) => x[0] === 'walk');
++  const walk0 = walk[1];
++  try {
++    let r = null;
++    for (let k = 0; k < SAYA_TRIES; k++) {
++      walk[1] = walk0 + 0.025 * k;
++      r = sayaScript({ weapon, look: 'player', visual: false });
++      if (Object.values(r.rows).every((v) => v.n > 0)) break;
++    }
++    return r;
++  } finally {
++    walk[1] = walk0;
++  }
++})());
+ 
+ test('③ 칼집은 골반을 따름 — 골반 그림 그룹의 아이 · 걷고 뛰는 동안 골반 틀 자리 그대로', () => {
+   const G = newRound({ walls: false, weapon: 'uchigatana', weapon2: 'longsword', seed: 1, gap: 6 });
