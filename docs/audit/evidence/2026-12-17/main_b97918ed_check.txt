@@ -1,0 +1,78 @@
+# 본판 b97918ed 확인 (12/17 04:37 KST · 감사가 <본판 사본>에서 직접 돌림) — 걸음 도움 셋(멈춤 제동 · 첫걸음 밀기 · 박찬 걸음 밀기 각 체중의 0.2 배) + N-054 고침
+
+## 1. 든 줄 대 패치 (61d6c098..b97918ed 의 src · tools/sim 대 physics-2 711e289a r95/bundle_on_main.patch — 더하고 뺀 줄만)
+든 줄 214 · 패치 줄 214 · cmp: 같음
+바뀐 파일:
+   docs/decisions/2026-12.md         |  1 +
+   src/config.js                     | 22 +++++++++++
+   src/fighter.js                    | 81 +++++++++++++++++++++++++++++++++++++--
+   src/gait.js                       | 18 ++++++++-
+   tools/gate/expected.txt           | 15 ++++----
+   tools/sim/dig_restart.test.mjs    | 63 ++++++++++++++++++++++++++++++
+   tools/sim/iai_obi.test.mjs        | 26 +++++++++++--
+   tools/sim/motion_regress.test.mjs |  4 +-
+   8 files changed, 213 insertions(+), 17 deletions(-)
+
+## 2. 시험 전체 (npm test)
+# tests 1011
+# pass 998
+# fail 13
+# skipped 0
+# todo 0
+# duration_ms 379039.203951
+# 아는 깨짐 대조: 실패 13 · 목록 13 · 새로 깨짐 0 · 새로 고쳐짐 0
+EXIT npm test: 0
+
+## 3. 관문 (bash tools/gate/measure.sh --check) — 요청 글의 값과 견줌: fights12 · match_twin ccb9a2ef · live 68457325 · team_fights 46c5d01d · ftd e8dce62e · hon decedb55 · hon_share 0.6
+fights12 ccb9a2ef
+live 68457325
+ft 7a04784e
+ftd e8dce62e
+hon decedb55
+hon_share 0.6
+corr 12/12
+smoke 34/34
+smoke_hash 82583ac6
+match_twin ccb9a2ef
+team_fights 46c5d01d
+build 0
+namepolicy 0
+GATE OK
+EXIT gates: 0
+
+## 4. 발 미끄럼 (node tools/sim/foot_slip.mjs — 걷기 · 긴칼 · 16 판) 앞(61d6c098) → 뒤(b97918ed)
+앞: {"scene":"walk","weapon":"longsword","stick":[0,1],"reach":0,"secs":8,"n":16,"falls":0,"fallsAt":"","vMean":1.07,"pathMean":8.64,"d1":0.6623,"d2":1.8928,"slipSumMean":0.1175,"steps":284,"slipPerStep":0.0063,"slipPerStepP95":0.0482,"loadedPerStep":0.0
+뒤: {"scene":"walk","weapon":"longsword","stick":[0,1],"reach":0,"secs":8,"n":16,"falls":0,"fallsAt":"","vMean":1.1,"pathMean":8.81,"d1":0.7844,"d2":2.0498,"slipSumMean":0.1462,"steps":284,"slipPerStep":0.0079,"slipPerStepP95":0.0457,"loadedPerStep":0.00
+
+## 5. 정직 심판 --aids 이름마다 (앞 = 61d6c098 싸움 장면 / 뒤 = b97918ed 싸움 · 걷기 · 걷다 서기 · 뒷걸음 · 옆걸음)
+== before_hon_fight
+   ⓑ 선 몸의 나머지 토크 [standRest]      yaw 7.91 (최고 100.0) · 기울기 6.43 (최고 80.0) N·m · 드는 힘 0.0 N (최고 0 · 맨몸 체중의 0.00 %) · 수평 힘 0.00 N (최고 0.0) · 걸린 스텝  62.3 %
+   ⓑ 선 몸의 나머지 토크 [standRest]      yaw 8.58 (최고 100.0) · 기울기 7.39 (최고 80.0) N·m · 드는 힘 0.0 N (최고 0 · 맨몸 체중의 0.00 %) · 수평 힘 0.00 N (최고 0.0) · 걸린 스텝  66.0 %
+  선 힘 몫(밖 · 닻 토크는 안 들어감
+  선 힘 몫(밖 · 닻 토크는 안 들어감
+== after_hon_fight
+   ⓑ 선 몸의 나머지 토크 [standRest]      yaw 9.65 (최고 100.0) · 기울기 5.29 (최고 80.0) N·m · 드는 힘 0.0 N (최고 0 · 맨몸 체중의 0.00 %) · 수평 힘 0.00 N (최고 0.0) · 걸린 스텝  65.4 %
+   ⓒ 첫걸음 밀기 [firstStep]           yaw 0.05 (최고 3.9) · 기울기 0.27 (최고 16.6) N·m · 드는 힘 0.0 N (최고 0 · 맨몸 체중의 0.00 %) · 수평 힘 2.99 N (최고 147.3) · 걸린 스텝   2.7 %
+   ⓒ 멈춤 제동 [stopBrake]            yaw 0.00 (최고 0.2) · 기울기 0.01 (최고 6.0) N·m · 드는 힘 0.0 N (최고 0 · 맨몸 체중의 0.00 %) · 수평 힘 0.08 N (최고 93.4) · 걸린 스텝   0.2 %
+   ⓑ 선 몸의 나머지 토크 [standRest]      yaw 9.54 (최고 100.0) · 기울기 5.53 (최고 80.0) N·m · 드는 힘 0.0 N (최고 0 · 맨몸 체중의 0.00 %) · 수평 힘 0.00 N (최고 0.0) · 걸린 스텝  69.4 %
+   ⓒ 첫걸음 밀기 [firstStep]           yaw 0.01 (최고 5.2) · 기울기 0.17 (최고 15.4) N·m · 드는 힘 0.0 N (최고 0 · 맨몸 체중의 0.00 %) · 수평 힘 1.66 N (최고 147.3) · 걸린 스텝   1.4 %
+   ⓒ 멈춤 제동 [stopBrake]            yaw 0.00 (최고 1.3) · 기울기 0.01 (최고 2.6) N·m · 드는 힘 0.0 N (최고 0 · 맨몸 체중의 0.00 %) · 수평 힘 0.08 N (최고 33.7) · 걸린 스텝   0.3 %
+  선 힘 몫(밖 · 닻 토크는 안 들어감
+  선 힘 몫(밖 · 닻 토크는 안 들어감
+== after_hon_walk
+   ⓒ 첫걸음 밀기 [firstStep]           yaw 0.09 (최고 1.4) · 기울기 0.71 (최고 9.5) N·m · 드는 힘 0.0 N (최고 0 · 맨몸 체중의 0.00 %) · 수평 힘 11.20 N (최고 147.3) · 걸린 스텝  10.0 %
+   ⓑ 선 몸의 나머지 토크 [standRest]      yaw 1.67 (최고 67.3) · 기울기 1.90 (최고 30.7) N·m · 드는 힘 0.0 N (최고 0 · 맨몸 체중의 0.00 %) · 수평 힘 0.00 N (최고 0.0) · 걸린 스텝  26.9 %
+  선 힘 몫(밖 · 닻 토크는 안 들어감
+== after_hon_walkstop
+   ⓒ 첫걸음 밀기 [firstStep]           yaw 0.07 (최고 1.4) · 기울기 0.57 (최고 9.5) N·m · 드는 힘 0.0 N (최고 0 · 맨몸 체중의 0.00 %) · 수평 힘 8.96 N (최고 147.3) · 걸린 스텝   8.0 %
+   ⓑ 선 몸의 나머지 토크 [standRest]      yaw 1.14 (최고 67.3) · 기울기 1.55 (최고 30.7) N·m · 드는 힘 0.0 N (최고 0 · 맨몸 체중의 0.00 %) · 수평 힘 0.00 N (최고 0.0) · 걸린 스텝  31.8 %
+   ⓒ 멈춤 제동 [stopBrake]            yaw 0.05 (최고 1.0) · 기울기 0.70 (최고 9.3) N·m · 드는 힘 0.0 N (최고 0 · 맨몸 체중의 0.00 %) · 수평 힘 11.72 N (최고 147.3) · 걸린 스텝  12.8 %
+  선 힘 몫(밖 · 닻 토크는 안 들어감
+== after_hon_back
+   ⓑ 선 몸의 나머지 토크 [standRest]      yaw 0.86 (최고 28.3) · 기울기 3.15 (최고 41.7) N·m · 드는 힘 0.0 N (최고 0 · 맨몸 체중의 0.00 %) · 수평 힘 0.00 N (최고 0.0) · 걸린 스텝  55.6 %
+   ⓓ 박찬 걸음 밀기 [kickPush]          yaw 0.03 (최고 0.9) · 기울기 0.52 (최고 10.1) N·m · 드는 힘 0.0 N (최고 0 · 맨몸 체중의 0.00 %) · 수평 힘 7.98 N (최고 147.3) · 걸린 스텝   5.4 %
+  선 힘 몫(밖 · 닻 토크는 안 들어감
+== after_hon_strafe
+   ⓒ 첫걸음 밀기 [firstStep]           yaw 0.51 (최고 7.2) · 기울기 0.66 (최고 9.3) N·m · 드는 힘 0.0 N (최고 0 · 맨몸 체중의 0.00 %) · 수평 힘 10.37 N (최고 147.3) · 걸린 스텝   9.0 %
+   ⓑ 선 몸의 나머지 토크 [standRest]      yaw 13.06 (최고 100.0) · 기울기 3.03 (최고 42.4) N·m · 드는 힘 0.0 N (최고 0 · 맨몸 체중의 0.00 %) · 수평 힘 0.00 N (최고 0.0) · 걸린 스텝  61.0 %
+  선 힘 몫(밖 · 닻 토크는 안 들어감
