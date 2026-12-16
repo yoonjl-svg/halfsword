@@ -1,0 +1,46 @@
+# 본판 e8aa95ae 확인 (12/17 08:58 KST · 감사가 <본판 사본>에서 직접 돌림) — 찌른 칼이 몸에 박혀 안 빠지던 것 고침(N-060 · src/combat.js 두 줄 · 도움 0)
+
+## 1. 든 줄 대 패치 (b97918ed..e8aa95ae 의 src · tools/sim 대 physics-2 r96/n060_fix.patch + ib_link_test.patch — 더하고 뺀 줄만)
+든 줄 35 · 패치 줄 35 · cmp: 같음
+   docs/decisions/2026-12.md  |  1 +
+   src/combat.js              |  6 +++++-
+   tools/gate/expected.txt    | 11 ++++++-----
+   tools/sim/ib_link.test.mjs | 29 ++++++++++++++++++++---------
+   4 files changed, 32 insertions(+), 15 deletions(-)
+
+## 2. 시험 전체 (npm test)
+# tests 1011
+# pass 998
+# fail 13
+# skipped 0
+# todo 0
+# duration_ms 415535.908039
+# 아는 깨짐 대조: 실패 13 · 목록 13 · 새로 깨짐 0 · 새로 고쳐짐 0
+EXIT npm test: 0
+
+## 3. 관문 — 요청 글(r96/n060_request.md)의 바뀌는 열쇠: fights12 · match_twin 805f9ea2 · ft a06c8dd8 · ftd ed1940f3 · team_fights · hon · hon_share · live 는 그대로
+fights12 805f9ea2
+live 68457325
+ft a06c8dd8
+ftd ed1940f3
+hon decedb55
+hon_share 0.6
+corr 12/12
+smoke 34/34
+smoke_hash 82583ac6
+match_twin 805f9ea2
+team_fights 5aa64740
+build 0
+namepolicy 0
+GATE OK
+EXIT gates: 0
+
+## 4. 박힌 칼 탐침 (physics-2 r96/stuck_probe.mjs 그대로 · 사람 몸의 탭 찌르기 한 번 · 서 있는 상대 · 32 판 · 4 s) 앞(b97918ed 의 깨끗한 꺼냄) → 뒤(e8aa95ae)
+앞 longsword: {"weapon":"longsword","ai":false,"foe":1.4,"runs":32,"tapped":32,"contact":16,"stab":1,"kindNone":15,"kindPierce":0,"kindStuck":2,"release":false,"stuck":2,"tInMed":2.867,"tInP90":3.275,"tInMax":3.317,"over1s":0.81,"over3s":0.19,"stillIn":0.81,"foeDown":0,"out":0.19,"modeShareInside":{"pend":0,"drag":0.01,"hold":0,"off":0.99,"solver":0},"rehold":0,"pullMed":0.05}
+뒤 longsword: {"weapon":"longsword","ai":false,"foe":1.4,"runs":32,"tapped":32,"contact":3,"stab":1,"kindNone":2,"kindPierce":0,"kindStuck":3,"release":false,"stuck":3,"tInMed":0.242,"tInP90":0.325,"tInMax":0.325,"over1s":0,"over3s":0,"stillIn":0,"foeDown":0,"out":1,"modeShareInside":{"pend":0,"drag":0.74,"hold":0.26,"off":0,"solver":0},"rehold":0,"pullMed":-0.18}
+앞 rapier: {"weapon":"rapier","ai":false,"foe":1.7,"runs":32,"tapped":32,"contact":32,"stab":18,"kindNone":14,"kindPierce":1,"kindStuck":17,"release":false,"stuck":17,"tInMed":0.733,"tInP90":3.125,"tInMax":3.525,"over1s":0.44,"over3s":0.19,"stillIn":0.25,"foeDown":0.03,"out":0.72,"modeShareInside":{"pend":0,"drag":0.13,"hold":0.09,"off":0.77,"solver":0.01},"rehold":0,"pullMed":-0.24}
+뒤 rapier: {"weapon":"rapier","ai":false,"foe":1.7,"runs":32,"tapped":32,"contact":28,"stab":18,"kindNone":10,"kindPierce":1,"kindStuck":17,"release":false,"stuck":17,"tInMed":0.425,"tInP90":0.667,"tInMax":0.792,"over1s":0,"over3s":0,"stillIn":0,"foeDown":0.04,"out":0.96,"modeShareInside":{"pend":0.01,"drag":0.55,"hold":0.37,"off":0.02,"solver":0.05},"rehold":0,"pullMed":-0.3}
+(긴칼은 --foe=1.4 · 레이피어는 --foe=1.7. over1s = 닿은 판 가운데 1 s 넘게 몸 안 · stillIn = 끝까지 몸 안 · off = 맞부딪힘이 꺼진 채)
+
+## 5. 감사의 첫 돌림이 틀렸던 것
+처음에는 '앞' 칸을 옛 꺼냄(고치지 않은 파일이 남아 바꿔 꺼내기가 멈춘 칸 · 23dfd501)에서 돌렸고 거리도 다른 열쇠(--at)로 줘서 값이 맞지 않았음. 깨끗한 꺼냄을 새로 만들어 --foe 로 다시 돌린 것이 위 4 번.
