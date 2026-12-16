@@ -2,7 +2,7 @@
 //  기록 docs/strike/motion_regress_2026-11-18.md · 도구 tools/sim/motion_regress.mjs)
 //  ① 이베리아 B7 이어 돌리기 칸 글: 11/17 스위치 걷기(801e1a75)가 IB_LINK.on 칸을 지우고도 글이 그 칸을 읽어 늘 옛 풍차 베기 글이던 것 — 기본 판(이어 돌리기) 글로 묶음.
 //  ② 허공(상대 3.2 m · 멈춤) 수마다 걸린 시간 · 칼끝 길 · 칼끝 최고 빠르기 = 11/16 끝(54299e65)에서 잰 값 ± 5 % · 낸 이름 같음 — 스위치 걷기가 기본 판을 바꾸지 않았음을 묶음.
-//  ③ 맞는 긋기(걸어 들어가 곁눈 베기)는 C 물리(79808850 — 사장님 11/17 결정)로 달라짐 — C 두 수를 빼면 11/16 값 그대로 (다른 까닭이 섞이지 않음).
+//  ③ 맞는 긋기(걸어 들어가 곁눈 베기)는 C 물리(79808850 — 사장님 11/17 결정)로 달라짐 — 한 번 그으면 곁눈 베기 하나만 · C 두 수가 칼끝 길을 늘림 (12/16: 'C 두 수를 빼면 11/16 값 그대로' 줄은 뺌 — 새 다리로 전제가 낡음).
 //  node --test tools/sim/motion_regress.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -58,7 +58,9 @@ for (const [k, [dur, path, vmax, fired]] of Object.entries(PIN)) {
   });
 }
 
-test('맞는 긋기(걸어 들어가 곁눈 베기): C 물리 두 수(걸음 운동량 · 칼날 자리 무게)를 빼면 11/16 값 그대로 — 차이는 C 몫뿐', () => {
+// 12/16 (사장님 '권하는 대로 진행하마.' — 감사가 여쭌 묶음 4 번 · 감사 마흔둘째 2): 'C 두 수를 빼면 11/16 값 그대로(path 2.332 · dur 0.492)' 줄을 뺌 — 그 전제(다른 까닭이 섞이지 않음)는 새 다리로 낡았음.
+//  남긴 줄: 한 번 그으면 곁눈 베기 하나만 남(지금은 듀플리렌이 덧나 깨짐 — 아는 깨짐 · 되살릴 과녁) · C 두 수가 칼끝 길을 늘림.
+test('맞는 긋기(걸어 들어가 곁눈 베기): 한 번 그으면 곁눈 베기 하나만 남 · C 물리 두 수(걸음 운동량 · 칼날 자리 무게)가 칼끝 길을 늘림', () => {
   const keep = { stepMass: STRIKE.stepMass, bladeW0: STRIKE.bladeW0 };
   let off;
   try {
@@ -69,7 +71,6 @@ test('맞는 긋기(걸어 들어가 곁눈 베기): C 물리 두 수(걸음 운
     Object.assign(STRIKE, keep);
   }
   assert.deepEqual(off.fired, ['schielhau']);
-  assert.ok(near(off.path, 2.332) && near(off.dur, 0.492), `C 뺀 판 path ${off.path} dur ${off.dur} (11/16 2.332 · 0.492)`);
   const on = MOVES.schielhauNear();
   assert.deepEqual(on.fired, ['schielhau']);
   assert.ok(on.path > off.path * 1.05, `C 판 path ${on.path} — 들어가며 친 칼이 몸을 더 가르고 지나감 (ae_port §4-1)`);

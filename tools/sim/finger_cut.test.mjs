@@ -79,9 +79,11 @@ test('켬 = 의도대로: 허공 긋기 — arm · gain 은 칼끝 · 손이 빨
   for (const [weapon, school] of [['longsword', 'german'], ['uchigatana', 'japanese']]) {
     const base = withFC({ arm: 1, gain: 1, hit: 1 }, () => airSwing({ weapon, school, v: 4.5 })); // 끈 판 (기본은 11/06 부터 켬)
     const arm = withFC({ arm: 2, gain: 1 }, () => airSwing({ weapon, school, v: 4.5 }));
-    const gain = withFC({ arm: 1, gain: 1.5 }, () => airSwing({ weapon, school, v: 4.5 }));
+    // 재는 점 gain 2 (사장님 12/16 '권하는 대로 진행하마.' — 감사가 여쭌 묶음 4 번 · 감사 마흔둘째 2 — 앞은 1.5): arm 줄과 같은 값이고 11/06 에 켰던 값. 새 팔에서 1.5 는 칼끝만 빨라지고 손은 느려짐
+    //  (본판 017b6ced · 긴칼 칼끝 13.53 → 14.14 · 손 5.41 → 5.26) — 1.75 부터 둘 다 빨라짐(2: 15.52 · 5.76 / 우치가타나 10.51 · 4.99 → 14.15 · 5.33). 줄 자체(칼끝 · 손 모두 끈 판보다 빠름)는 그대로.
+    const gain = withFC({ arm: 1, gain: 2 }, () => airSwing({ weapon, school, v: 4.5 }));
     assert.ok(arm.tip > base.tip && arm.hand > base.hand, `${weapon} arm 2: ${JSON.stringify([base, arm])}`);
-    assert.ok(gain.tip > base.tip && gain.hand > base.hand, `${weapon} gain 1.5: ${JSON.stringify([base, gain])}`);
+    assert.ok(gain.tip > base.tip && gain.hand > base.hand, `${weapon} gain 2: ${JSON.stringify([base, gain])}`);
     assert.deepEqual(withFC({ arm: 1, gain: 1, hit: 1 }, () => airSwing({ weapon, school, v: 4.5 })), base, `${weapon} 1 = 끔`);
   }
 });
