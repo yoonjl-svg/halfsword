@@ -3,16 +3,17 @@
 # 12/13: team_fights eafa8b82 → 07175243 — 일본 · 이탈리아 · 중국 따라 붙는 걸음 고침(physics-2 r77 · src/gait.js) · 열 무기에 우치가타나 · 모노호시자오 · 청강검 · 레이피어가 들어 바뀜. 나머지 값 그대로
 # 12/15: fights12 · match_twin d595f882 → 47a92ede · ftd ead7ada0 → c51ca45c · hon 1bb0d893 → dff58267 · team_fights 07175243 → 4e1b66f8 — 밀쳐내기 짝 힘 고침(감사 N-055 · physics-2 r85 · 먼저 밟는 몸이 민 힘이 상대 스텝 머리에서 지워지던 흠). 나머지 값 그대로 · hon_share 0.2 그대로
 # 12/15: hon dff58267 → 388f38ad — 정직 심판 tools/sim/honesty.mjs 가 world.step 에 실제로 닿은 힘만 셈(resetForces 로 지워진 밀쳐내기 몫을 더는 안 셈 · physics-2 r88 도구 보강). 게임 움직임 그대로 — 싸움 값 여섯 · hon_share 0.2 그대로
-fights12 47a92ede
-live 83f082b4
+# 12/16: fights12 · match_twin 47a92ede → ccb9a2ef · live 83f082b4 → 68457325 · ftd c51ca45c → e8dce62e · hon 388f38ad → decedb55 · hon_share 0.2 → 0.6 · team_fights 4e1b66f8 → 46c5d01d — 물리 2.0 마무리 묶음(physics-2 r95): 도움 셋(멈춤 제동 · 첫걸음 밀기 · 박찬 걸음 밀기 — 골반 수평 힘 · 각 체중의 0.2 배 · 사장님 12/15 허용 · 크기 사다리에서 꺾이는 가장 작은 단) + N-054 정직 고침(걷다 놓은 지 0.3 s 안 흐르는 몸의 옆 누름은 보통 옆걸음). 나머지 값 그대로
+fights12 ccb9a2ef
+live 68457325
 ft 7a04784e
-ftd c51ca45c
-hon 388f38ad
-hon_share 0.2
+ftd e8dce62e
+hon decedb55
+hon_share 0.6
 corr 12/12
 smoke 34/34
 smoke_hash 82583ac6
-match_twin 47a92ede
-team_fights 4e1b66f8
+match_twin ccb9a2ef
+team_fights 46c5d01d
 build 0
 namepolicy 0
