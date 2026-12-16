@@ -4,16 +4,17 @@
 # 12/15: fights12 · match_twin d595f882 → 47a92ede · ftd ead7ada0 → c51ca45c · hon 1bb0d893 → dff58267 · team_fights 07175243 → 4e1b66f8 — 밀쳐내기 짝 힘 고침(감사 N-055 · physics-2 r85 · 먼저 밟는 몸이 민 힘이 상대 스텝 머리에서 지워지던 흠). 나머지 값 그대로 · hon_share 0.2 그대로
 # 12/15: hon dff58267 → 388f38ad — 정직 심판 tools/sim/honesty.mjs 가 world.step 에 실제로 닿은 힘만 셈(resetForces 로 지워진 밀쳐내기 몫을 더는 안 셈 · physics-2 r88 도구 보강). 게임 움직임 그대로 — 싸움 값 여섯 · hon_share 0.2 그대로
 # 12/16: fights12 · match_twin 47a92ede → ccb9a2ef · live 83f082b4 → 68457325 · ftd c51ca45c → e8dce62e · hon 388f38ad → decedb55 · hon_share 0.2 → 0.6 · team_fights 4e1b66f8 → 46c5d01d — 물리 2.0 마무리 묶음(physics-2 r95): 도움 셋(멈춤 제동 · 첫걸음 밀기 · 박찬 걸음 밀기 — 골반 수평 힘 · 각 체중의 0.2 배 · 사장님 12/15 허용 · 크기 사다리에서 꺾이는 가장 작은 단) + N-054 정직 고침(걷다 놓은 지 0.3 s 안 흐르는 몸의 옆 누름은 보통 옆걸음). 나머지 값 그대로
-fights12 ccb9a2ef
+# 12/17: fights12 · match_twin ccb9a2ef → 805f9ea2 · ft 7a04784e → a06c8dd8 · ftd e8dce62e → ed1940f3 · team_fights 46c5d01d → 5aa64740 — 찌른 칼이 몸에 박혀 안 빠지던 것 고침(감사 N-060 · physics-2 r96 · src/combat.js: 판정 없는 닿음의 장부를 곧바로 지워 칼 ↔ 부위 맞부딪힘을 되살림 · 도움 0 · 새 숫자 0). 판정 없이 몸 안을 지나가던 칼이 맞부딪혀 싸움의 길이 달라짐. 나머지 값 그대로 · hon · hon_share 0.6 그대로
+fights12 805f9ea2
 live 68457325
-ft 7a04784e
-ftd e8dce62e
+ft a06c8dd8
+ftd ed1940f3
 hon decedb55
 hon_share 0.6
 corr 12/12
 smoke 34/34
 smoke_hash 82583ac6
-match_twin ccb9a2ef
-team_fights 46c5d01d
+match_twin 805f9ea2
+team_fights 5aa64740
 build 0
 namepolicy 0
