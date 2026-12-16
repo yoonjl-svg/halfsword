@@ -48,13 +48,12 @@ test('파고들기 몸: 서서 앞으로 세게 밀면 박찬 앞 걸음 둘(× 
   assert.ok(dig.t10 < walk.t10 - 0.2, `1 m 에 닿는 시간 파고들기 ${dig.t10} s · 보통 ${walk.t10} s`);
 });
 
-test('거리 제한 없음: 칼 거리(measure.contact) 근처에서 시작해도 서지 않음(잡기 없음 · 그 안으로 더 들어감) — 옛 간격 잡기(시뮬 몸)는 칼 거리에서 섬', () => {
+// 12/16 (사장님 '권하는 대로 진행하마.' — 감사가 여쭌 묶음 4 번 · 감사 마흔둘째 2): '옛 간격 잡기(시뮬 몸)는 칼 거리에서 섬'과 견주던 두 줄을 뺌 — 옛 간격 잡기는 사람 · AI 모두 거둔 기능(아래 '사람 · AI 가 잡기를 안 검' 시험이 지킴)이고,
+//  그 견줌은 옛 몸이 0.9 s 안에 칼 거리에 닿는 것을 전제했음(새 다리는 못 닿아 잡기가 안 걸림). 파고들기 쪽 줄(잡기 없음 · 박찬 걸음 둘)은 그대로.
+test('거리 제한 없음: 칼 거리(measure.contact) 근처에서 시작해도 서지 않음(잡기 없음 · 박찬 걸음 둘)', () => {
   const dig = digRun({ mode: 'dig', gap: 2.0, dur: 0.9 });
-  const old = digRun({ mode: 'chase', gap: 2.0, dur: 0.9 });
   assert.equal(dig.held, false, '파고들기는 잡기(deHold)를 안 검');
   assert.equal(dig.digSteps, 2);
-  assert.equal(old.held, true, '옛 간격 잡기는 칼 거리에서 잡음');
-  assert.ok(dig.dx06 > old.dx06 + 0.1, `0.6 s 에 간 거리 파고들기 ${dig.dx06} · 옛 ${old.dx06}`);
 });
 
 test('스킬트리 G2(몫 열쇠 chase — 이름만 파고들기) 없으면 안 남 · 뒤로 · 옆으로 밀면 안 남', () => {
