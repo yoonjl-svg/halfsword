@@ -4,14 +4,23 @@
 //  씨앗 하나에 못박지 않고 여러 판의 셈으로 본다: 앞으로 걷다가 놓고, 몸이 서면 다시 밀기를 판마다 세 번 · 24 판(서 있는 길이 · 처음 놓는 때를 판마다 달리).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { newRound, DT } from './harness_m.mjs';
+import { newRound, CONFIG, DT } from './harness_m.mjs';
+import { closeInputGate, closeInputApply } from '../../src/close_hold.js';
 
 class Still { constructor(me) { this.me = me; this.stats = {}; } update() { this.me.move.set(0, 0); this.me.stickX = 0; this.me.stickY = 0; } } // 가만히 선 과녁
 
-function stick(P, my) {
-  const feet = P.alive && !P.stamina.exhausted && !P.autoPick && P.skill.secretPhase !== 'stiff', emv = P.emoMods?.move ?? 1;
-  P.move.set(0, feet ? my * emv : 0); P.stickX = 0; P.stickY = feet ? my : 0; P.runReach = 0;
+const rng = (seed) => { let a = (seed * 2654435761) >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+
+/** 사람 입력 한 프레임 — 게임의 입력 길(main.js)을 줄인 것: 손은 가만히 · 발(스틱 앞뒤)만 */
+function inputFrame(P, my) {
+  const sk = P.skill, exhausted = P.stamina.exhausted, autoPick = !!P.autoPick, d = { x: 0, y: 0 };
+  const gate = closeInputGate(P, null);
+  const secBusy = exhausted || !!sk.secretPhase || gate.lock;
+  if (P.alive && (gate.lock || !secBusy)) closeInputApply(P, gate, d, 0, false, DT, false);
+  sk.uniq?.feed(0, 0, DT, false, false);
   P.handHeld = false; P.inputActive = false; P.handGrip = false;
+  const feet = P.alive && !exhausted && !autoPick && sk.secretPhase !== 'stiff', emv = P.emoMods?.move ?? 1;
+  P.move.set(0, feet ? my * emv : 0); P.stickX = 0; P.stickY = feet ? my : 0; P.runReach = 0;
 }
 
 /** 한 판: 앞으로 걷다가 놓고(몸이 설 때까지 · 길어야 1.5 s) 다시 밀기를 presses 번. 돌려줌: { fell 넘어졌나 · digs 난 파고들기 수 } */
@@ -20,15 +29,17 @@ export function digAgain(k, { presses = 3, period = 3.2, weapon = 'longsword' } 
   try {
     const P = G.player, g = P.gait;
     for (const { rb } of G.enemy.meshes) { const t = rb.translation(); rb.setTranslation({ x: t.x + 25, y: t.y, z: t.z }, true); } // 과녁은 멀리 — 걸음만 본다
-    P.humanInput = true; P.canShove = true;
-    for (let i = 0; i < Math.round((2.0 + 0.11 * (k % 16)) / DT); i++) { stick(P, 0); G.step(); }
-    const d0 = g.digs, first = 1.2 + 0.6 * ((k * 0.618) % 1), n = Math.round((first + presses * period) / DT);
+    P.humanInput = true; P.canShove = true; P.skill.autoGuard = true; P.skill.corr = CONFIG.SKILL.corr; // 사람이 모는 몸에 게임이 두는 것 (main.js newRound)
+    for (let i = 0; i < Math.round((2.0 + 0.11 * k) / DT); i++) { inputFrame(P, 0); G.step(); }
+    P.stamina.value = 100;
+    const d0 = g.digs, first = 1.2 + 0.6 * rng(1000 + k * 7919)(), n = Math.round((first + presses * period) / DT);
     let fell = false, low = 0, tilt = 0, ph = 'walk', t0 = 0, asked = 0;
     for (let i = 0; i < n && !fell; i++) {
       const t = i * DT;
       if (ph === 'walk' && asked < presses && t >= first + asked * period) { ph = 'stop'; t0 = t; asked++; }
-      if (ph === 'stop' && ((Math.hypot(g.vf.x, g.vf.z) < 0.25 && !g.walking) || t - t0 > 1.5)) ph = 'walk';
-      stick(P, ph === 'walk' ? 1 : 0);
+      const my = ph === 'walk' ? 1 : 0;
+      if (ph === 'stop' && ((Math.hypot(g.vf.x, g.vf.z) < 0.25 && !g.walking) || t - t0 > 1.5)) ph = 'walk'; // (다시 미는 것은 다음 스텝부터)
+      inputFrame(P, my);
       G.step();
       low = P.bodies.pelvis.translation().y < 0.5 ? low + DT : 0;
       tilt = P.tiltDeg() > 60 ? tilt + DT : 0;
