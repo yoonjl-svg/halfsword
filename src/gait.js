@@ -928,6 +928,15 @@ export class Gait {
     const burstOk = !this.walking && pl && this.P.burst !== false && !!mv && !this.burstBrake && !(f.finish?.amt > 0.5); // 첫 걸음 박차기를 걸 수 있는 몸 — 아래 뒤 박찬 걸음 몫(backBurstDue)과 거는 줄이 함께 읽는다 (12/13 감사 N-053: 같은 조건을 한 번만)
     const backBurstDue = burstOk && mv.y < 0 && Math.abs(mv.x) <= Math.abs(mv.y)
       && mv.length() >= GAIT.burstStick && Math.hypot(this.vf.x, this.vf.z) < GAIT.burstStandV && footworkTradition(f) === 'german';
+    // 이 스틱으로 걷기 시작 때 첫 걸음 박차기(뒤 · 옆 · 파고들기)가 걸릴 몸인가 — 아래 거는 조건들에서 '걷기 시작 순간' · '두 발 땅' · '선 몸 빠르기'를 뺀 나머지.
+    //  읽는 곳: fighter.js driveAid ⓒ(첫걸음 밀기 · 멈춤 제동은 이런 몸을 밀지 않는다 — 밀면 '서 있던 몸'이 아니게 되어 박찬 걸음이 안 걸린다 · 12/15). 걸음 셈은 이 값을 읽지 않는다
+    const digOk = !this.walking && f.humanInput && !!mv && !this.burstBrake && !f.feetHeld && !(f.finish?.amt > 0.5) && footworkTradition(f) === 'german' && !kitOff(f, 'chase'); // 파고들기를 걸 수 있는 몸(아래 파고들기 줄에 있던 조건 그대로) — 거는 줄과 kickDue 가 함께 읽는다 (12/16 감사 마흔일곱째 2: 같은 조건을 한 번만 — 도움의 문이 사람 · AI 를 따로 읽지 않는다)
+    {
+      const m = mv ? mv.length() : 0;
+      this.kickDue = m >= GAIT.burstStick && (
+        (burstOk && mv.y / m < GAIT.burstFwdMax && (Math.abs(mv.x) > Math.abs(mv.y) ? !!this.P.burstSide : mv.y < 0 && footworkTradition(f) === 'german'))
+        || (digOk && mv.y > 0 && mv.y >= Math.abs(mv.x)));
+    }
     if (walkNow && burstOk) {
       const m = mv.length();
       const side = Math.abs(mv.x) > Math.abs(mv.y) ? Math.sign(mv.x) : 0;
@@ -947,7 +956,7 @@ export class Gait {
     //  사람(사람 입력이 모는 몸 humanInput — main.js 플레이어 · 시뮬 대본 몸 · AI 는 아님) · 무기 유파 독일(보법 I 을 익힌 몸 — footworkTradition) · 스킬트리 G2(열쇠 'chase' — 옛 이름 그대로)가 뒤 박차기와 같은 '서 있음'(걷지 않았고 골반 burstStandV 아래 ·
     //  두 발 땅)에서 스틱을 burstStick 넘게 앞으로(앞 몫 > 0 · 앞 몫 ≥ 옆 몫) 밀며 걷기 시작하면 → 앞 digSteps 걸음을 박찬 걸음으로(fastBegin). 헛침 조건 · 거리 제한(칼 거리 잡기) 없음 ·
     //  비스듬히 앞이면 앞 몫만 빠르게(foreOnly — 뒤 박차기와 같은 꼴). 박찬 몸이 아직 박찬 빠르기를 다 줄이기 전(burstBrake) · 판 시작 정지 · 마무리 중엔 걸지 않음. 끄면(0) 셈하지 않는다
-    if (walkNow && !this.walking && f.humanInput && mv && !this.burst && !this.burstBrake && !f.feetHeld && !(f.finish?.amt > 0.5) && footworkTradition(f) === 'german' && !kitOff(f, 'chase')) {
+    if (walkNow && digOk && !this.burst) {
       const m = mv.length();
       if (m >= GAIT.burstStick && mv.y > 0 && mv.y >= Math.abs(mv.x) && Math.hypot(this.vf.x, this.vf.z) < GAIT.burstStandV && this.legs.F.stance && this.legs.B.stance) this.burst = { fore: 1, side: 0, lat: 0, foreOnly: mv.x !== 0, dig: GAIT.digSteps };
     }
@@ -958,7 +967,12 @@ export class Gait {
       this.dashClock = (this.dashClock ?? 0) + dt;
       const m = mv.length();
       const s = m >= GAIT.burstStick && Math.abs(mv.x) > Math.abs(mv.y) && mv.y / m < GAIT.burstFwdMax ? Math.sign(mv.x) : 0;
-      if (s && s !== this.dashSide) this.dashPend = { s, t: this.dashClock };
+      // N-054 (12/16 — 사장님 '권하는 대로 진행하마.' · 감사가 여쭌 묶음 5 번): 걷다 스틱을 놓은 직후(GAIT.dashAfterStop s 안)이고 몸이 아직 흐르는 동안(걸러진 빠르기 ≥ burstStandV)의
+      //  옆 누름은 박차지 않고 보통 옆걸음 — 흐르는 몸에 건 옆 박차기가 몸을 넘어뜨렸음(츠바이핸더 · 0.1 s 놓고 옆 64 판 가운데 12 → 0). 서 있다 누르는 옆 박차기는 그대로(선 몸은 이 줄에 안 걸림).
+      if (m < 1e-3 && !this.dashZeroPrev) this.dashZeroT = this.dashClock;
+      this.dashZeroPrev = m < 1e-3;
+      const afterStop = this.dashZeroT != null && this.dashClock - this.dashZeroT < GAIT.dashAfterStop && Math.hypot(this.vf.x, this.vf.z) >= GAIT.burstStandV;
+      if (s && s !== this.dashSide && !afterStop) this.dashPend = { s, t: this.dashClock };
       this.dashSide = s;
       const pend = this.dashPend;
       if (pend && (!s || s !== pend.s || this.dashClock - pend.t > 0.3)) this.dashPend = null;

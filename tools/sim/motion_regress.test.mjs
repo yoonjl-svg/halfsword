@@ -28,7 +28,7 @@ const PIN = {
   schielhau: [0.642, 4.283, 16.52, ['schielhau']],
   imbroccata: [0.817, 0.838, 3.23, ['imbroccata']],
   inquartata: [0.308, 1.14, 12.06, ['inquartata']],
-  talhoRodeado: [1.483, 7.881, 12.81, ['talhoRodeado']],
+  talhoRodeado: [1.575, 8.065, 12.81, ['talhoRodeado']], // 12/16 다시 못박음 (사장님 12/16 '권하는 대로 진행하마.' — 감사가 여쭌 묶음 1 번): 멈춤 제동(config AID.brakeMax 0.2)이 켜지며 걸린 시간 1.483 → 1.575(+6.2 %) · 칼끝 길 7.881 → 8.065(+2.3 %). 수가 살아 있는 시간 0.383 s · 칼끝 최고 12.81 m/s · 낸 이름은 그대로 — 늘어난 몫은 수가 끝난 뒤 칼끝이 잦아드는 구간(docs/strike/physics2_proto/r93/pin_values.txt)
   cingir: [1.917, 14.335, 18.05, ['cingir×1']],
   altib: [0.425, 5.757, 13.85, []],
   // kote vmax 3.69 → 3.48 (−5.7 % · dur · path 그대로) · chebuYaoji path 6.096 → 5.785 (−5.1 % · dur · vmax 그대로) — 11/26 팔 고침(fighter.js elbowSwivel 이 어깨 밧줄 밖 팔꿈치 돌림을 고르지 않음):
@@ -36,7 +36,7 @@ const PIN = {
   kote: [0.842, 1.566, 3.48, ['kote']],
   tsubameGaeshi: [0.467, 2.207, 16.62, ['tsubameGaeshi']],
   gonosen: [0.15, 4.879, 69.08, ['goNoSen']],
-  chebuYaoji: [1.317, 6.215, 12.11, ['chebuYaoji']],
+  chebuYaoji: [1.317, 6.261, 12.84, ['chebuYaoji']], // 12/16 다시 못박음 (감사 마흔다섯째 6 — 사장님 12/16 '권하는 대로 진행하마.' 의 '같은 꼴은 감사가 가름'): 첫걸음 밀기(config AID.goMax 0.2)가 켜지며 칼끝 최고 12.11 → 12.84(+6.0 %) · 칼끝 길 6.215 → 6.261(+0.7 %) · 걸린 시간 · 살아 있는 시간 0.35 s · 낸 이름은 그대로(같은 수). 칼끝 최고는 첫걸음 크기에 따라 오르내린다 — 0(제동만) −1.6 % · 0.1 +3.3 · 0.15 +2.6 · 0.2 +6.0 · 0.25 +1.2 · 0.3 +1.8 · 0.4 +0.2 (docs/strike/physics2_proto/r93/pin_values.txt): AID.goMax 를 바꾸면 이 값도 다시 잴 것
   lianchi: [0.383, 3.19, 17.27, ['lianchi']],
   gyeoksal: [0.217, 2.325, 11.8, ['gyeoksal']],
   mordschlag: [0.758, 6.265, 53.43, ['mordschlag']],

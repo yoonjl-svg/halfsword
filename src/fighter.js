@@ -1846,7 +1846,7 @@ export class Fighter {
     this.driveSword(); // 팔 목표(IK)를 정한 뒤
     this.offHand(); // 빈손으로 칼자루 끝을 잡는다
     this.driveJoints(); // 모든 관절 근육을 움직인다
-    this.driveAid(); // 선언된 밖 도움 (config AID): 일어서는 동안의 들기 · 세우기 + 서 있는 동안 발이 못 낸 나머지 (driveJoints 의 다리 구동이 이 스텝에 적은 값 — 반드시 그 뒤에)
+    this.driveAid(dt); // 선언된 밖 도움 (config AID): 일어서는 동안의 들기 · 세우기 + 서 있는 동안 발이 못 낸 나머지 (driveJoints 의 다리 구동이 이 스텝에 적은 값 — 반드시 그 뒤에)
     this.elbowGravity();
     this.anatSoft(); // 관절 가동 범위 교정 ⓑ 범위 끝 되돌림 (JOINTS)
     this.flexWeapon?.step(dt); // 휘는 마디 무기의 굽힘 복원 (druid_whip.js — 없으면 아무 일 없음)
@@ -2892,10 +2892,11 @@ export class Fighter {
    *     자세 오차를 보는 되먹임이 아니다: 발이 바란 것을 다 낼 수 있으면 0 (가만히 서 있으면 0). 딛은 발이 없으면 0 (뜬 몸은 중력만) · 주저앉은 몸(골반이 BALANCE.sitHeight 밑)에는 안 건다.
    *  ⓐ 와 ⓑ 가 겹치는 '선 뒤 AID.after s': ⓐ 는 창의 뒤 절반에 곧은 줄로 0 까지 줄어든다(드는 힘 · 세우는 토크 · 합 크기 상한 torqueMax → tiltMax) ·
    *     기울기 축은 둘을 더한 뒤 그 상한 안으로 · yaw 는 ⓑ 뿐(± AID.yawMax).
+   *  ⓒ 서 있는 동안(stand) 수평 힘 둘 [사장님 12/15 허용]: 멈춤 제동(스틱을 놓은 뒤 다리 목표를 넘는 골반 빠르기만 줄임 · 상한 AID.brakeMax × 체중) · 첫걸음 밀기(스틱이 들어온 뒤 AID.goT s · 상한 AID.goMax × 체중). 값이 0 이면 안 탄다.
    *  누운 동안 · 죽은 몸에는 걸지 않는다.
    *  기록(재기만 — 움직임과 무관): 건 것을 이름마다 this.aidRec 에 숫자로 적는다(aidNote · 아래 AID_NAMES). 심판 tools/sim/honesty.mjs --aids 가 이름별 표로 읽는다.
    */
-  driveAid() {
+  driveAid(dt) {
     const rec = (this.aidRec ||= {});
     aidClear(rec);
     const st = this.state;
@@ -2938,6 +2939,57 @@ export class Fighter {
       if (bx !== 0 || by !== 0 || bz !== 0) aidNote(rec, 'standRest', pel, 0, 0, 0, bx * ks, by, bz * ks);
       if (rx !== 0 || rz !== 0) aidNote(rec, 'riseTilt', pel, 0, 0, 0, rx * ks, 0, rz * ks);
     }
+    // ⓒ 수평 도움 둘 (config AID.brakeMax · AID.goMax [사장님 12/15 허용] — 값이 0 이면 그 줄을 안 탄다): 서 있는 몸 · 골반 무게중심에 수평 힘만.
+    //  읽는 것 = 스틱이 달라는 속도(aidGoal — 조종 속도로 다듬기 앞 · driveBalance 가 적음) · 조종 속도(cmdVel) · 다리 목표(legIntent.want) · 골반 빠르기. 힘 = 상한 × 체중 × min(1, 어긋남 ÷ GAIT.walkMin).
+    //  **걷기의 시작과 멈춤에만**(12/15 — 처음 꼴은 제 걸음 길이 정해진 동작에도 걸려 그 길 · 시간을 바꿨다): 아래 가운데 하나라도 걸려 있으면 밀지 않고 첫걸음 창도 닫는다 — 이미 있는 상태만 읽음.
+    //   일어선 뒤 도움 창(aidAfter) · 뛰기 · 밀치기 걸음 / 누르기(barge) · 박찬 걸음과 박자 걸음(걸림 burst · 걸릴 몸 kickDue · 빠른 걸음 fastK · 그 뒤 제동 창 burstBrake · holdBrake) · 런지 뒤 따라잡기(lungeBrake)
+    //   · 기술 걸음(부탁 req · 떠 있는 기술 걸음 발) · 공격(휘두름 · 탭 찌르기 · 내딛기 · 뻗기 · 폼멜 · 베고 자세로 돌아가기 앞) · 막기 · 비기 / 발도.
+    if ((AID.brakeMax > 0 || AID.goMax > 0) && st === 'stand' && !(this.sitTime > 0) && this.aidGoal && this.cmdVel && this.legIntent && this.gait && !this.aidPlainWalk()) { this.aidGoT = Infinity; this.aidGoPrev = Math.hypot(this.aidGoal.x, this.aidGoal.z); } // 문이 닫힌 동안에도 스틱이 눌려 있었는지는 적어 둔다 — 문이 다시 열릴 때 이미 눌려 있던 스틱을 새 누름으로 보지 않게 (12/15 검토 일꾼이 짚은 흠 · 감사 서른일곱째 6)
+    else if ((AID.brakeMax > 0 || AID.goMax > 0) && st === 'stand' && !(this.sitTime > 0) && this.aidGoal && this.cmdVel && this.legIntent && this.gait) {
+      if (this.aidMg == null) { let m = 0; const seen = new Set(); for (const b of Object.values(this.bodies)) if (b && !seen.has(b.handle)) { seen.add(b.handle); m += b.mass(); } this.aidMg = m * 9.81; }
+      const g = this.aidGoal, c = this.cmdVel, w = this.legIntent.want, v = pel.linvel();
+      const gl = Math.hypot(g.x, g.z), cl = Math.hypot(c.x, c.z);
+      // (가) 멈춤 stopBrake: 스틱을 놓았고 조종 속도가 아직 남은 동안 — 조종 속도 쪽 골반 빠르기가 다리 목표(0 밑은 0)를 넘는 몫만 줄인다
+      if (AID.brakeMax > 0 && gl < 1e-4 && cl > 1e-4) {
+        const ux = c.x / cl, uz = c.z / cl;
+        const over = v.x * ux + v.z * uz - Math.max(0, Math.min(cl, w.x * ux + w.z * uz));
+        if (over > 0) {
+          const F = AID.brakeMax * this.aidMg * Math.min(1, over / GAIT.walkMin);
+          pel.addForce({ x: -ux * F, y: 0, z: -uz * F }, true);
+          aidNote(rec, 'stopBrake', pel, -ux * F, 0, -uz * F, 0, 0, 0);
+        }
+      }
+      // (나) 첫걸음 firstStep: 조종 속도가 걷기 문턱 밑인 몸에 스틱이 들어온 스텝부터 AID.goT s (뒤 절반에 곧은 줄로 0) — 스틱 쪽 골반 빠르기가 스틱이 달라는 빠르기(다리 한도까지)에 모자란 몫만 민다
+      if (AID.goMax > 0) {
+        if (gl > 1e-4) { if (!(this.aidGoPrev > 1e-4) && cl < GAIT.walkMin) this.aidGoT = 0; } else this.aidGoT = Infinity;
+        this.aidGoPrev = gl;
+        if (gl > 1e-4 && this.aidGoT < AID.goT) {
+          const ux = g.x / gl, uz = g.z / gl;
+          const lack = Math.min(gl, this.gait.legV()) - (v.x * ux + v.z * uz);
+          if (lack > 0) {
+            const F = AID.goMax * this.aidMg * Math.min(1, lack / GAIT.walkMin) * THREE.MathUtils.clamp(2 * (1 - this.aidGoT / AID.goT), 0, 1);
+            pel.addForce({ x: ux * F, y: 0, z: uz * F }, true);
+            aidNote(rec, 'firstStep', pel, ux * F, 0, uz * F, 0, 0, 0);
+          }
+          this.aidGoT += dt;
+        }
+      }
+    }
+    // ⓓ 박찬 걸음 밀기 (config AID.kickMax — 0 이면 이 줄을 안 탄다): 서 있는 몸 · 선 채로 건 박찬 걸음(움직이는 몸에 건 옆 박차기 fastDash 는 아님)의 박찬 발이 떠 있는 동안 · 딛은 발이 있을 때만 · 골반에 다리 목표 쪽 수평 힘 — 다리 목표(legIntent.want · 걸음 장치가 자른 값)에 모자란 몫만
+    if (AID.kickMax > 0 && st === 'stand' && !(this.sitTime > 0) && this.legIntent && this.gait && this.gait.fastK > 1 && (this.gait.kickStep || this.gait.fastSide) && !this.gait.fastDash && this.gait.burstLeg && this.aidKickFree()) {
+      const L = this.gait.legs, w = this.legIntent.want, sp = Math.hypot(w.x, w.z);
+      if (sp > 1e-6 && L && (L.F.stance || L.B.stance)) {
+        if (this.aidMg == null) { let m = 0; const seen = new Set(); for (const bd of Object.values(this.bodies)) if (bd && !seen.has(bd.handle)) { seen.add(bd.handle); m += bd.mass(); } this.aidMg = m * 9.81; }
+        const ux = w.x / sp, uz = w.z / sp, v = pel.linvel(), lack = sp - (v.x * ux + v.z * uz);
+        const o = this.foe; // 붙은 거리(밀치기 시작 거리) 안에서는 상대 쪽으로는 밀지 않는다 — 물러나는 쪽 · 옆은 그대로
+        const into = o && o.alive && this.foeDistance() <= closeStartD(this, CLOSE.reach(this.armed ? this.weapon : null)) && (o.bodies.pelvis.translation().x - pel.translation().x) * ux + (o.bodies.pelvis.translation().z - pel.translation().z) * uz > 0;
+        if (lack > 0 && !into) {
+          const F = AID.kickMax * this.aidMg * Math.min(1, lack / GAIT.walkMin);
+          pel.addForce({ x: ux * F, y: 0, z: uz * F }, true);
+          aidNote(rec, 'kickPush', pel, ux * F, 0, uz * F, 0, 0, 0);
+        }
+      }
+    }
     if (!rise) return;
     // ⓐ ① 위로 드는 힘
     const p = pel.translation();
@@ -2951,6 +3003,28 @@ export class Fighter {
       pel.addForce({ x: 0, y: F, z: 0 }, true);
       aidNote(rec, 'riseLift', pel, 0, F, 0, 0, 0, 0);
     }
+  }
+
+  /** driveAid ⓒ 의 문: 지금 이 몸이 '그냥 걷는(걷기 시작 · 멈춤)' 몸인가 — 제 걸음 길이 정해진 동작 · 공격 · 막기 · 기술 · 일어선 직후가 아닌가. 이미 있는 상태만 읽는다(새 숫자 없음 · 사람 / AI · 무기 안 가름) */
+  aidPlainWalk() {
+    const G = this.gait, sk = this.skill, L = G.legs;
+    if (this.aidAfter || this.run?.on || this.barge) return false;
+    if (G.burst || G.kickDue || G.fastK > 1 || G.burstBrake || G.holdBrake || G.lungeBrake) return false;
+    if (G.req || (L && ((!L.F.stance && L.F.kind === 'req') || (!L.B.stance && L.B.kind === 'req')))) return false;
+    if (sk && (sk.swinging || sk.tap || sk.lunge > 0 || sk.thrustPush || sk.pom || sk.sec || sk.cutPending)) return false;
+    if (G.parrying() || this.secretReaching()) return false;
+    return true;
+  }
+
+  /** driveAid ⓓ(박찬 걸음 밀기)의 문: 박찬 걸음 말고 다른 것이 이 몸을 쥐고 있지 않은가 — 일어선 직후 · 뛰기 · 밀치기(내 것 · 상대가 나를 미는 것) · 기술 걸음 · 공격 · 막기 · 비기가 아닌가.
+   *  이미 있는 상태만 읽는다(새 숫자 없음 · 사람 / AI · 무기 · 유파 안 가름) — aidPlainWalk 와 같은 줄들에서 박찬 걸음 줄만 뺀 것 + 상대의 밀치기 */
+  aidKickFree() {
+    const G = this.gait, sk = this.skill, L = G.legs;
+    if (this.aidAfter || this.run?.on || this.barge || this.foe?.barge) return false;
+    if (G.req || (L && ((!L.F.stance && L.F.kind === 'req') || (!L.B.stance && L.B.kind === 'req')))) return false;
+    if (sk && (sk.swinging || sk.tap || sk.lunge > 0 || sk.thrustPush || sk.pom || sk.sec || sk.cutPending)) return false;
+    if (G.parrying() || this.secretReaching()) return false;
+    return true;
   }
 
   tiltDeg() {
@@ -3015,6 +3089,7 @@ export class Fighter {
       const c = (this.cmdVel ||= new THREE.Vector3());
       const tx = want.x;
       const tz = want.z;
+      if (AID.brakeMax > 0 || AID.goMax > 0) (this.aidGoal ||= new THREE.Vector3()).set(tx, 0, tz); // 스틱이 달라는 속도(조종 속도로 다듬기 앞 — driveAid ⓒ 가 읽음 · 힘 아님)
       const t2 = tx * tx + tz * tz;
       const c2 = c.x * c.x + c.z * c.z;
       if (c2 > 1e-8 || t2 > 1e-8) {
@@ -5218,7 +5293,7 @@ const _bloodColor = new THREE.Color(BLOOD_RED.blade); // bloodyBlade 가 그때�
 const _paleColor = new THREE.Color(0xb8b4a8);
 const _v4 = new THREE.Vector3();
 /** 도움 이름 (driveAid 의 기록 aidRec 의 열쇠 → 사람이 읽는 이름). 새 도움은 driveAid 안 aidNote 한 줄 + 여기 한 줄 (이름표가 없어도 열쇠 그대로 표에 들어감) */
-export const AID_NAMES = { riseLift: 'ⓐ 일어서는 동안 드는 힘', riseTilt: 'ⓐ 일어서는 동안 세우는 토크', standRest: 'ⓑ 선 몸의 나머지 토크' };
+export const AID_NAMES = { riseLift: 'ⓐ 일어서는 동안 드는 힘', riseTilt: 'ⓐ 일어서는 동안 세우는 토크', standRest: 'ⓑ 선 몸의 나머지 토크', stopBrake: 'ⓒ 멈춤 제동', firstStep: 'ⓒ 첫걸음 밀기', kickPush: 'ⓓ 박찬 걸음 밀기' };
 /** 도움 기록 한 칸: 이 스텝에 이름 name 으로 몸 rb 에 건 힘(그 몸 질량중심에 · N) · 순수 토크(N·m)를 더해 적는다. 칸은 이름마다 처음 한 번만 만든다(스텝마다 새 객체 없음). 재기만 — 힘을 걸지 않는다. */
 function aidNote(rec, name, rb, fx, fy, fz, tx, ty, tz) {
   const e = rec[name] || (rec[name] = { on: false, rb: null, fx: 0, fy: 0, fz: 0, tx: 0, ty: 0, tz: 0 });
