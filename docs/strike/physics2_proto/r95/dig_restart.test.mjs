@@ -1,7 +1,9 @@
 // 서 있다 다시 미는 파고들기(독일 박찬 걸음)에서 몸이 넘어지지 않음 (12/16 · 물리 2.0 덩이 2 + 3 — 감사 마흔넷째 3 ㉢ · 시험 파일만)
 //  멈춤 제동(config AID.brakeMax)과 박참 밀기(AID.kickMax)는 한 벌이다: 제동을 켜고 박참 밀기를 끄면 긴칼 파고들기 탐침의 넘어짐이 0 → 38 / 256
 //  (docs/strike/physics2_proto/r95/dig_values.txt — 제동으로 일찍 선 몸에서 나가는 박찬 걸음에 골반이 못 따라감).
-//  씨앗 하나에 못박지 않고 여러 판의 셈으로 본다: 앞으로 걷다가 놓고, 몸이 서면 다시 밀기를 판마다 세 번 · 24 판(서 있는 길이 · 처음 놓는 때를 판마다 달리).
+//  씨앗 하나에 못박지 않고 여러 판의 셈으로 본다: 앞으로 걷다가 놓고, 몸이 서면 다시 밀기를 판마다 세 번 · 48 판(서 있는 길이 · 처음 놓는 때를 판마다 달리 — 동작 탐침 r69/walk_act.mjs --act=dig 의 판 0 ~ 47 과 같은 대본).
+//  잰 값(12/16 · r95/guard_values.txt): 도움을 다 끈 판 0 / 48 · 묶음(제동 0.2 + 첫걸음 0.2 + 박참 밀기 0.2) 0 / 48 · 제동만 6 / 48 · 박참 밀기만 끔 6 / 48.
+//  입력은 게임의 길(붙은 거리 문 · 유파 손 읽기)로 넣는다 — 스틱 값만 바로 넣은 첫 초안은 박참 밀기를 끈 칸에서도 0 / 72 로 넘어짐을 못 잡았다.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { newRound, CONFIG, DT } from './harness_m.mjs';
@@ -51,8 +53,8 @@ export function digAgain(k, { presses = 3, period = 3.2, weapon = 'longsword' } 
   }
 }
 
-test('긴칼로 걷다가 놓고 몸이 선 뒤 다시 밀기(파고들기) 24 판 × 세 번: 넘어진 판이 한 판을 넘지 않음 — 멈춤 제동과 박참 밀기는 한 벌(제동만 켜면 깨짐)', () => {
-  const N = 24;
+test('긴칼로 걷다가 놓고 몸이 선 뒤 다시 밀기(파고들기) 48 판 × 세 번: 넘어진 판이 한 판을 넘지 않음 — 멈춤 제동과 박참 밀기는 한 벌(제동만 켜면 깨짐)', () => {
+  const N = 48;
   let falls = 0, digs = 0;
   const who = [];
   for (let k = 0; k < N; k++) { const r = digAgain(k); digs += r.digs; if (r.fell) { falls++; who.push(k); } }
