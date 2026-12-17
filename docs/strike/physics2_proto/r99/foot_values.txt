@@ -353,3 +353,17 @@ legs 8 : cap:short:3 cap:late:2 rule:2 sink:knee:1
   시험 전체: 1011 · 통과 997 · 실패 14 · 아는 깨짐 13 · 새로 깨짐 1(iai_obi ⑤ — 위 칼집 틈 줄) · 새로 고쳐짐 0
   관문(본판 → 후보): fights12 · match_twin 042b02e3 → 0bbf836e · ftd 202f9950 → a8579bf0 · hon 09da7391 → 8100367b · team_fights 9373eb4f → 8e70c257 / 그대로: ft 13b856f8 · hon_share 0.6 · live c180781c
   (서두름 끔 + 박힌 칼 칸 $S/r99/c1t: 1011 · 996 · 실패 15 · 새로 깨짐 2 / fights12 · match_twin 33eef9a6 · ftd c09bd0fc · hon 8100367b · team_fights f828766f)
+
+# 사람이 모는 몸 — 동작 가름(새 본판 $S/r99/m → 주 후보 $S/r99/c2 · 8 판씩 · r99/scrb_jobs.txt · r99/scr2_jobs.txt · r99/scr_cmp.py)
+요약 줄 51 · 글자까지 같음 42 · 다름 9
+넘어진 판(바탕 → 후보 / 판): longsword 0 → 0 / 136 · rapier 1 → 0 / 136 · zweihander 3 → 2 / 136
+  cutcombo_zweihander          vTop 1.34 → 1.33
+  cutnear_longsword            vMean 0.58 → 0.56 · done 2 → 2.13 · 그 밖 pom,lockDrop,gapMin
+  cutnear_rapier               vMean 0.39 → 0.42 · 그 밖 shoves,gapMin
+  cutnear_zweihander           vMean 0.44 → 0.45 · 그 밖 swings,pom,lockDrop,shoves,gapMin
+  standside_longsword          vMean 0 → -0.01 · vTop 0.21 → 0.22 · 그 밖 lat12
+  standside_rapier             vTop 0.32 → 0.29 · 그 밖 latTop,lat12
+  standside_zweihander         falls 1 → 0 · vMean 0.01 → 0 · vTop 0.22 → 0.21 · done 4.25 → 4.63 · bursts 5.63 → 5.88 · fallsAt 576@6.82(+0.79) →  · 그 밖 asked,latTop,lat12
+  thrustnear_rapier            falls 1 → 0 · fallsAt 583@4.78(+0.23) →  · 그 밖 gapMin
+  turn_zweihander              vMean 0.25 → 0.26 · vTop 1.26 → 1.28 · 그 밖 vLow,stamMin
+  게임 장면(wt_game · 8 줄 · 8 판씩): 넘어짐 0 → 0 / 64 · 상처 준 판 모두 같음 · 4 줄은 글자까지 같음
