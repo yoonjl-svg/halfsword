@@ -113,3 +113,14 @@
   ㉢ 여섯 칸에서 넘어짐 · 제풀에 · 죽음이 잡음 밖으로 나빠진 칸 없음 (잡음 밖 셈: ls5 hiltHead 82 → 57 · wBlunt 6454 → 6163 / zw closeS 25.29 → 41.87 · endPlain 11 → 32 · wBlunt 3062 → 3314 / uch wBlunt 3160 → 3375 / mix wStab 1153 → 1269 / 줄어든 쪽: rap · mix 의 넘어짐 · 제풀에)
   ㉣ 시험 1011 · 998 · 13 · 새로 깨짐 0 · 새로 고쳐짐 0 · 관문 fights12 · match_twin 24b8c9c2 · ftd 3a9a9ca7 · hon c0f65a2c · team_fights db5c2725 · hon_share 0.6 → 0.7
   동작 가름(8 판씩 · 본판 대비): 요약 줄 51 · 글자까지 같음 39 · 다름 12 · 넘어진 판 longsword 0 → 0 · rapier 1 → 1 · zweihander 3 → 3 (/136)
+
+## 걸으며 찌르기 가름(8 장면 × 8 판 · 대본 r99/wt_cmp.py) — 본판 → 둘째 후보 → 둘째 후보 + 제동(㉮) → 본판 + 제동(㉯) · 넘어짐은 어느 칸도 같음(falls 가 안 나옴)
+  longsword_2.9 peakMed 2.26 → 2.26 → 2.255 → 2.255 · fracF 0.52 → 0.52 → 0.519 → 0.519 · tLastBMed 2.075 → 2.075 → 1.685 → 1.685 · eMovedMed 0.61 → 0.61 → 0.59 → 0.59
+  rapier_3.0 reachMed 2.156 → 2.156 → 2.15 → 2.15 · peakMed 2.603 → 2.603 → 2.596 → 2.596 · tPeakMed 1.408 → 1.408 → 1.396 → 1.396 · fracF 0.626 → 0.601 → 0.607 → 0.622 · endFrontF 0.75 → 0.625 → 0.75 → 0.75 · tLastBMed 2.55 → 3.17 → 2.51 → 2.51 · neverBack 2 → 3 → 2 → 2 · sev 4.66 → 4.66 → 4.67 → 4.67 · eMovedMed 0.835 → 0.905 → 0.85 → 0.85
+  rapier_3.3 fracF 0.459 → 0.434 → 0.448 → 0.466 · endFrontF 0.75 → 0.75 → 0.625 → 0.75 · tLastBMed 2.835 → 3 → 2.87 → 2.46 · swappedAtStop 8 → 8 → 7 → 7 · neverBack 2 → 2 → 3 → 2 · wounds 10 → 10 → 10 → 11 · en 223 → 223 → 223 → 234 · platesHit 7 → 7 → 7 → 8 · tW1Med 5.32 → 5.32 → 5.32 → 5.375 · eMovedMed 0.85 → 0.825 → 0.78 → 0.83 · eDown 1 → 1
+  rapier_3.5 endFrontF 0.5 → 0.5 → 0.625 → 0.625 · tLastBMed 3.19 → 3.19 → 3.025 → 3.025 · neverBack 4 → 4 → 3 → 3 · eMovedMed 0.605 → 0.605 → 0.595 → 0.595
+  rapier_3.7 fracF 0.646 → 0.646 → 0.659 → 0.659 · endFrontF 0.875 → 0.875 → 1 → 1 · tLastBMed 1.78 → 1.78 → 1.46 → 1.46 · tLastBMax 3.77 → 3.77 → 2.99 → 2.99 · neverBack 1 → 1 → 0 → 0 · eMovedMed 0.26 → 0.26 → 0.15 → 0.15
+  rapier_4.0 요약 줄 같음
+  rapier_4.5 fracF 0.65 → 0.65 → 0.647 → 0.647
+  zweihander_2.9 extMaxMed 1.619 → 1.619 → 1.616 → 1.616 · fracF 0.645 → 0.679 → 0.693 → 0.66 · endFrontF 0.875 → 1 → 0.875 → 0.75 · tLastBMax 3.62 → 2.89 → 3.46 → 3.62 · neverBack 1 → 0 → 1 → 2 · wounds 13 → 14 → 14 → 13 · en 209 → 223 → 223 → 209 · eMovedMed 0.31 → 0.31 → 0.265 → 0.265
+# 장면 8 · 모든 칸에서 요약 줄이 같음 1 · 칸 차례: 본판 → 둘째후보 → ㉮ → ㉯
