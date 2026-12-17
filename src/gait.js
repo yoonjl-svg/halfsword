@@ -367,7 +367,7 @@ export class Gait {
   legV() {
     const f = this.f;
     const k = (0.6 + 0.4 * (f.legHealth ?? 1)) * (0.4 + 0.6 * Math.min(f.limbs?.legF ?? 1, f.limbs?.legB ?? 1)); // 인물 힘 몫은 안 곱함 (legs_vmc.js strengthOf 와 같은 까닭)
-    return GAIT.legVmax * Math.min(1, k) * clamp(f.muscle ?? 1, 0, 1); // × 근육 세기(피 · 아픔 — vigor): 관절 토크 한도에 곱해지는 몫 그대로 — 피를 흘려 힘이 빠진 몸도 그만큼 느리게 · 짧게 걷는다 (넷째 판)
+    return GAIT.legVmax * Math.min(1, k) * clamp(f.legMuscle ?? f.muscle ?? 1, 0, 1); // × 근육 세기(피 · 아픔 — vigor): 관절 토크 한도에 곱해지는 몫 그대로 — 피를 흘려 힘이 빠진 몸도 그만큼 느리게 · 짧게 걷는다 (넷째 판)
   }
 
   /**

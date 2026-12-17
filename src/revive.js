@@ -76,7 +76,7 @@ export function reviveTick(f, dt) {
   const R = f.revive;
   V.t += dt;
   if (V.phase === 'fall') {
-    f.muscle = Math.min(f.muscle, 0.02); // 죽은 몸처럼 힘이 다 풀린다 (보통 넘어짐은 0.1)
+    f.muscle = Math.min(f.muscle, 0.02); f.legMuscle = Math.min(f.legMuscle ?? 1, 0.02); // 죽은 몸처럼 힘이 다 풀린다 (보통 넘어짐은 0.1)
     if (V.t < R.lie) return;
     restore(f, R);
     if (!f.armed && !f.severedLimbs?.has('armS')) V.sword = startSwordReturn(f); // 칼 팔이 잘렸으면 칼은 돌아오지 않는다
