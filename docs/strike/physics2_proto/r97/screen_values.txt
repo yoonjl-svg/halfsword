@@ -1,0 +1,11 @@
+글자까지 같음 51: backburst_aid_rapier backburst_aid_zweihander block_aid_longsword block_aid_rapier block_aid_zweihander bump_aid_longsword bump_aid_rapier bump_aid_zweihander cut_aid_rapier cutnear_aid_longsword cutnear_aid_rapier cutnear_aid_zweihander dig_aid_longsword dig_aid_rapier dig_aid_zweihander reverse_aid_rapier runstop_aid_longsword runstop_aid_rapier runstop_aid_zweihander runthrust_aid_longsword runthrust_aid_rapier runthrust_aid_zweihander runwalk_aid_longsword runwalk_aid_rapier runwalk_aid_zweihander side_aid_longsword side_aid_rapier side_aid_zweihander standside_aid_longsword standside_aid_rapier standside_aid_zweihander stop_aid_longsword stop_aid_rapier stop_aid_zweihander thrust_aid_longsword thrust_aid_rapier thrust_aid_zweihander thrustnear_aid_longsword thrustnear_aid_rapier thrustnear_aid_zweihander turn_aid_longsword turn_aid_rapier turn_aid_zweihander wt_aid_longsword_2.9 wt_aid_rapier_3.0 wt_aid_rapier_3.3 wt_aid_rapier_3.5 wt_aid_rapier_3.7 wt_aid_rapier_4.0 wt_aid_rapier_4.5 wt_aid_zweihander_2.9
+다름 8:
+  backburst_aid_longsword: done 1.25→1.38 bursts 2.25→2.38
+  cut_aid_longsword: vMean 1.13→1.11
+  cut_aid_zweihander: vMean 1.13→1.12
+  cutcombo_aid_longsword: vMean 1.12→1.08
+  cutcombo_aid_rapier: vMean 1.23→1.21
+  cutcombo_aid_zweihander: vMean 1.05→0.99 vTop 1.34→1.33
+  reverse_aid_longsword: vMean 0.5→0.47 vLow -0.74→-0.7
+  reverse_aid_zweihander: vMean 0.52→0.48 vTop 1.28→1.27 vLow -0.7→-0.67
+못 견줌 []
