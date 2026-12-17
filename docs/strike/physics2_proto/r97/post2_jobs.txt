@@ -1,8 +1,8 @@
-[ -f $S/r97/hon2/h_walk.done ] ||| cd $S/r97/c5 && node tools/sim/honesty.mjs --scene=walk --aids > $S/r97/hon2/h_walk.txt 2>&1 && echo ok > $S/r97/hon2/h_walk.done
-[ -f $S/r97/hon2/h_walkstop.done ] ||| cd $S/r97/c5 && node tools/sim/honesty.mjs --scene=walkstop --aids > $S/r97/hon2/h_walkstop.txt 2>&1 && echo ok > $S/r97/hon2/h_walkstop.done
-[ -f $S/r97/hon2/h_back.done ] ||| cd $S/r97/c5 && node tools/sim/honesty.mjs --scene=back --aids > $S/r97/hon2/h_back.txt 2>&1 && echo ok > $S/r97/hon2/h_back.done
-[ -f $S/r97/hon2/h_fight.done ] ||| cd $S/r97/c5 && node tools/sim/honesty.mjs --scene=fight --aids > $S/r97/hon2/h_fight.txt 2>&1 && echo ok > $S/r97/hon2/h_fight.done
-[ -f $S/r97/hon2/h_strafe.done ] ||| cd $S/r97/c5 && node tools/sim/honesty.mjs --scene=strafe --aids > $S/r97/hon2/h_strafe.txt 2>&1 && echo ok > $S/r97/hon2/h_strafe.done
-[ -s $S/r97/slip2/slip_aid_longsword.json ] ||| node tools/sim/foot_slip.mjs --root=$S/r97/c5 --scene=walk --weapon=longsword --variants=0-15 --json=$S/r97/slip2/slip_aid_longsword.json > $S/r97/slip2/slip_aid_longsword.txt 2>&1
-[ -s $S/r97/slip2/slip_aid_rapier.json ] ||| node tools/sim/foot_slip.mjs --root=$S/r97/c5 --scene=walk --weapon=rapier --variants=0-15 --json=$S/r97/slip2/slip_aid_rapier.json > $S/r97/slip2/slip_aid_rapier.txt 2>&1
-[ -s $S/r97/slip2/slip_aid_zweihander.json ] ||| node tools/sim/foot_slip.mjs --root=$S/r97/c5 --scene=walk --weapon=zweihander --variants=0-15 --json=$S/r97/slip2/slip_aid_zweihander.json > $S/r97/slip2/slip_aid_zweihander.txt 2>&1
+[ -f $S/r97/hon2/h_walk.done ] ||| cd $S/r97/g5 && node tools/sim/honesty.mjs --scene=walk --aids > $S/r97/hon2/h_walk.txt 2>&1 && echo ok > $S/r97/hon2/h_walk.done
+[ -f $S/r97/hon2/h_walkstop.done ] ||| cd $S/r97/g5 && node tools/sim/honesty.mjs --scene=walkstop --aids > $S/r97/hon2/h_walkstop.txt 2>&1 && echo ok > $S/r97/hon2/h_walkstop.done
+[ -f $S/r97/hon2/h_back.done ] ||| cd $S/r97/g5 && node tools/sim/honesty.mjs --scene=back --aids > $S/r97/hon2/h_back.txt 2>&1 && echo ok > $S/r97/hon2/h_back.done
+[ -f $S/r97/hon2/h_fight.done ] ||| cd $S/r97/g5 && node tools/sim/honesty.mjs --scene=fight --aids > $S/r97/hon2/h_fight.txt 2>&1 && echo ok > $S/r97/hon2/h_fight.done
+[ -f $S/r97/hon2/h_strafe.done ] ||| cd $S/r97/g5 && node tools/sim/honesty.mjs --scene=strafe --aids > $S/r97/hon2/h_strafe.txt 2>&1 && echo ok > $S/r97/hon2/h_strafe.done
+[ -s $S/r97/slip2/slip_aid_longsword.json ] ||| node tools/sim/foot_slip.mjs --root=$S/r97/g5 --scene=walk --weapon=longsword --variants=0-15 --json=$S/r97/slip2/slip_aid_longsword.json > $S/r97/slip2/slip_aid_longsword.txt 2>&1
+[ -s $S/r97/slip2/slip_aid_rapier.json ] ||| node tools/sim/foot_slip.mjs --root=$S/r97/g5 --scene=walk --weapon=rapier --variants=0-15 --json=$S/r97/slip2/slip_aid_rapier.json > $S/r97/slip2/slip_aid_rapier.txt 2>&1
+[ -s $S/r97/slip2/slip_aid_zweihander.json ] ||| node tools/sim/foot_slip.mjs --root=$S/r97/g5 --scene=walk --weapon=zweihander --variants=0-15 --json=$S/r97/slip2/slip_aid_zweihander.json > $S/r97/slip2/slip_aid_zweihander.txt 2>&1
