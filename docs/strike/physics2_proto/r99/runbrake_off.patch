@@ -1,0 +1,58 @@
+diff --git a/src/config.js b/src/config.js
+index 3492e9ed..50db29a6 100644
+--- a/src/config.js
++++ b/src/config.js
+@@ -819,6 +819,9 @@ export const AID = {
+   //  (정하신 2.5 m/s 까지 풀면 파고들기가 놓은 뒤 넘어짐 — 밀기 0.3 배에 8/16 · physics2_proto/r91/form1_values.txt). 딛은 발이 있을 때만 · 힘 = 상한 × 체중 × min(1, 모자란 빠르기 ÷ GAIT.walkMin).
+   //  움직이는 몸에 건 옆 박차기(sideDash — 걷다가 · 놓은 직후)는 밀지 않는다(걷다 0.1 s 놓고 옆: 넘어짐 12 → 19 · 28 / 64 로 늚 — 0.2 · 0.3 배 · physics2_proto/r91/n054_values.txt).
+   //  문(Fighter.aidKickFree): 일어선 직후 · 뛰기 · 밀치기(내 것 · 상대가 나를 미는 것) · 기술 걸음 · 공격 · 막기 · 비기 동안은 안 건다 · 붙은 거리(밀치기 시작 거리) 안에서는 상대 쪽으로는 안 민다
++  runMax: 0.2, // (재는 꼴) 달아남 제동의 상한 (체중의 몫)
++  runOffJolt: 0.45, // (재는 꼴) 맞으면 꺼짐: 가슴의 수평 빠르기가 한 스텝에 이만큼(m/s) 넘게 바뀌면 달아남 제동을 runOffT 초 끈다 — 뛰기에서 쓰는 것과 같은 숫자. 0 = 안 끔
++  runOffT: 1, // 그 끄는 시간 (s) — 뛰기와 같은 숫자
+   kickMax: 0.2, // 상한 (체중의 몫) [사장님 12/15 허용 · 확인 전 · 재는 중]
+ };
+ 
+diff --git a/src/fighter.js b/src/fighter.js
+index edbb6413..68acb373 100644
+--- a/src/fighter.js
++++ b/src/fighter.js
+@@ -2911,6 +2911,13 @@ export class Fighter {
+    */
+   driveAid(dt) {
+     const rec = (this.aidRec ||= {});
++    // (재는 꼴) 맞으면 꺼짐의 눈: 가슴의 수평 빠르기가 한 스텝에 AID.runOffJolt 넘게 바뀌면(밖에서 친 것) runOffT 초 동안 달아남 제동을 끈다 — 몸 상태와 무관하게 스텝마다 봄
++    {
++      const cvn = this.bodies.chest.linvel();
++      if (AID.runOffJolt > 0 && this.aidJoltCv && Math.hypot(cvn.x - this.aidJoltCv.x, cvn.z - this.aidJoltCv.z) > AID.runOffJolt) this.aidJoltOff = AID.runOffT;
++      else if (this.aidJoltOff > 0) this.aidJoltOff -= dt;
++      (this.aidJoltCv ||= { x: 0, z: 0 }).x = cvn.x; this.aidJoltCv.z = cvn.z;
++    }
+     aidClear(rec);
+     const st = this.state;
+     if (st === 'getup' || st === 'kneel') this.aidAfter = true;
+@@ -2988,6 +2995,16 @@ export class Fighter {
+         }
+       }
+     }
++    // ⓔ (재는 꼴) 달아남 제동: 서 있는 몸이 균형을 크게 잃은 동안(offBalance > GAIT.hurryFrom) 골반 빠르기가 다리 목표에서 벗어난 몫을 줄인다 — 힘 = 상한 × 체중 × min(1, 벗어남 ÷ GAIT.walkMin)
++    if (AID.runMax > 0 && st === 'stand' && !(this.sitTime > 0) && this.legIntent && this.gait && this.offBalance > GAIT.hurryFrom && !(this.aidJoltOff > 0)) {
++      if (this.aidMg == null) { let m = 0; const seen = new Set(); for (const bd of Object.values(this.bodies)) if (bd && !seen.has(bd.handle)) { seen.add(bd.handle); m += bd.mass(); } this.aidMg = m * 9.81; }
++      const w = this.legIntent.want, v = pel.linvel(), dx = v.x - w.x, dz = v.z - w.z, d = Math.hypot(dx, dz);
++      if (d > 1e-4) {
++        const F = AID.runMax * this.aidMg * Math.min(1, d / GAIT.walkMin);
++        pel.addForce({ x: (-dx / d) * F, y: 0, z: (-dz / d) * F }, true);
++        aidNote(rec, 'runBrake', pel, (-dx / d) * F, 0, (-dz / d) * F, 0, 0, 0);
++      }
++    }
+     // ⓓ 박찬 걸음 밀기 (config AID.kickMax — 0 이면 이 줄을 안 탄다): 서 있는 몸 · 선 채로 건 박찬 걸음(움직이는 몸에 건 옆 박차기 fastDash 는 아님)의 박찬 발이 떠 있는 동안 · 딛은 발이 있을 때만 · 골반에 다리 목표 쪽 수평 힘 — 다리 목표(legIntent.want · 걸음 장치가 자른 값)에 모자란 몫만
+     if (AID.kickMax > 0 && st === 'stand' && !(this.sitTime > 0) && this.legIntent && this.gait && this.gait.fastK > 1 && (this.gait.kickStep || this.gait.fastSide) && !this.gait.fastDash && this.gait.burstLeg && this.aidKickFree()) {
+       const L = this.gait.legs, w = this.legIntent.want, sp = Math.hypot(w.x, w.z);
+@@ -5306,7 +5323,7 @@ const _bloodColor = new THREE.Color(BLOOD_RED.blade); // bloodyBlade 가 그때
+ const _paleColor = new THREE.Color(0xb8b4a8);
+ const _v4 = new THREE.Vector3();
+ /** 도움 이름 (driveAid 의 기록 aidRec 의 열쇠 → 사람이 읽는 이름). 새 도움은 driveAid 안 aidNote 한 줄 + 여기 한 줄 (이름표가 없어도 열쇠 그대로 표에 들어감) */
+-export const AID_NAMES = { riseLift: 'ⓐ 일어서는 동안 드는 힘', riseTilt: 'ⓐ 일어서는 동안 세우는 토크', standRest: 'ⓑ 선 몸의 나머지 토크', stopBrake: 'ⓒ 멈춤 제동', firstStep: 'ⓒ 첫걸음 밀기', kickPush: 'ⓓ 박찬 걸음 밀기' };
++export const AID_NAMES = { riseLift: 'ⓐ 일어서는 동안 드는 힘', riseTilt: 'ⓐ 일어서는 동안 세우는 토크', standRest: 'ⓑ 선 몸의 나머지 토크', stopBrake: 'ⓒ 멈춤 제동', firstStep: 'ⓒ 첫걸음 밀기', kickPush: 'ⓓ 박찬 걸음 밀기', runBrake: 'ⓔ 달아남 제동(재는 꼴)' };
+ /** 도움 기록 한 칸: 이 스텝에 이름 name 으로 몸 rb 에 건 힘(그 몸 질량중심에 · N) · 순수 토크(N·m)를 더해 적는다. 칸은 이름마다 처음 한 번만 만든다(스텝마다 새 객체 없음). 재기만 — 힘을 걸지 않는다. */
+ function aidNote(rec, name, rb, fx, fy, fz, tx, ty, tz) {
+   const e = rec[name] || (rec[name] = { on: false, rb: null, fx: 0, fy: 0, fz: 0, tx: 0, ty: 0, tz: 0 });
