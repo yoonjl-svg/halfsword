@@ -1,0 +1,42 @@
+diff --git a/src/ai_plan_de.js b/src/ai_plan_de.js
+index 03415256..7cfc0d8f 100644
+--- a/src/ai_plan_de.js
++++ b/src/ai_plan_de.js
+@@ -59,17 +59,22 @@ export function master(ai) {
+ }
+ 
+ /** 박찬 뒷걸음이 τ 초에 가는 거리 m (gait.js fastBegin 과 같은 셈 — 가속 한도 maxAccel × burstAccel 로 burstBackV 까지 · 서 있다가) */
+-function burstGain(tau) {
++/** 그 몸의 다리가 따라갈 수 있는 빠르기 한도 (m/s — gait.js legV: 다친 다리 · 근육 몫이 든 값 · 걸음 장치가 없으면 한도 없음). [재는 꼴 · 12/17 감사 쉰한째 2 — 어림이 실제 한도를 읽게] */
++function legCapOf(ai, back) {
++  const g = ai?.me?.gait;
++  return g?.legV ? g.legV() : Infinity;
++}
++function burstGain(tau, ai) {
+   const a = GAIT.maxAccel * GAIT.burstAccel;
+-  const V = GAIT.burstBackV;
++  const V = Math.min(GAIT.burstBackV, legCapOf(ai, false) * (GAIT.digV / GAIT.moveSpeed)); // 박찬 뒷걸음의 한도 = 걷는 한도 × 박찬 배율(gait.js update 의 자르기와 같은 셈)
+   const t1 = V / a;
+   return tau <= t1 ? 0.5 * a * tau * tau : 0.5 * a * t1 * t1 + V * (tau - t1);
+ }
+ 
+ /** 걷는 뒷걸음이 τ 초에 가는 거리 m (가속 한도 maxAccel 로 뒷걸음 빠르기 moveSpeed × backFactor 까지 · 서 있다가) */
+-function walkGain(tau) {
++function walkGain(tau, ai) {
+   const a = GAIT.maxAccel;
+-  const V = GAIT.moveSpeed * GAIT.backFactor;
++  const V = Math.min(GAIT.moveSpeed * GAIT.backFactor, legCapOf(ai, true)); // 걷는 뒷걸음은 다리 한도까지만
+   const t1 = V / a;
+   return tau <= t1 ? 0.5 * a * tau * tau : 0.5 * a * t1 * t1 + V * (tau - t1);
+ }
+@@ -85,8 +90,8 @@ export function deBackRead(ai, th, d) {
+   const R = ai.foeReach + 0.05;
+   const dE = d - Math.max(0, ai.foeClosing ?? 0) * tau;
+   if (dE > R) return 'far';
+-  if (dE + walkGain(tau) > R) return 'walk';
+-  if (dE + burstGain(tau) <= R) return 'deep';
++  if (dE + walkGain(tau, ai) > R) return 'walk';
++  if (dE + burstGain(tau, ai) <= R) return 'deep';
+   return 'read';
+ }
+ 
