@@ -1,0 +1,13 @@
+diff --git a/src/config.js b/src/config.js
+index 3492e9ed..936893d5 100644
+--- a/src/config.js
++++ b/src/config.js
+@@ -380,7 +380,7 @@ export const GAIT = {
+   swingHipGain: 0.08, // 내딛는 엉덩이 모터 굳기 배율 (× 1800 = 144 N·m/rad — 다리가 향할 면만 잡는다)
+   swingHipDamp: 0.12, // 내딛는 엉덩이 모터 감쇠 배율 (× 160 = 19 N·m·s/rad)
+   swingHipCap: 0.1, // 내딛는 엉덩이 모터 스프링 몫 상한 배율 (× 200 = 20 N·m — 휘두르는 토크는 명시 쌍 몫)
+-  catchHurry: 1, // 크게 균형을 잃으면(세게 밀림) 내딛는 발을 최대 (1 + 이 값)배 빨리 옮겨 딛는다. 0 = 끔
++  catchHurry: 0, // 크게 균형을 잃으면(세게 밀림) 내딛는 발을 최대 (1 + 이 값)배 빨리 옮겨 딛는다. 0 = 끔
+   hurryFrom: 0.35, // 균형을 이만큼(fighter.offBalance) 넘게 잃을 때부터 서두른다 (+0.2에서 최대)
+   reachHurry: 1, // 딛은 발 뒤꿈치를 heelHurry(라디안) 넘게 들면 내딛는 발을 최대 (1 + 이 값)배 빨리 딛는다. 0 = 끔
+   heelHurry: 0.3,
