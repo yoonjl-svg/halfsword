@@ -392,7 +392,7 @@ export class LegDrive {
   /** 다리 근력 몫 (driveJoints 의 다리 근육과 같은 꼴 — 근육 세기 · 다리 건강 · 그 다리 기능 · 인물 힘) */
   strengthOf(k) {
     const f = this.f;
-    return f.muscle * (0.6 + 0.4 * f.legHealth) * (0.4 + 0.6 * f.limbs['leg' + k]); // 인물 힘 몫(PROF_BODY.strength — 숙련도 칸)은 다리 받치는 힘에 곱하지 않는다: 옛 판에서도 서기 · 걷기는 숙련도와 무관했다(밖 받침이 했다). 칼 · 밀치기 힘에는 그대로 곱한다
+    return (f.legMuscle ?? f.muscle) * (0.6 + 0.4 * f.legHealth) * (0.4 + 0.6 * f.limbs['leg' + k]); // 인물 힘 몫(PROF_BODY.strength — 숙련도 칸)은 다리 받치는 힘에 곱하지 않는다: 옛 판에서도 서기 · 걷기는 숙련도와 무관했다(밖 받침이 했다). 칼 · 밀치기 힘에는 그대로 곱한다
   }
 
   /**

@@ -705,6 +705,7 @@ export class Fighter {
     this.stateTime = 0;
     this.fightT = 0; // 판이 시작된 뒤 흐른 시간 (step 이 센다. 판마다 새로 만들어져 0부터)
     this.muscle = 1; // 근육 힘 비율 (넘어지면 0 근처로)
+    this.legMuscle = 1; // 받치는 다리의 근육 힘 비율 — muscle 에서 아픔의 몫만 되돌린 것 (step · 12/17 사장님 '다리에서 빼')
     this.stamina = new Stamina(this);
     this.move = new THREE.Vector2(); // x: 옆걸음(+오른쪽), y: 앞(+)/뒤(-). 각각 -1 ~ 1
     // 근접 밀치기 (closeStep, config.js CLOSE). 기본은 끔: main.js 가 플레이어에, ai.js 가 persona.close 있는 AI 에 켠다
@@ -1107,7 +1108,12 @@ export class Fighter {
   /** 피가 모자라거나 아프면 힘이 빠진다 (0~1) */
   get vigor() {
     const b = THREE.MathUtils.clamp((this.blood - VITALS.collapseBlood) / (VITALS.weakBlood - VITALS.collapseBlood), 0, 1);
-    return Math.min(1, 0.35 + 0.65 * b) * (1 - 0.4 * Math.min(1, this.pain));
+    return Math.min(1, 0.35 + 0.65 * b) * this.painK;
+  }
+
+  /** 아픔이 근육 힘에서 빼는 몫 (vigor 의 뒤 곱 — 팔 · 칼 · 몸통). 받치는 다리의 근육 몫(legMuscle — step)은 이 몫만 되돌린다: 두 곳이 같은 식을 읽게 한 자리에 둠 */
+  get painK() {
+    return 1 - 0.4 * Math.min(1, this.pain);
   }
 
   get pelvisPos() {
@@ -1814,7 +1820,14 @@ export class Fighter {
     else if (this.state === 'dead') targetMuscle = 0.02;
     else if (this.state === 'getup') targetMuscle = Math.min(1, 0.35 + this.stateTime / this.kneelTime);
     if (this.state !== 'dead') targetMuscle *= this.vigor;
-    this.muscle += (targetMuscle - this.muscle) * Math.min(1, dt * (targetMuscle > this.muscle ? 4 : 12));
+    const follow = (to, now) => now + (to - now) * Math.min(1, dt * (to > now ? 4 : 12)); // 근육 몫이 목표를 따라가는 빠르기(오를 때 4 · 내릴 때 12 /s) — muscle · legMuscle 이 같이 씀
+    this.muscle = follow(targetMuscle, this.muscle);
+    // 받치는 다리의 근육 몫 (12/17 사장님 '다리에서 빼' — 감사가 여쭌 "아픔이 받치는 다리 힘을 깎는 것을 뺄까요?"의 답): 아픔은 팔 · 칼 · 밀치기 · 몸통의 힘을 빼지만(vigor 의 painK) 받치는 다리의 힘은 빼지 않는다.
+    //  legMuscle = muscle 의 목표에서 아픔의 몫만 되돌린 것. 읽는 곳 셋: 다리 관절 힘 한도(legs_vmc.js strengthOf) · 다리 관절 모터(driveJoints 의 legsMus) · 걷는 한도(gait.js legV).
+    //  그대로 두는 것: 피 잃음 · 쓰러짐 · 일어서기 · 죽음의 몫과 다친 다리(legHealth · limbs)의 몫 / 아픔을 그대로 타는 것: 밀치기의 다리 힘(CLOSE.legDrive — 여기와 close_hold.js) · 몸 돌기 빠르기 · 일어서는 시간 · 누워 있는 시간 · AI 의 자세 여유(모두 '받치는 힘'이 아님).
+    //  까닭: 아픔은 맞을 때 오르고(위 끝 2) 1 초에 0.6 씩 내려, 맞은 몸은 1 ~ 2 s 넘게 무릎 힘이 0.6 배였다 — 그 사이 뒤로 물러서거나 칼을 맞대 밀리면 굽은 무릎이 못 버텨 내려앉았다
+    //  (넘어짐 자취 docs/strike/physics2_proto/r98/mech_values.txt: 내려앉은 넘어짐 82 건 가운데 성한 몸 6 건 · 표준 싸움 1152 판 넘어짐 777 → 617).
+    this.legMuscle = follow(this.state !== 'dead' ? targetMuscle / this.painK : targetMuscle, this.legMuscle);
 
     for (const { rb } of this.meshes) rb.resetForces(true), rb.resetTorques(true);
     this._tickN = this.world._stepN | 0; // 이 틱에 밟았다는 표 (밀쳐내기 짝 힘 — shove 머리말)
@@ -3356,7 +3369,7 @@ export class Fighter {
   // 근육: 목표 자세로 관절을 돌린다. 모터는 물리 엔진이 한꺼번에 풀어서 떨리지 않는다.
   // 근력 한계: 목표를 "지금 자세 + (최대 회전력 / 강도)" 이내로만 잡는다 → 낼 수 있는 힘이 사람 수준으로 제한된다.
   driveJoints() {
-    const legsMus = Math.max(0.15, this.muscle);
+    const legsMus = Math.max(0.15, this.legMuscle);
     const inv = this.lastDt > 0 ? 1 / this.lastDt : 0;
     const placed = this.armsPlaced(); // 풍차 베기 감기 (10/29 20:0x 휘청 고침): 대본이 놓은 두 팔은 목표 빠르기 0 — 아래 armsPlaced
     const armBoost = (this.armBoost = plungeBoost(this, 'strikeArm')); // 10/13 내려찍기 동작 (finish.js) — 중력 보상(manualMuscle)은 이 배율을 빼고 그대로
