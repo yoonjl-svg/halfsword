@@ -56,7 +56,7 @@ index 3492e9ed..59f9a2d1 100644
  
  export const BALANCE = {
 diff --git a/src/fighter.js b/src/fighter.js
-index edbb6413..534f6fab 100644
+index edbb6413..58bcd782 100644
 --- a/src/fighter.js
 +++ b/src/fighter.js
 @@ -2911,6 +2911,13 @@ export class Fighter {
@@ -73,12 +73,14 @@ index edbb6413..534f6fab 100644
      aidClear(rec);
      const st = this.state;
      if (st === 'getup' || st === 'kneel') this.aidAfter = true;
-@@ -2988,6 +2995,16 @@ export class Fighter {
+@@ -2988,6 +2995,18 @@ export class Fighter {
          }
        }
      }
 +    // ⓔ 달아남 제동 (config AID.fleeMax — 0 이면 이 줄을 안 탄다): 서 있는 몸이 균형을 크게 잃은 동안(offBalance > GAIT.hurryFrom) 골반 빠르기가 다리 목표에서 벗어난 몫을 줄인다 — 맞은 뒤 fleeOffT 초 동안은 끔(위의 눈)
-+    if (AID.fleeMax > 0 && st === 'stand' && !(this.sitTime > 0) && this.legIntent && this.gait && this.offBalance > GAIT.hurryFrom && !(this.aidFleeOff > 0)) {
++    //  일부러 미는 몸짓은 막지 않는다: 내가 밀치는 중(barge — 다리로 몸을 내보냄) · 상대가 나를 밀치고 누르는 중(foe.barge — 밀려나야 함) · 칼 씨름에 무너진 동안(ringHit — 0.6 s 물러남). 밀리는 몸을 골반에서 붙들면 발로 물러나지 못한다
++    //  판 시작 정지 동안(openHold — 발이 묶여 싸움이 아직 아님)도 안 쓴다: 두 몸을 겹쳐 세운 시험 장면(사이 0.8 ~ 0.95 m)에서 서로 밀려 벌어지는 길을 제동이 줄여 출발 거리가 달라지고(0.8 m: 1.17 → 1.02 m) 그 거리에서 민 밀치기가 칼 씨름으로 못 이어진다(장면 24 가운데 20 → 12 · tools/sim/de_dirty.test.mjs)
++    if (AID.fleeMax > 0 && st === 'stand' && !(this.sitTime > 0) && this.legIntent && this.gait && this.offBalance > GAIT.hurryFrom && !(this.aidFleeOff > 0) && !this.barge && !this.ringHit && !this.foe?.barge && !this.openHold) {
 +      if (this.aidMg == null) { let m = 0; const seen = new Set(); for (const bd of Object.values(this.bodies)) if (bd && !seen.has(bd.handle)) { seen.add(bd.handle); m += bd.mass(); } this.aidMg = m * 9.81; }
 +      const w = this.legIntent.want, v = pel.linvel(), dx = v.x - w.x, dz = v.z - w.z, d = Math.hypot(dx, dz);
 +      if (d > 1e-4) {
@@ -90,7 +92,7 @@ index edbb6413..534f6fab 100644
      // ⓓ 박찬 걸음 밀기 (config AID.kickMax — 0 이면 이 줄을 안 탄다): 서 있는 몸 · 선 채로 건 박찬 걸음(움직이는 몸에 건 옆 박차기 fastDash 는 아님)의 박찬 발이 떠 있는 동안 · 딛은 발이 있을 때만 · 골반에 다리 목표 쪽 수평 힘 — 다리 목표(legIntent.want · 걸음 장치가 자른 값)에 모자란 몫만
      if (AID.kickMax > 0 && st === 'stand' && !(this.sitTime > 0) && this.legIntent && this.gait && this.gait.fastK > 1 && (this.gait.kickStep || this.gait.fastSide) && !this.gait.fastDash && this.gait.burstLeg && this.aidKickFree()) {
        const L = this.gait.legs, w = this.legIntent.want, sp = Math.hypot(w.x, w.z);
-@@ -5306,7 +5323,7 @@ const _bloodColor = new THREE.Color(BLOOD_RED.blade); // bloodyBlade 가 그때
+@@ -5306,7 +5325,7 @@ const _bloodColor = new THREE.Color(BLOOD_RED.blade); // bloodyBlade 가 그때
  const _paleColor = new THREE.Color(0xb8b4a8);
  const _v4 = new THREE.Vector3();
  /** 도움 이름 (driveAid 의 기록 aidRec 의 열쇠 → 사람이 읽는 이름). 새 도움은 driveAid 안 aidNote 한 줄 + 여기 한 줄 (이름표가 없어도 열쇠 그대로 표에 들어감) */
