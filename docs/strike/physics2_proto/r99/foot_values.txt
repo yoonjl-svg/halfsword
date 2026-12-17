@@ -321,3 +321,35 @@ legs 8 : cap:short:3 cap:late:2 rule:2 sink:knee:1
 # 칼집 틈 시험 ⑤ 의 동작 대본 줄(표본 수 / 땅 위 가장 낮은 높이 m) — 누운 줄(fall · dead)은 몸이 어느 쪽으로 눕느냐에 달림
   본판:  uchigatana fall 301/0.404 dead 361/0.386 (눕지 않은 몸) · monohoshizao fall 301/0.002 dead 361/0.003
   후보(닿을 때만 + 박힌 칼): uchigatana fall 301/0.099 dead 361/0.024 · monohoshizao fall 301/-0.088 (왼쪽으로 누움 — 아는 깨짐 ⑩ '왼 땅 -0.091' 과 같은 흠) dead 361/0.002
+
+# 견줌용 작은 도움의 크기 줄 (서두름 끈 위 · 달아남 제동 0 → 0.1 → 0.2 · r99/ha1_jobs.txt · r99/ha_jobs.txt)
+칸: 서두름0 → +제동0.1 → +제동0.2   (* = 잡음 밖)
+  싸움 576 → 576 → 576 · 따로 일어난 넘어짐 255 → 264 → 205
+  제 탓 제 탓            97 →  102 →   67 *
+  제 탓 상대 탓          158 →  162 →  138
+  상처 상처 없음          97 →  102 →   67 *
+  상처 상처 뒤          158 →  162 →  138
+  무기 rapier        157 →  154 →  118 *
+  무기 longsword      59 →   59 →   59
+  무기 zweihander     39 →   51 →   28
+  판정 tilt           65 →   78 →   50
+  판정 other          43 →   47 →   45
+  판정 sit            51 →   41 →   36
+  판정 balance0       39 →   42 →   30
+  판정 footing        39 →   33 →   15 *
+  판정 low             8 →   11 →   17
+  판정 legs           10 →   12 →   12
+  기계 cap:late       55 →   59 →   56
+  기계 sink:knee      59 →   53 →   54
+  기계 cap:short      52 →   58 →   22 *
+  기계 rule           36 →   34 →   32
+  기계 tilt:other     26 →   36 →   27
+  기계 sink:other     13 →   11 →    5
+  기계 getup          10 →    7 →    5
+  기계 cap:nostep      4 →    6 →    3
+  기계 tilt:aid        0 →    0 →    1
+
+# 주 후보(본판 0f97b463 + r99/reach_pierce_on_main.patch · 칸 $S/r99/c2t)의 시험 전체 · 관문
+  시험 전체: 1011 · 통과 997 · 실패 14 · 아는 깨짐 13 · 새로 깨짐 1(iai_obi ⑤ — 위 칼집 틈 줄) · 새로 고쳐짐 0
+  관문(본판 → 후보): fights12 · match_twin 042b02e3 → 0bbf836e · ftd 202f9950 → a8579bf0 · hon 09da7391 → 8100367b · team_fights 9373eb4f → 8e70c257 / 그대로: ft 13b856f8 · hon_share 0.6 · live c180781c
+  (서두름 끔 + 박힌 칼 칸 $S/r99/c1t: 1011 · 996 · 실패 15 · 새로 깨짐 2 / fights12 · match_twin 33eef9a6 · ftd c09bd0fc · hon 8100367b · team_fights f828766f)
