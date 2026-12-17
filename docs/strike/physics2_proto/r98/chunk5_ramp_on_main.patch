@@ -1,0 +1,191 @@
+diff --git a/src/config.js b/src/config.js
+index 3492e9ed..5006d231 100644
+--- a/src/config.js
++++ b/src/config.js
+@@ -28,7 +28,8 @@ export const STAMINA = {
+   // 단계 문턱: 0 아래 지침 · severeAt 아래 심한 지침 · floor 탈진 [사장님 10/17] · stageBack = 한 단계 위로 돌아오려면 문턱보다 더 채울 몫 [사장님 11/26 권고대로]
+   max: 100, floor: -70, severeAt: -35, stageBack: 15,
+   // 지친 이동 배율(지침 · 심한 지침) — 공격 쪽은 아래 tempo* 가 첫 실제 접촉까지 시간을 1.25 · 1.667 배로 맞춤 [사장님 10/17]
+-  moveTired: 0.7, moveSevere: 0.4,
++  //  12/16 사장님 '지침 0.8, 크게 지침 0.5로 해. 나머지는 그대로 둬.' — 이 배율이 걷는 한도(GAIT.legVmax) 뒤에도 듣게 고치면서(N-057 · gait.js capTick) 0.7 · 0.4 에서 올림
++  moveTired: 0.8, moveSevere: 0.5,
+   // 기력 비용: 베기 12 · 찌르기 10 · 막아 받기 3 (× 무게) · 비기 35 · 첫 걸음 박차기 12 (무게 없음) · 권총 한 발 2 × 무게 — thrustCost [사장님 10/24] · secretCost [사장님 10/15] · shotCost [사장님 11/21 권고대로] · cutCost · blockCost · pushCost [사장님 11/26 권고대로]
+   cutCost: 12, thrustCost: 10, blockCost: 3, secretCost: 35, pushCost: 12, shotCost: 2,
+   clinchPerSecond: realRate(10), // 붙어 밀고 버티는 동안(밀치기 누르기 + 팔·칼 닿음) 두 몸 각각 초당 10 · 회복 멈춤(샛별 저장소 ba14a6f8) [사장님 11/21 권고대로]
+diff --git a/src/fighter.js b/src/fighter.js
+index 8e344ae2..78aabec1 100644
+--- a/src/fighter.js
++++ b/src/fighter.js
+@@ -3078,6 +3078,13 @@ export class Fighter {
+       mv.x += Math.sin(this.stateTime * 3.1) * this.daze * 0.5;
+       mv.y += Math.sin(this.stateTime * 2.3 + 1) * this.daze * 0.4;
+     }
++    // 느려짐 배율이 걷는 한도 뒤에도 듣게 (N-057 · 12/16 사장님 '권하는 대로 진행하마.'): 지침 · 판금 배율(slowK)과 스틱의 뒷걸음 몫(backK)을 적어 두면 걸음 장치가 다리 한도에 곱한다(gait.js capTick · legV).
++    //  가려는 속도에만 곱하던 때는 걷는 한도(1.1 m/s)가 그 위에서 잘라 지친 몸 · 판금 · 뒷걸음이 성한 앞걸음과 같은 빠르기로 걸었다. 힘 아님 · 사람 · AI 같음 · 탈진(배율 0)은 스틱이 죽으므로 1.
++    if (hybrid) {
++      this.slowK = (this.stamina.speed > 0 ? this.stamina.speed : 1) * (this.wearsPlate() ? ARMOR.moveMul : 1);
++      const ba = mvIn.y < 0 ? -mvIn.y : 0, bs = Math.abs(mvIn.x) * GAIT.sideFactor;
++      this.backK = ba > 0 ? Math.hypot(ba * GAIT.backFactor, bs) / Math.hypot(ba, bs) : 1;
++    }
+     this.walkTop = speed; // 스틱 1 의 걷는 빠르기 (skill.js 다가가기가 멈출 곳까지의 빠르기를 스틱 몫으로 바꿀 때 읽음)
+     const along = mv.y * speed * (mv.y < 0 ? (hybrid ? GAIT.backFactor : 0.75) : 1);
+     const side = mv.x * speed * (hybrid ? GAIT.sideFactor : 0.8);
+diff --git a/src/gait.js b/src/gait.js
+index 39297a14..1d240c5d 100644
+--- a/src/gait.js
++++ b/src/gait.js
+@@ -283,6 +283,7 @@ export class Gait {
+     this.prevHead = this.f.heading;
+     this.headRate = 0;
+     this.resetRates();
++    this.capK = null; // 느려짐 몫(capTick): 새로 서면 다음 스텝에 곧바로 새 값
+     // 빠른 걸음: 새로 서면(판 시작·일어선 뒤) 처음부터 센다 — 넘어진 동안은 걸음 셈이 없다(간격 잡기 받을 창·잡기·박차기도 버림)
+     this.fastK = 1;
+     this.rhyN = 0;
+@@ -300,6 +301,7 @@ export class Gait {
+ 
+   exit() {
+     this.active = false;
++    this.capK = null;
+     this.fastK = 1;
+     this.rhyN = 0;
+     this.rhyGo = false; // 보폭 박자 — 처음부터 다시 세면 짧은 디딤부터
+@@ -358,6 +360,35 @@ export class Gait {
+     this.vf.z += (v.z - this.vf.z) * 0.25;
+   }
+ 
++  /**
++   * 느려짐 배율이 걷는 한도 뒤에도 듣게 (N-057 · 12/16 사장님 '권하는 대로 진행하마.' · 수는 '지침 0.8, 크게 지침 0.5로 해. 나머지는 그대로 둬.'): 스텝마다 한 번(update 처음) 다리 한도에 곱할 몫 this.capK 를 정한다.
++   *  지침 · 판금(f.slowK) × 일본 느린 걸음(P.speedMul < 1) × 스틱의 뒷걸음 몫(f.backK — GAIT.backFactor). 뒷걸음 몫은 그 배율을 일부러 지운 걸음(이탈리아 'flat' 뒷걸음 · 박찬 걸음 fastK > 1 — 절대 목표)에는 안 곱한다.
++   *  한도를 읽는 곳(가려는 속도 자르기 · 뛰는 걸음 한도 · 박자 · 디딜 자리 · 첫걸음 도움)이 모두 legV() 를 거치므로 같은 값을 본다. 배율이 모두 1 이면 고치기 앞과 글자까지 같다.
++   *  알려진 테두리: ① 몫은 스텝 처음에 한 번 정하므로, 그 스텝 안에서 시작 · 끝나는 박찬 걸음과 이탈리아 다섯째 디딤의 뒷걸음 몫은 다음 스텝(1/120 s 뒤)부터 바뀐다 — 한 스텝 안에서는 읽는 곳이 모두 같은 값을 보게 둔 것.
++   *   ② 탈진(지침 배율 0)은 스틱이 죽어 걷지 못하므로 몫을 1 로 둔다(0 을 곱하면 기술 걸음 · 멍한 발 같은 스틱 아닌 걸음까지 얼어붙음) — 그래서 탈진한 몸의 한도는 크게 지친 몸(× 0.5)보다 크다.
++   *   ③ 뛰는 걸음에는 안 곱한다(아래 끝 줄 — 뛰기 섞임 rk 만큼 1 로 되돌림). 일본 걸음 · 판금의 뛰기를 느리게 할지는 뛰기(덩이 6)에서 따로 정할 일.
++   *  플레이어가 느끼는 것: 지친 몸은 0.8 배 · 크게 지친 몸은 0.5 배 · 판금은 0.8 배 · 뒷걸음은 0.7 배 · 일본 걸음은 0.70 배로 '실제로' 느리게 걷는다(앞에는 모두 걷는 한도 1.1 m/s 로 같았음).
++   */
++  capTick(dt) {
++    const f = this.f;
++    let k = f.slowK ?? 1;
++    const sm = this.P.speedMul;
++    if (sm && sm < 1 && !f.feetHeld) k *= sm;
++    const flat = this.P.backMul === 'flat' && !f.feetHeld && !(this.backN > (this.P.backCap?.steps ?? Infinity));
++    if (!(this.fastK > 1 && !this.fastTimeOnly) && !flat) k *= f.backK ?? 1; // (박자 걸음의 빠른 몫 fastTimeOnly 는 절대 목표가 아니라 걷는 빠르기의 박자이므로 뒷걸음 몫을 그대로 곱함 — 이탈리아 다섯째 디딤부터의 × 0.7)
++    // 뛰는 걸음에는 곱하지 않는다(12/17 감사 쉰째 2 — 12/16 의 답은 걷는 한도에 대한 것 · 뛰기는 덩이 6 에서 따로): 뛰기 섞임 rk 만큼 몫을 1 로 되돌림 — 다 뛰는 몸(rk 1)의 한도는 고치기 앞과 같고, 걷는 몸(rk 0)은 몫 그대로
++    const rk = this.rk || 0;
++    const tgt = rk > 0 ? 1 + (k - 1) * (1 - Math.min(1, rk)) : k;
++    // 몫은 다리가 따라갈 수 있는 빠르기로만 바뀐다 [재는 꼴 · 12/17]: 한도가 한 스텝에 뚝 내려가면(이탈리아 다섯째 디딤 · 지침 단계가 바뀔 때 · 스틱을 뒤로 꺾을 때) 가려는 속도가 조종 속도의 한도(GAIT.stopDecel · goAccel)를
++    //  건너뛰어 한 번에 잘린다 — 발은 곧바로 짧게 딛고 몸은 가던 빠르기로 가 발 뒤로 넘어간다. 그래서 한도의 바뀜도 같은 한도(줄 때 stopDecel · 늘 때 goAccel)로 묶는다. 박찬 걸음(kickNow)과 새로 선 몸(몫 없음)은 곧바로.
++    const prev = this.capK;
++    if (prev == null || this.kickNow()) this.capK = tgt;
++    else {
++      const v0 = Math.max(this.legV() / (prev || 1), 1e-3), lim = ((tgt < prev ? GAIT.stopDecel : GAIT.goAccel) * (dt || 0)) / v0;
++      this.capK = prev + Math.max(-lim, Math.min(lim, tgt - prev));
++    }
++  }
++
+   /**
+    * 이 몸의 다리가 따라갈 수 있는 걷는 빠르기 한도(m/s) = GAIT.legVmax × 다리 힘 몫(인물 힘 · 다리 건강 · 약한 쪽 다리 기능 — 1 위로는 늘리지 않는다).
+    *  다리 관절 토크 한도는 사람 한도 × 힘 몫이다(src/legs_vmc.js strengthOf). 걷는 동안 딛은 엉덩이가 내야 하는 토크는 앞으로 실린 윗몸을 받치는 몫(빠르기와 무관 · 70 ~ 100 N·m)
+@@ -367,7 +398,7 @@ export class Gait {
+   legV() {
+     const f = this.f;
+     const k = (0.6 + 0.4 * (f.legHealth ?? 1)) * (0.4 + 0.6 * Math.min(f.limbs?.legF ?? 1, f.limbs?.legB ?? 1)); // 인물 힘 몫은 안 곱함 (legs_vmc.js strengthOf 와 같은 까닭)
+-    return GAIT.legVmax * Math.min(1, k) * clamp(f.muscle ?? 1, 0, 1); // × 근육 세기(피 · 아픔 — vigor): 관절 토크 한도에 곱해지는 몫 그대로 — 피를 흘려 힘이 빠진 몸도 그만큼 느리게 · 짧게 걷는다 (넷째 판)
++    return GAIT.legVmax * Math.min(1, k) * clamp(f.muscle ?? 1, 0, 1) * (this.capK ?? 1); // × 근육 세기(피 · 아픔 — vigor): 관절 토크 한도에 곱해지는 몫 그대로 — 피를 흘려 힘이 빠진 몸도 그만큼 느리게 · 짧게 걷는다 (넷째 판)
+   }
+ 
+   /**
+@@ -836,6 +867,7 @@ export class Gait {
+     // 뛰는 걸음 꼴 (11/18 뛰기 — src/run.js 가 스틱 길 몫을 둔 몸(사람 · 셋 이상 판 AI)에만 f.run 을 둠): 0 이면 아래 섞기는 모두 걷는 값 그대로
+     const rk = f.run ? f.run.k : 0;
+     this.rk = rk;
++    this.capTick(dt); // 느려짐 배율이 걷는 한도 뒤에도 듣게 (N-057 — 다리 한도에 곱할 몫 · 배율이 없으면 1)
+     this.runCapTick(rk, dt); // 뛰는 걸음의 빠르기 한도 (rk 0 이면 걷는 한도 그대로)
+     // 유파 옆 빠르기(P.sideMul — 10/10 이베리아 데스트레사 둥근 걸음, 사장님 '사이드스텝 이동량 증가' · 확인표 623): 조종 스틱에 옆 몫이 있을 때 가려는 속도의 옆 몫을 배율만큼.
+     //  몸의 일이라 플레이어·AI 같이(기질 circleRate 는 그대로 — 두 번 곱하지 않음). 칸 없으면 셈하지 않는다(바이트 같음)
+diff --git a/tools/sim/known_failing.tsv b/tools/sim/known_failing.tsv
+index 04e03a96..6b139d5d 100644
+--- a/tools/sim/known_failing.tsv
++++ b/tools/sim/known_failing.tsv
+@@ -3,12 +3,12 @@
+ # 목록을 고칠 때(시험이 고쳐지거나 새로 깨짐을 받아들일 때)는 같은 커밋에 까닭을 적는다. 첫 목록: 11/29 감사 증거 failing_tests_640eaa2c.txt 와 본판 158cee70 실패 이름이 같음.
+ # 12/11 감사가 사장님 하루 위임으로 정함: '사장님 결정 기다림' 다섯은 사장님이 정하신 값이 그대로 유효해 되살릴 과녁 — 넷은 물리 2.0 다음 과제 · 뛰는 빠르기 5.0 은 큰 짓기라 뒤로.
+ # 12/16 사장님 '권하는 대로 진행하마.'(감사가 여쭌 묶음 4 번 · 감사 마흔둘째 2): 시험 셋을 손봄 — de_dirty '거리 제한 없음'(옛 간격 잡기 견줌 두 줄을 뺌 → 통과 · 목록에서 빠짐) · finger_cut ④(재는 점 gain 1.5 → 2 → 통과 · 빠짐) · motion_regress '맞는 긋기'('11/16 값 그대로' 줄을 뺌 · 듀플리렌이 덧나는 줄은 남아 깨짐 그대로 · 이름만 바뀜).
++# 12/17 느려짐 배율이 걷는 한도 뒤에도 듣게 고침(N-057 · 12/16 사장님 '권하는 대로 진행하마.' — 감사가 여쭌 묶음 2 번): it_back_cap '실제 몸: 이어 물러서면 다섯째 디딤부터 뒷걸음 × 0.7' 이 고쳐짐 — 뒷걸음 배율이 걷는 한도에 가려 안 듣던 것이 들음(꾸준한 뒷걸음이 한도 없는 판의 0.6 ~ 0.8 배 안) → 통과 · 목록에서 빠짐.
+ tools/sim/ai_run.test.mjs	되살릴 과녁	② 셋 이상 판 AI 는 사람과 같은 규칙으로 뜀 (2:1 판 시작 — 짝의 둘째가 동료와 붙은 혼자에게 · 11/21 스틱을 끝까지 민 채 RUN.hold 를 걸은 뒤)
+ tools/sim/de_dirty.test.mjs	되살릴 과녁	칼 씨름 1] (기본 켬): 묶인 동안 상대가 지침(기력 0 아래)이면 묶임을 끝내며 세게 밀침 — 상대가 0.6 m 쯤 물러남(새 동작 없이 물리 밀침 + 균형 걸음) · 1.2 s 무너짐 · 그 순간 창 · 끄면 안 남
+ tools/sim/de_dirty.test.mjs	되살릴 과녁	파고들기 몸: 서서 앞으로 세게 밀면 박찬 앞 걸음 둘(× digV ÷ 앞 걷는 빠르기 · 파고들기 걸음 표시) · 기력 pushCost 한 번 · 셋째 걸음은 보통 · 넘어지지 않음 · 보통 걸음보다 1 m 에 빨리 닿음
+ tools/sim/iai_obi.test.mjs	되살릴 과녁	⑩ 누운 몸 — 네 방향 쓰러짐에서 땅 · 몸통 · 다리 안 뚫음 · 칼집 쪽이 위인 몸도 칼집이 허공으로 서지 않음
+ tools/sim/iai_obi.test.mjs	되살릴 과녁	⑭ 쿠사나기 — 칼끝이 칼집 입으로 들어감 · 칼집 몸 옆으로 드는 스텝 없음 (사람 · AI 허리 대기)
+-tools/sim/it_back_cap.test.mjs	되살릴 과녁	실제 몸: 이어 물러서면 다섯째 디딤부터 뒷걸음 × 0.7 — 꾸준한 뒷걸음이 한도 없는 판의 0.6 ~ 0.8 배 · 멈추면 셈 0
+ tools/sim/motion_regress.test.mjs	되살릴 과녁	맞는 긋기(걸어 들어가 곁눈 베기): 한 번 그으면 곁눈 베기 하나만 남 · C 물리 두 수(걸음 운동량 · 칼날 자리 무게)가 칼끝 길을 늘림
+ tools/sim/motion_regress.test.mjs	되살릴 과녁	허공 kote: 걸린 시간 · 칼끝 길 · 칼끝 최고 = 11/16 ± 5 % · 같은 수가 남
+ tools/sim/motion_regress.test.mjs	되살릴 과녁	허공 risoluto: 걸린 시간 · 칼끝 길 · 칼끝 최고 = 11/16 ± 5 % · 같은 수가 남
+diff --git a/tools/sim/slow_cap.test.mjs b/tools/sim/slow_cap.test.mjs
+new file mode 100644
+index 00000000..51e6f9da
+--- /dev/null
++++ b/tools/sim/slow_cap.test.mjs
+@@ -0,0 +1,37 @@
++// 느려짐 배율이 걷는 한도 뒤에도 듣는다 (N-057 · 12/16 사장님 '권하는 대로 진행하마.' · 수 '지침 0.8, 크게 지침 0.5로 해. 나머지는 그대로 둬.')
++//  지침 · 판금 · 뒷걸음 배율은 '가려는 속도'에만 곱해지고 그 뒤에 다리 한도(GAIT.legVmax 1.1 m/s)로 잘려, 성한 앞걸음과 같은 빠르기로 걸었다(gait.js capTick 앞).
++//  실제 몸으로 서 있다가 스틱을 다 민 채 걷게 하고 3 ~ 5 s 의 평균 빠르기를 성한 앞걸음과 견준다 — 고치기 앞에는 세 줄 모두 깨진다(지침 0.98 · 판금 0.99 · 뒷걸음 0.85 배).
++import { test } from 'node:test';
++import assert from 'node:assert/strict';
++import { STAMINA, ARMOR, GAIT } from '../../src/config.js';
++import { newRound, AI } from './harness_m.mjs';
++
++function walk({ y = 1, sp = 1, plate = false } = {}) {
++  const G = newRound({ walls: false, seed: 1, weapon: 'longsword', weapon2: 'longsword', gap: 14, AIClass: AI, persona: { proficiency: 4 } });
++  G.ai.update = () => {};
++  const P = G.player, T0 = 2.5;
++  if (sp !== 1) Object.defineProperty(P.stamina, 'speed', { get: () => sp, configurable: true });
++  if (plate) P.wearsPlate = () => true;
++  G.before = () => { const on = G.t >= T0; P.move.set(0, on ? y : 0); P.stickX = 0; P.stickY = on ? y : 0; };
++  let p3 = null, u = null, d = null;
++  while (G.t < T0 + 5) {
++    G.step();
++    assert.equal(P.state, 'stand', `넘어짐 t ${G.t.toFixed(2)}`);
++    if (G.t < T0 + 3) continue;
++    const c = P.bodies.pelvis.translation();
++    if (!p3) { p3 = { x: c.x, z: c.z }; const f = P.forward(); u = { x: f.x * y, z: f.z * y }; }
++    d = (c.x - p3.x) * u.x + (c.z - p3.z) * u.z;
++  }
++  G.world.free();
++  return d / 2;
++}
++
++test('지친 몸 · 판금 · 뒷걸음은 성한 앞걸음보다 그 배율만큼 실제로 느리게 걷는다 (긴칼 · 3 ~ 5 s 평균)', () => {
++  const v0 = walk();
++  assert.ok(v0 > 0.95 * GAIT.legVmax && v0 < 1.1 * GAIT.legVmax, `성한 앞걸음 ${v0.toFixed(2)} m/s (다리 한도 ${GAIT.legVmax})`);
++  const near = (v, k, name) => assert.ok(v / v0 > k - 0.1 && v / v0 < k + 0.1, `${name}: ${v.toFixed(2)} / ${v0.toFixed(2)} = ${(v / v0).toFixed(2)} (배율 ${k})`);
++  near(walk({ sp: STAMINA.moveTired }), STAMINA.moveTired, '지침');
++  near(walk({ sp: STAMINA.moveSevere }), STAMINA.moveSevere, '크게 지침');
++  near(walk({ plate: true }), ARMOR.moveMul, '판금');
++  near(walk({ y: -1 }), GAIT.backFactor, '뒷걸음');
++});
+diff --git a/tools/sim/stamina.test.mjs b/tools/sim/stamina.test.mjs
+index 8ecf0af3..a7c32f12 100644
+--- a/tools/sim/stamina.test.mjs
++++ b/tools/sim/stamina.test.mjs
+@@ -92,15 +92,16 @@ test('오래 막고 접촉 없이 놓으면 이미 지난 회복 지연을 다
+  const f=actor();f.stamina.value=50;f.stamina.controller={held:true};tick(f,2);f.stamina.controller.held=false;tick(f,.2);near(f.stamina.value,54.2);
+ });
+ test('0/심한 지침(STAMINA.severeAt) 단계와 +15 해제 문턱',()=>{
+- const s=actor().stamina;s.value=-1;s.stages();near(s.speed,.7);s.value=10;s.stages();near(s.speed,.7);s.value=15;s.stages();near(s.speed,1);
+- const S=STAMINA.severeAt,B=STAMINA.stageBack;s.value=S-1;s.stages();near(s.speed,.4);s.value=S+B-5;s.stages();near(s.speed,.4);s.value=S+B;s.stages();near(s.speed,.7);
++ // 12/16 사장님 '지침 0.8, 크게 지침 0.5로 해. 나머지는 그대로 둬.' — 걷는 배율 0.7 · 0.4 → 0.8 · 0.5 (배율이 걷는 한도 뒤에도 듣게 고치면서 · N-057)
++ const s=actor().stamina;s.value=-1;s.stages();near(s.speed,.8);s.value=10;s.stages();near(s.speed,.8);s.value=15;s.stages();near(s.speed,1);
++ const S=STAMINA.severeAt,B=STAMINA.stageBack;s.value=S-1;s.stages();near(s.speed,.5);s.value=S+B-5;s.stages();near(s.speed,.5);s.value=S+B;s.stages();near(s.speed,.8);
+ });
+ 
+ test('movement and attack use the separately approved fatigue rates',()=>{
+  const s=actor().stamina;
+  near(s.speed,1);near(s.attackSpeed,1);
+- s.value=-1;s.stages();near(s.speed,.7);near(s.attackSpeed,.8);
+- s.value=STAMINA.severeAt-1;s.stages();near(s.speed,.4);near(s.attackSpeed,.6);
++ s.value=-1;s.stages();near(s.speed,.8);near(s.attackSpeed,.8);
++ s.value=STAMINA.severeAt-1;s.stages();near(s.speed,.5);near(s.attackSpeed,.6);
+  s.value=STAMINA.floor;s.stages();near(s.speed,0);near(s.attackSpeed,0);
+ });
+ test('자연 회복 탈진(사장님 10/18 22:1x 기본): 막기를 누르고 있어도 플레이어21/초로 −35까지 1.667초, 심한 지침으로 해제, 추가비용없음, 해제 뒤 막기 쥐면 회복 멈춤',()=>{
