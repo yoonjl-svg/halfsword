@@ -31,10 +31,10 @@ index 8e344ae2..78aabec1 100644
      const along = mv.y * speed * (mv.y < 0 ? (hybrid ? GAIT.backFactor : 0.75) : 1);
      const side = mv.x * speed * (hybrid ? GAIT.sideFactor : 0.8);
 diff --git a/src/gait.js b/src/gait.js
-index 39297a14..002e2ebd 100644
+index 39297a14..7614859d 100644
 --- a/src/gait.js
 +++ b/src/gait.js
-@@ -358,6 +358,25 @@ export class Gait {
+@@ -358,6 +358,27 @@ export class Gait {
      this.vf.z += (v.z - this.vf.z) * 0.25;
    }
  
@@ -44,7 +44,7 @@ index 39297a14..002e2ebd 100644
 +   *  한도를 읽는 곳(가려는 속도 자르기 · 뛰는 걸음 한도 · 박자 · 디딜 자리 · 첫걸음 도움)이 모두 legV() 를 거치므로 같은 값을 본다. 배율이 모두 1 이면 고치기 앞과 글자까지 같다.
 +   *  알려진 테두리: ① 몫은 스텝 처음에 한 번 정하므로, 그 스텝 안에서 시작 · 끝나는 박찬 걸음과 이탈리아 다섯째 디딤의 뒷걸음 몫은 다음 스텝(1/120 s 뒤)부터 바뀐다 — 한 스텝 안에서는 읽는 곳이 모두 같은 값을 보게 둔 것.
 +   *   ② 탈진(지침 배율 0)은 스틱이 죽어 걷지 못하므로 몫을 1 로 둔다(0 을 곱하면 기술 걸음 · 멍한 발 같은 스틱 아닌 걸음까지 얼어붙음) — 그래서 탈진한 몸의 한도는 크게 지친 몸(× 0.5)보다 크다.
-+   *   ③ 뛰는 걸음의 한도(runCapTick)도 legV() 에서 나오므로 같은 몫이 뛰기에도 곱해진다(11/21 뛰기 규칙 '유파 · 다리 · 판금 · 무기 배율 그대로'와 같은 쪽).
++   *   ③ 뛰는 걸음에는 안 곱한다(아래 끝 줄 — 뛰기 섞임 rk 만큼 1 로 되돌림). 일본 걸음 · 판금의 뛰기를 느리게 할지는 뛰기(덩이 6)에서 따로 정할 일.
 +   *  플레이어가 느끼는 것: 지친 몸은 0.8 배 · 크게 지친 몸은 0.5 배 · 판금은 0.8 배 · 뒷걸음은 0.7 배 · 일본 걸음은 0.70 배로 '실제로' 느리게 걷는다(앞에는 모두 걷는 한도 1.1 m/s 로 같았음).
 +   */
 +  capTick() {
@@ -54,13 +54,15 @@ index 39297a14..002e2ebd 100644
 +    if (sm && sm < 1 && !f.feetHeld) k *= sm;
 +    const flat = this.P.backMul === 'flat' && !f.feetHeld && !(this.backN > (this.P.backCap?.steps ?? Infinity));
 +    if (!(this.fastK > 1 && !this.fastTimeOnly) && !flat) k *= f.backK ?? 1; // (박자 걸음의 빠른 몫 fastTimeOnly 는 절대 목표가 아니라 걷는 빠르기의 박자이므로 뒷걸음 몫을 그대로 곱함 — 이탈리아 다섯째 디딤부터의 × 0.7)
-+    this.capK = k;
++    // 뛰는 걸음에는 곱하지 않는다(12/17 감사 쉰째 2 — 12/16 의 답은 걷는 한도에 대한 것 · 뛰기는 덩이 6 에서 따로): 뛰기 섞임 rk 만큼 몫을 1 로 되돌림 — 다 뛰는 몸(rk 1)의 한도는 고치기 앞과 같고, 걷는 몸(rk 0)은 몫 그대로
++    const rk = this.rk || 0;
++    this.capK = rk > 0 ? 1 + (k - 1) * (1 - Math.min(1, rk)) : k;
 +  }
 +
    /**
     * 이 몸의 다리가 따라갈 수 있는 걷는 빠르기 한도(m/s) = GAIT.legVmax × 다리 힘 몫(인물 힘 · 다리 건강 · 약한 쪽 다리 기능 — 1 위로는 늘리지 않는다).
     *  다리 관절 토크 한도는 사람 한도 × 힘 몫이다(src/legs_vmc.js strengthOf). 걷는 동안 딛은 엉덩이가 내야 하는 토크는 앞으로 실린 윗몸을 받치는 몫(빠르기와 무관 · 70 ~ 100 N·m)
-@@ -367,7 +386,7 @@ export class Gait {
+@@ -367,7 +388,7 @@ export class Gait {
    legV() {
      const f = this.f;
      const k = (0.6 + 0.4 * (f.legHealth ?? 1)) * (0.4 + 0.6 * Math.min(f.limbs?.legF ?? 1, f.limbs?.legB ?? 1)); // 인물 힘 몫은 안 곱함 (legs_vmc.js strengthOf 와 같은 까닭)
@@ -69,7 +71,7 @@ index 39297a14..002e2ebd 100644
    }
  
    /**
-@@ -836,6 +855,7 @@ export class Gait {
+@@ -836,6 +857,7 @@ export class Gait {
      // 뛰는 걸음 꼴 (11/18 뛰기 — src/run.js 가 스틱 길 몫을 둔 몸(사람 · 셋 이상 판 AI)에만 f.run 을 둠): 0 이면 아래 섞기는 모두 걷는 값 그대로
      const rk = f.run ? f.run.k : 0;
      this.rk = rk;
