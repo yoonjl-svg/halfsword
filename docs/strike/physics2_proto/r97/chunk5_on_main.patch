@@ -31,10 +31,10 @@ index 8e344ae2..78aabec1 100644
      const along = mv.y * speed * (mv.y < 0 ? (hybrid ? GAIT.backFactor : 0.75) : 1);
      const side = mv.x * speed * (hybrid ? GAIT.sideFactor : 0.8);
 diff --git a/src/gait.js b/src/gait.js
-index 39297a14..6e0bdcae 100644
+index 39297a14..002e2ebd 100644
 --- a/src/gait.js
 +++ b/src/gait.js
-@@ -358,6 +358,22 @@ export class Gait {
+@@ -358,6 +358,25 @@ export class Gait {
      this.vf.z += (v.z - this.vf.z) * 0.25;
    }
  
@@ -42,6 +42,9 @@ index 39297a14..6e0bdcae 100644
 +   * 느려짐 배율이 걷는 한도 뒤에도 듣게 (N-057 · 12/16 사장님 '권하는 대로 진행하마.' · 수는 '지침 0.8, 크게 지침 0.5로 해. 나머지는 그대로 둬.'): 스텝마다 한 번(update 처음) 다리 한도에 곱할 몫 this.capK 를 정한다.
 +   *  지침 · 판금(f.slowK) × 일본 느린 걸음(P.speedMul < 1) × 스틱의 뒷걸음 몫(f.backK — GAIT.backFactor). 뒷걸음 몫은 그 배율을 일부러 지운 걸음(이탈리아 'flat' 뒷걸음 · 박찬 걸음 fastK > 1 — 절대 목표)에는 안 곱한다.
 +   *  한도를 읽는 곳(가려는 속도 자르기 · 뛰는 걸음 한도 · 박자 · 디딜 자리 · 첫걸음 도움)이 모두 legV() 를 거치므로 같은 값을 본다. 배율이 모두 1 이면 고치기 앞과 글자까지 같다.
++   *  알려진 테두리: ① 몫은 스텝 처음에 한 번 정하므로, 그 스텝 안에서 시작 · 끝나는 박찬 걸음과 이탈리아 다섯째 디딤의 뒷걸음 몫은 다음 스텝(1/120 s 뒤)부터 바뀐다 — 한 스텝 안에서는 읽는 곳이 모두 같은 값을 보게 둔 것.
++   *   ② 탈진(지침 배율 0)은 스틱이 죽어 걷지 못하므로 몫을 1 로 둔다(0 을 곱하면 기술 걸음 · 멍한 발 같은 스틱 아닌 걸음까지 얼어붙음) — 그래서 탈진한 몸의 한도는 크게 지친 몸(× 0.5)보다 크다.
++   *   ③ 뛰는 걸음의 한도(runCapTick)도 legV() 에서 나오므로 같은 몫이 뛰기에도 곱해진다(11/21 뛰기 규칙 '유파 · 다리 · 판금 · 무기 배율 그대로'와 같은 쪽).
 +   *  플레이어가 느끼는 것: 지친 몸은 0.8 배 · 크게 지친 몸은 0.5 배 · 판금은 0.8 배 · 뒷걸음은 0.7 배 · 일본 걸음은 0.70 배로 '실제로' 느리게 걷는다(앞에는 모두 걷는 한도 1.1 m/s 로 같았음).
 +   */
 +  capTick() {
@@ -57,7 +60,7 @@ index 39297a14..6e0bdcae 100644
    /**
     * 이 몸의 다리가 따라갈 수 있는 걷는 빠르기 한도(m/s) = GAIT.legVmax × 다리 힘 몫(인물 힘 · 다리 건강 · 약한 쪽 다리 기능 — 1 위로는 늘리지 않는다).
     *  다리 관절 토크 한도는 사람 한도 × 힘 몫이다(src/legs_vmc.js strengthOf). 걷는 동안 딛은 엉덩이가 내야 하는 토크는 앞으로 실린 윗몸을 받치는 몫(빠르기와 무관 · 70 ~ 100 N·m)
-@@ -367,7 +383,7 @@ export class Gait {
+@@ -367,7 +386,7 @@ export class Gait {
    legV() {
      const f = this.f;
      const k = (0.6 + 0.4 * (f.legHealth ?? 1)) * (0.4 + 0.6 * Math.min(f.limbs?.legF ?? 1, f.limbs?.legB ?? 1)); // 인물 힘 몫은 안 곱함 (legs_vmc.js strengthOf 와 같은 까닭)
@@ -66,7 +69,7 @@ index 39297a14..6e0bdcae 100644
    }
  
    /**
-@@ -836,6 +852,7 @@ export class Gait {
+@@ -836,6 +855,7 @@ export class Gait {
      // 뛰는 걸음 꼴 (11/18 뛰기 — src/run.js 가 스틱 길 몫을 둔 몸(사람 · 셋 이상 판 AI)에만 f.run 을 둠): 0 이면 아래 섞기는 모두 걷는 값 그대로
      const rk = f.run ? f.run.k : 0;
      this.rk = rk;
@@ -92,6 +95,49 @@ index 04e03a96..6b139d5d 100644
  tools/sim/motion_regress.test.mjs	되살릴 과녁	맞는 긋기(걸어 들어가 곁눈 베기): 한 번 그으면 곁눈 베기 하나만 남 · C 물리 두 수(걸음 운동량 · 칼날 자리 무게)가 칼끝 길을 늘림
  tools/sim/motion_regress.test.mjs	되살릴 과녁	허공 kote: 걸린 시간 · 칼끝 길 · 칼끝 최고 = 11/16 ± 5 % · 같은 수가 남
  tools/sim/motion_regress.test.mjs	되살릴 과녁	허공 risoluto: 걸린 시간 · 칼끝 길 · 칼끝 최고 = 11/16 ± 5 % · 같은 수가 남
+diff --git a/tools/sim/slow_cap.test.mjs b/tools/sim/slow_cap.test.mjs
+new file mode 100644
+index 00000000..51e6f9da
+--- /dev/null
++++ b/tools/sim/slow_cap.test.mjs
+@@ -0,0 +1,37 @@
++// 느려짐 배율이 걷는 한도 뒤에도 듣는다 (N-057 · 12/16 사장님 '권하는 대로 진행하마.' · 수 '지침 0.8, 크게 지침 0.5로 해. 나머지는 그대로 둬.')
++//  지침 · 판금 · 뒷걸음 배율은 '가려는 속도'에만 곱해지고 그 뒤에 다리 한도(GAIT.legVmax 1.1 m/s)로 잘려, 성한 앞걸음과 같은 빠르기로 걸었다(gait.js capTick 앞).
++//  실제 몸으로 서 있다가 스틱을 다 민 채 걷게 하고 3 ~ 5 s 의 평균 빠르기를 성한 앞걸음과 견준다 — 고치기 앞에는 세 줄 모두 깨진다(지침 0.98 · 판금 0.99 · 뒷걸음 0.85 배).
++import { test } from 'node:test';
++import assert from 'node:assert/strict';
++import { STAMINA, ARMOR, GAIT } from '../../src/config.js';
++import { newRound, AI } from './harness_m.mjs';
++
++function walk({ y = 1, sp = 1, plate = false } = {}) {
++  const G = newRound({ walls: false, seed: 1, weapon: 'longsword', weapon2: 'longsword', gap: 14, AIClass: AI, persona: { proficiency: 4 } });
++  G.ai.update = () => {};
++  const P = G.player, T0 = 2.5;
++  if (sp !== 1) Object.defineProperty(P.stamina, 'speed', { get: () => sp, configurable: true });
++  if (plate) P.wearsPlate = () => true;
++  G.before = () => { const on = G.t >= T0; P.move.set(0, on ? y : 0); P.stickX = 0; P.stickY = on ? y : 0; };
++  let p3 = null, u = null, d = null;
++  while (G.t < T0 + 5) {
++    G.step();
++    assert.equal(P.state, 'stand', `넘어짐 t ${G.t.toFixed(2)}`);
++    if (G.t < T0 + 3) continue;
++    const c = P.bodies.pelvis.translation();
++    if (!p3) { p3 = { x: c.x, z: c.z }; const f = P.forward(); u = { x: f.x * y, z: f.z * y }; }
++    d = (c.x - p3.x) * u.x + (c.z - p3.z) * u.z;
++  }
++  G.world.free();
++  return d / 2;
++}
++
++test('지친 몸 · 판금 · 뒷걸음은 성한 앞걸음보다 그 배율만큼 실제로 느리게 걷는다 (긴칼 · 3 ~ 5 s 평균)', () => {
++  const v0 = walk();
++  assert.ok(v0 > 0.95 * GAIT.legVmax && v0 < 1.1 * GAIT.legVmax, `성한 앞걸음 ${v0.toFixed(2)} m/s (다리 한도 ${GAIT.legVmax})`);
++  const near = (v, k, name) => assert.ok(v / v0 > k - 0.1 && v / v0 < k + 0.1, `${name}: ${v.toFixed(2)} / ${v0.toFixed(2)} = ${(v / v0).toFixed(2)} (배율 ${k})`);
++  near(walk({ sp: STAMINA.moveTired }), STAMINA.moveTired, '지침');
++  near(walk({ sp: STAMINA.moveSevere }), STAMINA.moveSevere, '크게 지침');
++  near(walk({ plate: true }), ARMOR.moveMul, '판금');
++  near(walk({ y: -1 }), GAIT.backFactor, '뒷걸음');
++});
 diff --git a/tools/sim/stamina.test.mjs b/tools/sim/stamina.test.mjs
 index 8ecf0af3..a7c32f12 100644
 --- a/tools/sim/stamina.test.mjs
