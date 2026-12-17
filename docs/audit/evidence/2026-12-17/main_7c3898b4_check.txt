@@ -1,0 +1,35 @@
+# 본판 7c3898b4 확인 (12/17 12:57 KST · 감사가 <본판 사본>에서 직접 돌림 · 돌린 칸의 커밋을 git log -1 로 확인: 7c3898b4) — 균형 게이지가 맞을 때 깎이는 양 절반(VITALS.staggerPerJoule 0.5 → 0.25 · 사장님 12/17 '절반으로 줄여')
+
+## 1. 든 것 (e8aa95ae..7c3898b4)
+   docs/decisions/2026-12.md | 2 ++
+   src/config.js             | 2 +-
+   tools/gate/expected.txt   | 9 +++++----
+   3 files changed, 8 insertions(+), 5 deletions(-)
+src 에서 바뀐 줄: staggerPerJoule 0.5 → 0.25 한 줄(값과 주석). physics-2 r96/gauge_025.patch 와 값이 같음 — 주석 글은 요청 때 고쳐 쓴 것이라 다름.
+
+## 2. 시험 전체 (npm test)
+# tests 1011
+# pass 998
+# fail 13
+# skipped 0
+# todo 0
+# duration_ms 416926.870458
+# 아는 깨짐 대조: 실패 13 · 목록 13 · 새로 깨짐 0 · 새로 고쳐짐 0
+EXIT npm test: 0
+
+## 3. 관문 — 요청 글(physics-2 r96/gauge_request.md)의 바뀌는 열쇠: fights12 · match_twin 805f9ea2 → 66497e03 · live 68457325 → c180781c · team_fights 5aa64740 → 3adf76ab · 나머지 그대로
+fights12 66497e03
+live c180781c
+ft a06c8dd8
+ftd ed1940f3
+hon decedb55
+hon_share 0.6
+corr 12/12
+smoke 34/34
+smoke_hash 82583ac6
+match_twin 66497e03
+team_fights 3adf76ab
+build 0
+namepolicy 0
+GATE OK
+EXIT gates: 0
