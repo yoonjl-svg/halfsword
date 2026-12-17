@@ -1,0 +1,31 @@
+찌른 칼이 박혀 안 빠짐(N-060)의 남은 것 — 레이피어 대 보통 AI 의 '1 s 넘게 몸 안' 판을 따라감 (12/17 UTC · 대본만 · 탐침 r96/stuck_probe.mjs · 사람 몸의 탭 찌르기 한 번 · 4 s)
+본판 7c3898b4 와 같은 칸($S/r96/sg) / 고친 칸($S/r98/pz = 본판 + r98/pierce_spent.patch: 가르고 지나가던 칼도 몸 안에서 거의 멈추면(0.5 m/s 밑 — 있는 수) 다 쓴 것으로 보고 붙잡는 시간 0.25 s 뒤에 풂 · 새 숫자 0)
+
+## 본판 · 레이피어 대 AI 64 판: 닿은 판 24 · 1 s 넘게 안 5 · 끝까지 안 2
+   판 38 · 안 3.192 s · out · 끌림 0.99 · 붙잡음 0 · 맞부딪힘(장부 없음) 0.01 · 상대가 움직인 거리 0.48 m · stab:chest:121
+   판 42 · 안 2.883 s · stillIn · 끌림 0.11 · 붙잡음 0.08 · 맞부딪힘(장부 없음) 0.8 · 상대가 움직인 거리 1.63 m · stab:chest:60
+   판 25 · 안 2.208 s · stillIn · 끌림 0.03 · 붙잡음 0.11 · 맞부딪힘(장부 없음) 0.85 · 상대가 움직인 거리 0.14 m · stab:chest:20
+   판 48 · 안 1.292 s · out · 끌림 0.65 · 붙잡음 0.26 · 맞부딪힘(장부 없음) 0.08 · 상대가 움직인 거리 0.64 m · stab:chest:74
+   판 62 · 안 1.092 s · out · 끌림 0 · 붙잡음 0 · 맞부딪힘(장부 없음) 1 · 상대가 움직인 거리 0.92 m · blunt:chest:11
+## 고친 칸 · 레이피어 대 AI 64 판: 닿은 판 24 · 1 s 넘게 안 5 · 끝까지 안 2
+   판 42 · 안 2.883 s · stillIn · 끌림 0.11 · 붙잡음 0.08 · 맞부딪힘(장부 없음) 0.8 · 상대가 움직인 거리 1.63 m · stab:chest:60
+   판 25 · 안 2.208 s · stillIn · 끌림 0.03 · 붙잡음 0.11 · 맞부딪힘(장부 없음) 0.85 · 상대가 움직인 거리 0.14 m · stab:chest:20
+   판 48 · 안 1.292 s · out · 끌림 0.65 · 붙잡음 0.26 · 맞부딪힘(장부 없음) 0.08 · 상대가 움직인 거리 0.64 m · stab:chest:74
+   판 38 · 안 1.25 s · out · 끌림 0.59 · 붙잡음 0.29 · 맞부딪힘(장부 없음) 0.08 · 상대가 움직인 거리 0.63 m · stab:chest:121
+   판 62 · 안 1.092 s · out · 끌림 0 · 붙잡음 0 · 맞부딪힘(장부 없음) 1 · 상대가 움직인 거리 0.92 m · blunt:chest:11
+
+## 다른 경우의 모음 줄(탐침의 끝 줄 · 본판 칸 sg / 고친 칸 pz)
+pz_longsword_aivariants063 {'runs': 64, 'contact': 18, 'stab': 0, 'kindNone': 5, 'stuck': 14, 'tInMed': 0.292, 'tInMax': 0.875, 'over1s': 0, 'stillIn': 0}
+pz_longsword_foe14variants031 {'runs': 32, 'contact': 3, 'stab': 1, 'kindNone': 2, 'stuck': 3, 'tInMed': 0.242, 'tInMax': 0.325, 'over1s': 0, 'stillIn': 0}
+pz_rapier_aivariants063 {'runs': 64, 'contact': 24, 'stab': 12, 'kindNone': 10, 'stuck': 13, 'tInMed': 0.575, 'tInMax': 2.883, 'over1s': 0.21, 'stillIn': 0.08}
+pz_rapier_foe17variants031 {'runs': 32, 'contact': 28, 'stab': 18, 'kindNone': 10, 'stuck': 17, 'tInMed': 0.425, 'tInMax': 0.792, 'over1s': 0, 'stillIn': 0}
+pz_zweihander_aivariants031 {'runs': 32, 'contact': 5, 'stab': 0, 'kindNone': 3, 'stuck': 4, 'tInMed': 0.4, 'tInMax': 0.725, 'over1s': 0, 'stillIn': 0}
+sg_longsword_aivariants063 {'runs': 64, 'contact': 17, 'stab': 0, 'kindNone': 4, 'stuck': 13, 'tInMed': 0.233, 'tInMax': 0.875, 'over1s': 0, 'stillIn': 0}
+sg_longsword_foe14variants031 {'runs': 32, 'contact': 3, 'stab': 1, 'kindNone': 2, 'stuck': 3, 'tInMed': 0.242, 'tInMax': 0.325, 'over1s': 0, 'stillIn': 0}
+sg_rapier_aivariants063 {'runs': 64, 'contact': 24, 'stab': 12, 'kindNone': 10, 'stuck': 13, 'tInMed': 0.575, 'tInMax': 3.192, 'over1s': 0.21, 'stillIn': 0.08}
+sg_rapier_foe17variants031 {'runs': 32, 'contact': 28, 'stab': 18, 'kindNone': 10, 'stuck': 17, 'tInMed': 0.425, 'tInMax': 0.792, 'over1s': 0, 'stillIn': 0}
+sg_zweihander_aivariants031 {'runs': 32, 'contact': 5, 'stab': 0, 'kindNone': 3, 'stuck': 4, 'tInMed': 0.4, 'tInMax': 0.558, 'over1s': 0, 'stillIn': 0}
+
+- 읽기: 1 s 넘는 다섯 판 가운데 '박힌' 것은 하나(판 38 — 가슴을 뚫은 찌르기 121 J 가 몸 안에서 멈춘 채 끌림 장부가 3.2 s 남음 · 그동안 맞부딪힘이 꺼져 상대가 칼 위로 걸어 들어옴). 고친 칸에서 3.19 → 1.25 s.
+  판 42 · 25 는 장부가 없고 맞부딪힘이 켜진 채(80 ~ 85 %) 상대가 칼끝을 밀며 서 있는 것 — 탐침의 '몸 안' 셈(칼날 점이 충돌체 안)이 닿아 눌린 것도 셈. 박힘이 아님. 판 48 은 찌르기가 가르는 동안(끌림 0.84 s) + 붙잡음, 판 62 는 둔기 닿음.
+- 다른 무기 · 서 있는 상대는 두 칸 모두 1 s 넘는 판 0.
