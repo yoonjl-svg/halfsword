@@ -289,3 +289,35 @@ legs 8 : cap:short:3 cap:late:2 rule:2 sink:knee:1
   기계 sink:target     1 →    0 →    0
   기계 tilt:aid        0 →    0 →    1
   도움 크기(honesty --scene=fight --aids · 두 몸): 달아남 제동 수평 힘 평균 0.20 · 0.08 N (최고 147.3 N = 체중의 0.2) · 걸린 스텝 0.1 % · 0.1 % / 견줄 것 — 첫걸음 밀기 2.99 · 1.66 N · 2.7 · 1.4 % / 멈춤 제동 0.08 · 0.08 N · 0.2 · 0.3 %
+
+# 고친 꼴 — 서두름은 발이 닿을 수 있을 때만 (r99/hurry_reach.patch · GAIT.hurryFoot 3 · 도움 없음 · r99/hf_jobs.txt)
+칸: 본판 → 서두름0 → 닿을때만3   (* = 잡음 밖)
+  싸움 576 → 576 → 576 · 따로 일어난 넘어짐 289 → 255 → 246
+  제 탓 제 탓           114 →   97 →   99
+  제 탓 상대 탓          175 →  158 →  147
+  상처 상처 없음         114 →   97 →   99
+  상처 상처 뒤          175 →  158 →  147
+  무기 rapier        164 →  157 →  142
+  무기 longsword      71 →   59 →   63
+  무기 zweihander     54 →   39 →   41
+  판정 tilt           63 →   65 →   70
+  판정 footing        79 →   39 →   35 * *
+  판정 sit            48 →   51 →   36
+  판정 other          41 →   43 →   45
+  판정 balance0       42 →   39 →   40
+  판정 low             8 →    8 →   11
+  판정 legs            8 →   10 →    9
+  기계 cap:short      87 →   52 →   64 *
+  기계 cap:late       56 →   55 →   65
+  기계 sink:knee      54 →   59 →   45
+  기계 rule           36 →   36 →   30
+  기계 tilt:other     27 →   26 →   28
+  기계 sink:other     12 →   13 →    9
+  기계 getup          11 →   10 →    2 *
+  기계 cap:nostep      5 →    4 →    2
+  기계 sink:target     1 →    0 →    0
+  기계 tilt:aid        0 →    0 →    1
+
+# 칼집 틈 시험 ⑤ 의 동작 대본 줄(표본 수 / 땅 위 가장 낮은 높이 m) — 누운 줄(fall · dead)은 몸이 어느 쪽으로 눕느냐에 달림
+  본판:  uchigatana fall 301/0.404 dead 361/0.386 (눕지 않은 몸) · monohoshizao fall 301/0.002 dead 361/0.003
+  후보(닿을 때만 + 박힌 칼): uchigatana fall 301/0.099 dead 361/0.024 · monohoshizao fall 301/-0.088 (왼쪽으로 누움 — 아는 깨짐 ⑩ '왼 땅 -0.091' 과 같은 흠) dead 361/0.002
