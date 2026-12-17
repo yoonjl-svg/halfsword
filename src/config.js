@@ -762,7 +762,7 @@ export const VITALS = {
   clotting: 0.12, // 출혈이 초당 이만큼(비율) 줄어든다 (피가 굳음)
   concussionPerJoule: 1 / 140, // 머리 둔기 충격 1J당 의식 감소
   dropSwordArm: 0.15, // 칼 든 팔 기능이 이 아래면 칼을 놓친다
-  staggerPerJoule: 0.5, // 맞은 에너지 1J당 균형 게이지 감소
+  staggerPerJoule: 0.25, // 맞은 에너지 1J당 균형 게이지 감소 [사장님 12/17 '절반으로 줄여' — 0.5 였음: 넘어짐의 절반쯤이 이 게이지가 0 이 되어 넘어뜨린 것(표준 싸움 1152 판 1112 건 가운데 514 건). 절반으로 줄이면 넘어짐 1112 → 777 · 결투의 죽인 · 죽은 수 · 상처는 맞바꿈 줄 안 (docs/strike/physics2_proto/r96/gauge_fight_values.txt)]
   balanceRegen: 22, // 초당 균형 게이지 회복
 };
 
