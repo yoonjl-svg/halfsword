@@ -1,0 +1,43 @@
+# 본판 0f97b463 확인 (12/17 20:04 KST · 감사가 <본판 사본>에서 직접 돌림 · 돌린 칸의 커밋을 git log -1 로 확인: 0f97b463 · 고치지 않은 파일 0) — 받치는 다리는 아픔으로 약해지지 않음(다리의 근육 몫 legMuscle · 사장님 12/17 '다리에서 빼' · 도움 0)
+
+## 1. 든 줄 대 패치 (7c3898b4..0f97b463 의 src · tools/sim 대 physics-2 r98/leg_share_on_main.patch — 더하고 뺀 줄만)
+든 줄 28 · 패치 줄 28 · cmp: 같음
+   docs/decisions/2026-12.md     |  2 ++
+   src/fighter.js                | 19 ++++++++++++++++---
+   src/gait.js                   |  2 +-
+   src/legs_vmc.js               |  2 +-
+   src/revive.js                 |  2 +-
+   tools/gate/expected.txt       | 13 +++++++------
+   tools/sim/guard_line.test.mjs |  3 ++-
+   7 files changed, 30 insertions(+), 13 deletions(-)
+
+## 2. 시험 전체 (npm test)
+# tests 1011
+# pass 998
+# fail 13
+# skipped 0
+# todo 0
+# duration_ms 472174.688678
+# 아는 깨짐 대조: 실패 13 · 목록 13 · 새로 깨짐 0 · 새로 고쳐짐 0
+EXIT npm test: 0
+
+## 3. 관문 — 물리 2.0이 온 묶음을 잰 칸의 열쇠: fights12 · match_twin 042b02e3 · ft 13b856f8 · ftd 202f9950 · team_fights 9373eb4f · hon 09da7391 · live · hon_share 0.6 그대로
+fights12 042b02e3
+live c180781c
+ft 13b856f8
+ftd 202f9950
+hon 09da7391
+hon_share 0.6
+corr 12/12
+smoke 34/34
+smoke_hash 82583ac6
+match_twin 042b02e3
+team_fights 9373eb4f
+build 0
+namepolicy 0
+GATE OK
+EXIT gates: 0
+
+## 4. 감사가 코드에서 본 것
+- 다리의 근육 몫(legMuscle)을 읽는 곳: legs_vmc.js 의 다리 관절 힘 한도 · fighter.js 의 다리 관절 모터 · gait.js 의 걷는 한도. revive.js 는 죽은 몸처럼 힘이 풀릴 때 다리 몫도 함께 내림.
+- 아픔의 식(1 − 0.4 × 아픔)은 한 자리(painK)에 두고 팔 · 칼 · 몸통과 다리가 같이 읽음. 사람 / AI · 무기 이름을 가르는 줄 없음. 시험 파일은 guard_line 의 씨앗 목록 한 줄만 바뀜.
