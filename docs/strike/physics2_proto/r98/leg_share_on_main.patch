@@ -1,0 +1,74 @@
+diff --git a/src/fighter.js b/src/fighter.js
+index 8e344ae2..87c7398f 100644
+--- a/src/fighter.js
++++ b/src/fighter.js
+@@ -705,6 +705,7 @@ export class Fighter {
+     this.stateTime = 0;
+     this.fightT = 0; // 판이 시작된 뒤 흐른 시간 (step 이 센다. 판마다 새로 만들어져 0부터)
+     this.muscle = 1; // 근육 힘 비율 (넘어지면 0 근처로)
++    this.legMuscle = 1; // 받치는 다리의 근육 힘 비율 — muscle 에서 아픔의 몫만 뺀 것 (step) [재는 꼴 · 12/17]
+     this.stamina = new Stamina(this);
+     this.move = new THREE.Vector2(); // x: 옆걸음(+오른쪽), y: 앞(+)/뒤(-). 각각 -1 ~ 1
+     // 근접 밀치기 (closeStep, config.js CLOSE). 기본은 끔: main.js 가 플레이어에, ai.js 가 persona.close 있는 AI 에 켠다
+@@ -1815,6 +1816,13 @@ export class Fighter {
+     else if (this.state === 'getup') targetMuscle = Math.min(1, 0.35 + this.stateTime / this.kneelTime);
+     if (this.state !== 'dead') targetMuscle *= this.vigor;
+     this.muscle += (targetMuscle - this.muscle) * Math.min(1, dt * (targetMuscle > this.muscle ? 4 : 12));
++    // 받치는 다리의 근육 몫 [재는 꼴 · 12/17 — 규칙의 크기를 재려는 것 · 사장님이 정하실 수]: 아픔은 팔 · 칼 · 몸통의 힘을 빼지만(vigor 의 1 − 0.4 × 아픔) 받치는 다리의 관절 힘 한도는 빼지 않는다.
++    //  피 잃음 · 쓰러짐 · 일어서기의 몫과 다친 다리(legHealth · limbs)의 몫은 그대로. 까닭: 100 J 쯤의 맞음 하나로 1 ~ 2 s 동안 무릎 힘이 0.6 배가 되어, 그 사이 무릎이 굽은 몸은 못 버티고 내려앉는다(넘어짐 자취 — r98/mech_values.txt).
++    {
++      const pk = 1 - 0.4 * Math.min(1, this.pain);
++      const tl = this.state !== 'dead' ? targetMuscle / pk : targetMuscle;
++      this.legMuscle += (tl - this.legMuscle) * Math.min(1, dt * (tl > this.legMuscle ? 4 : 12));
++    }
+ 
+     for (const { rb } of this.meshes) rb.resetForces(true), rb.resetTorques(true);
+     this._tickN = this.world._stepN | 0; // 이 틱에 밟았다는 표 (밀쳐내기 짝 힘 — shove 머리말)
+@@ -3356,7 +3364,7 @@ export class Fighter {
+   // 근육: 목표 자세로 관절을 돌린다. 모터는 물리 엔진이 한꺼번에 풀어서 떨리지 않는다.
+   // 근력 한계: 목표를 "지금 자세 + (최대 회전력 / 강도)" 이내로만 잡는다 → 낼 수 있는 힘이 사람 수준으로 제한된다.
+   driveJoints() {
+-    const legsMus = Math.max(0.15, this.muscle);
++    const legsMus = Math.max(0.15, this.legMuscle);
+     const inv = this.lastDt > 0 ? 1 / this.lastDt : 0;
+     const placed = this.armsPlaced(); // 풍차 베기 감기 (10/29 20:0x 휘청 고침): 대본이 놓은 두 팔은 목표 빠르기 0 — 아래 armsPlaced
+     const armBoost = (this.armBoost = plungeBoost(this, 'strikeArm')); // 10/13 내려찍기 동작 (finish.js) — 중력 보상(manualMuscle)은 이 배율을 빼고 그대로
+diff --git a/src/gait.js b/src/gait.js
+index 39297a14..017eb574 100644
+--- a/src/gait.js
++++ b/src/gait.js
+@@ -367,7 +367,7 @@ export class Gait {
+   legV() {
+     const f = this.f;
+     const k = (0.6 + 0.4 * (f.legHealth ?? 1)) * (0.4 + 0.6 * Math.min(f.limbs?.legF ?? 1, f.limbs?.legB ?? 1)); // 인물 힘 몫은 안 곱함 (legs_vmc.js strengthOf 와 같은 까닭)
+-    return GAIT.legVmax * Math.min(1, k) * clamp(f.muscle ?? 1, 0, 1); // × 근육 세기(피 · 아픔 — vigor): 관절 토크 한도에 곱해지는 몫 그대로 — 피를 흘려 힘이 빠진 몸도 그만큼 느리게 · 짧게 걷는다 (넷째 판)
++    return GAIT.legVmax * Math.min(1, k) * clamp(f.legMuscle ?? f.muscle ?? 1, 0, 1); // × 근육 세기(피 · 아픔 — vigor): 관절 토크 한도에 곱해지는 몫 그대로 — 피를 흘려 힘이 빠진 몸도 그만큼 느리게 · 짧게 걷는다 (넷째 판)
+   }
+ 
+   /**
+diff --git a/src/legs_vmc.js b/src/legs_vmc.js
+index 263a20ad..938d8268 100644
+--- a/src/legs_vmc.js
++++ b/src/legs_vmc.js
+@@ -392,7 +392,7 @@ export class LegDrive {
+   /** 다리 근력 몫 (driveJoints 의 다리 근육과 같은 꼴 — 근육 세기 · 다리 건강 · 그 다리 기능 · 인물 힘) */
+   strengthOf(k) {
+     const f = this.f;
+-    return f.muscle * (0.6 + 0.4 * f.legHealth) * (0.4 + 0.6 * f.limbs['leg' + k]); // 인물 힘 몫(PROF_BODY.strength — 숙련도 칸)은 다리 받치는 힘에 곱하지 않는다: 옛 판에서도 서기 · 걷기는 숙련도와 무관했다(밖 받침이 했다). 칼 · 밀치기 힘에는 그대로 곱한다
++    return (f.legMuscle ?? f.muscle) * (0.6 + 0.4 * f.legHealth) * (0.4 + 0.6 * f.limbs['leg' + k]); // 인물 힘 몫(PROF_BODY.strength — 숙련도 칸)은 다리 받치는 힘에 곱하지 않는다: 옛 판에서도 서기 · 걷기는 숙련도와 무관했다(밖 받침이 했다). 칼 · 밀치기 힘에는 그대로 곱한다
+   }
+ 
+   /**
+diff --git a/src/revive.js b/src/revive.js
+index 5a289f32..c10f3c50 100644
+--- a/src/revive.js
++++ b/src/revive.js
+@@ -76,7 +76,7 @@ export function reviveTick(f, dt) {
+   const R = f.revive;
+   V.t += dt;
+   if (V.phase === 'fall') {
+-    f.muscle = Math.min(f.muscle, 0.02); // 죽은 몸처럼 힘이 다 풀린다 (보통 넘어짐은 0.1)
++    f.muscle = Math.min(f.muscle, 0.02); f.legMuscle = Math.min(f.legMuscle ?? 1, 0.02); // 죽은 몸처럼 힘이 다 풀린다 (보통 넘어짐은 0.1)
+     if (V.t < R.lie) return;
+     restore(f, R);
+     if (!f.armed && !f.severedLimbs?.has('armS')) V.sword = startSwordReturn(f); // 칼 팔이 잘렸으면 칼은 돌아오지 않는다
