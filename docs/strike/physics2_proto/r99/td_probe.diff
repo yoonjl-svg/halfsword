@@ -1,0 +1,22 @@
+126a127,143
+>       if (g && !g.__tdw) {
+>         g.__tdw = 1; f.__td = [];
+>         const td0 = g.touchdown.bind(g), bg0 = g.begin.bind(g);
+>         g.begin = (l, kind, T) => { const c = f.com, v = f.comVel; l.__b = c && v ? { t: G.t, cx: c.x, cz: c.z, vx: v.x, vz: v.z, ob: f.offBalance || 0, cap: f.legDrive?.capDist || 0 } : null; return bg0(l, kind, T); };
+>         g.touchdown = (l, sp) => {
+>           try {
+>             const c = f.com, v = f.comVel, w0 = f.legDrive?.w0 || 3.3, o = l === g.legs.F ? g.legs.B : g.legs.F, r4 = (x) => +(+x).toFixed(3);
+>             if (c && v && f.state === 'stand') {
+>               f.__td.push({ t: r4(G.t), k: l.k, kind: l.kind, T: r4(l.T), tt: r4(l.t), ob: r4(f.offBalance || 0), cap: r4(f.legDrive?.capDist || 0), ax: r4(l.ankle.x), az: r4(l.ankle.z), px: r4(l.p1.x), pz: r4(l.p1.z), p0x: r4(l.p0.x), p0z: r4(l.p0.z),
+>                 ox: r4(o.plant.x), oz: r4(o.plant.z), os: !!o.stance, cx: r4(c.x), cz: r4(c.z), vx: r4(v.x), vz: r4(v.z), w0: r4(w0), ci: !!l.capIdeal, cm: l.capMiss == null ? null : r4(l.capMiss), cix: l.capIx == null ? null : r4(l.capIx), ciz: l.capIz == null ? null : r4(l.capIz),
+>                 reflex: !!l.reflex, wx: r4(f.cmdVel?.x ?? 0), wz: r4(f.cmdVel?.z ?? 0), mr: g.P.maxReach, soleY: r4(l.soleY ?? 0), side: l.side, b: l.__b ? { dt: r4(G.t - l.__b.t), cx: r4(l.__b.cx), cz: r4(l.__b.cz), vx: r4(l.__b.vx), vz: r4(l.__b.vz), ob: r4(l.__b.ob), cap: r4(l.__b.cap) } : null });
+>               if (f.__td.length > 80) f.__td.shift();
+>             }
+>           } catch (err) {}
+>           return td0(l, sp);
+>         };
+>       }
+194c211
+<         if (args.ringOut) ringDump.push({ key: `${rec.seed}:${rec.who}:${rec.t}`, seed: rec.seed, who: rec.who, t: rec.t, dup, self, onsetBefore: rec.onsetBefore, ring: e.ring.filter((_, k) => k % 2 === (e.ring.length - 1) % 2).map((x) => ({ ...x, fF: x.fF, fB: x.fB })) });
+---
+>         if (args.ringOut) ringDump.push({ key: `${rec.seed}:${rec.who}:${rec.t}`, td: (e.f.__td || []).filter((x) => x.t > G.t - 3.2), seed: rec.seed, who: rec.who, t: rec.t, dup, self, onsetBefore: rec.onsetBefore, ring: e.ring.filter((_, k) => k % 2 === (e.ring.length - 1) % 2).map((x) => ({ ...x, fF: x.fF, fB: x.fB })) });

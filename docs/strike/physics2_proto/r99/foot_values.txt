@@ -1,0 +1,99 @@
+# 발 갈래 넘어짐의 상황 표 (12/17 · 감사 쉰넷째 3 · 본판 0f97b463 · 표준 싸움 576 판 · 흔듦 7000 ~ 7597 · 재기만)
+#  잰 줄: r99/mech_jobs.txt → fall_mech.mjs → r99/foot_trace.py · r99/step_trace.py
+
+■ 싸움 576 판 · 따로 일어난 넘어짐 289 (상처 없음 114 · 상처 뒤 175)
+  T1 닿음 없음 41 · T2 가벼운 닿음 · 칼 부딪힘 뒤 52 · T3 일어선 뒤 2 s 안 11 · (T1∪T2∪T3 100) · 큰 밀림(40 N·s 넘음) 뒤 21
+  기계 원인 (상처 없음 114): cap:short 39 · sink:knee 29 · tilt:other 18 · cap:late 10 · rule 6 · sink:other 6 · getup 4 · sink:target 1 · cap:nostep 1
+  기계 원인 × 닿음 (상처 없음): cap:short|clash 16 · cap:short|none 13 · sink:knee|none 12 · sink:knee|clash 7 · tilt:other|light 7 · sink:knee|big 6 · tilt:other|big 6 · cap:short|big 5 · cap:short|light 5 · tilt:other|none 5 · sink:knee|light 4 · cap:late|none 4 · sink:other|none 3 · rule|clash 2 · getup|light 2 · cap:late|light 2 · cap:late|clash 2 · getup|none 2 · 
+  기계 원인 × 제 칼 (상처 없음): sink:knee|windup 13 · cap:short|windup 12 · cap:short|idle 9 · sink:knee|withdraw 9 · tilt:other|windup 9 · cap:short|withdraw 8 · cap:late|windup 5 · cap:short|defend 5 · sink:knee|idle 4 · cap:short|recover 4 · tilt:other|cut 3 · tilt:other|withdraw 3 · sink:knee|recover 2 · tilt:other|recover 2 · cap:late|withdraw 2 · sink:other|windup 
+  기계 원인 × 무기 (상처 없음): cap:short|rapier 27 · sink:knee|longsword 15 · sink:knee|rapier 13 · cap:short|zweihander 11 · tilt:other|rapier 8 · tilt:other|zweihander 6 · cap:late|rapier 5 · rule|zweihander 4 · tilt:other|longsword 4 · sink:other|zweihander 3 · cap:late|zweihander 3 · getup|zweihander 2 · cap:late|longsword 2 · sink:other|rapier 2 · rule|rapier 2 · ca
+  기계 원인 (전체 289): cap:short 87 · cap:late 56 · sink:knee 54 · rule 36 · tilt:other 27 · sink:other 12 · getup 11 · cap:nostep 5 · sink:target 1
+  상처 뒤 175: 자리 leg 69 · arm 38 · pelvis 20 · chest 17 · head 15 · abdomen 10 · neck 6 | 세기 <50J 56 · 100~200J 56 · 200J+ 38 · 50~100J 25 | 판정 balance0 42 · other 41 · footing 32 · tilt 28 · sit 22 · legs 8 · low 2 | 자리 × 판정 leg|other 30 · arm|balance0 19 · leg|tilt 13 · leg|footing 9 · head|other 9 · arm|footing 8 · arm|sit 8 · chest|balance0 8 · p
+
+# m: 넘어짐 289 · 기계 원인 cap:short:87 cap:late:56 sink:knee:54 rule:36 tilt:other:27 sink:other:12 getup:11 cap:nostep:5 sink:target:1
+## cap:short [87] 무기 rap:62 zwe:18 lon:7 | 판정 footing:53 tilt:21 other:5 balance0:5 legs:3
+   가던 쪽 옆:36 뒤:31 앞:16 섬:4 | 막대 뒤:47 앞:22 섬:12 옆:6 | 받침 밖 쪽 옆:44 뒤:31 앞:11 섬:1 | 제 칼 windup:28 withdraw:25 idle:12 defend:11 recover:6 cut:5
+   닿음 light:42 none:17 clash:16 big:12 | 상처 없음:39 leg:16 arm:9 pelvis:6 head:6 chest:6 abdomen:3 | 근육 성함:55 아픔:25 피:7 | 다리 성함:54 다침:33 | 걷는 중 True:79 False:8
+   받침 밖 → 넘어짐 0.97 s · 나갈 때 몸 빠르기 0.55 · 명령 빠르기 0.55 · 그때 든 발 -:42 walk:17 req:14 catch:12 gather:1 settle:1
+   그 뒤 뗌 82건(가운데 0.12 s) · 디딤 87건(가운데 0.28 s) · 걸음 종류 catch+catch:14 catch+catch+catch:8 catch:7 walk:6 walk+catch+catch+catch+catch:4 walk+walk+catch:4 catch+catch+catch+catch+catch:3
+## cap:short · 다리 성함 · 상처 없음 [24] 무기 rap:14 zwe:10 | 판정 footing:19 tilt:5
+   가던 쪽 옆:13 뒤:5 앞:5 섬:1 | 막대 뒤:14 섬:5 앞:4 옆:1 | 받침 밖 쪽 옆:17 뒤:5 앞:2 | 제 칼 windup:8 idle:5 withdraw:4 defend:4 recover:2 cut:1
+   닿음 clash:9 none:6 big:5 light:4 | 상처 없음:24 | 근육 성함:21 아픔:3 | 다리 성함:24 | 걷는 중 True:23 False:1
+   받침 밖 → 넘어짐 1.14 s · 나갈 때 몸 빠르기 0.63 · 명령 빠르기 0.6 · 그때 든 발 -:12 req:4 catch:4 walk:4
+   그 뒤 뗌 23건(가운데 0.1 s) · 디딤 24건(가운데 0.31 s) · 걸음 종류 catch+catch+catch:3 catch:2 walk+walk+catch+catch:2 catch+catch+catch+catch:2 walk+catch+catch+catch+walk+catch:1 catch+catch:1 walk+walk+walk+walk+walk+catch+catch+catch+catch:1
+## cap:late [56] 무기 rap:27 lon:16 zwe:13 | 판정 other:21 balance0:20 tilt:9 footing:4 legs:2
+   가던 쪽 앞:24 뒤:15 섬:13 옆:4 | 막대 뒤:23 앞:17 섬:9 옆:7 | 받침 밖 쪽 앞:27 뒤:14 옆:12 섬:3 | 제 칼 recover:22 windup:12 withdraw:11 cut:4 defend:4 idle:3
+   닿음 light:36 none:10 clash:8 big:2 | 상처 leg:20 없음:10 arm:9 head:6 abdomen:4 chest:3 pelvis:3 | 근육 성함:46 아픔:9 피:1 | 다리 성함:38 다침:18 | 걷는 중 True:44 False:12
+   받침 밖 → 넘어짐 0.17 s · 나갈 때 몸 빠르기 0.39 · 명령 빠르기 0.38 · 그때 든 발 -:20 walk:18 catch:9 req:9
+   그 뒤 뗌 20건(가운데 0.06 s) · 디딤 0건(가운데 None s) · 걸음 종류 walk:22 catch:21 req:11 gather:2
+## cap:late · 다리 성함 · 상처 없음 [10] 무기 rap:5 zwe:3 lon:2 | 판정 tilt:6 footing:4
+   가던 쪽 뒤:7 옆:2 앞:1 | 막대 섬:4 뒤:3 옆:2 앞:1 | 받침 밖 쪽 뒤:5 옆:4 앞:1 | 제 칼 windup:5 withdraw:2 recover:1 defend:1 idle:1
+   닿음 none:4 light:2 clash:2 big:2 | 상처 없음:10 | 근육 성함:8 아픔:2 | 다리 성함:10 | 걷는 중 True:10
+   받침 밖 → 넘어짐 0.16 s · 나갈 때 몸 빠르기 0.89 · 명령 빠르기 0.38 · 그때 든 발 -:7 catch:3
+   그 뒤 뗌 7건(가운데 0.08 s) · 디딤 0건(가운데 None s) · 걸음 종류 catch:10
+## cap:nostep [5] 무기 rap:3 zwe:1 lon:1 | 판정 tilt:3 footing:2
+   가던 쪽 뒤:5 | 막대 섬:3 뒤:1 옆:1 | 받침 밖 쪽 뒤:4 앞:1 | 제 칼 windup:3 recover:1 withdraw:1
+   닿음 light:2 none:1 big:1 clash:1 | 상처 leg:2 arm:1 없음:1 pelvis:1 | 근육 성함:3 아픔:2 | 다리 성함:4 다침:1 | 걷는 중 True:4 False:1
+   받침 밖 → 넘어짐 0.08 s · 나갈 때 몸 빠르기 1.08 · 명령 빠르기 0.34 · 그때 든 발 -:5
+   그 뒤 뗌 0건(가운데 None s) · 디딤 0건(가운데 None s) · 걸음 종류 없음:5
+## cap:nostep · 다리 성함 · 상처 없음 [1] 무기 lon:1 | 판정 tilt:1
+   가던 쪽 뒤:1 | 막대 옆:1 | 받침 밖 쪽 뒤:1 | 제 칼 withdraw:1
+   닿음 light:1 | 상처 없음:1 | 근육 아픔:1 | 다리 성함:1 | 걷는 중 True:1
+   받침 밖 → 넘어짐 0.03 s · 나갈 때 몸 빠르기 1.04 · 명령 빠르기 0.37 · 그때 든 발 -:1
+   그 뒤 뗌 0건(가운데 None s) · 디딤 0건(가운데 None s) · 걸음 종류 없음:1
+## tilt:other [27] 무기 rap:11 lon:10 zwe:6 | 판정 tilt:24 footing:2 other:1
+   가던 쪽 앞:11 섬:6 뒤:6 옆:4 | 막대 앞:12 뒤:7 섬:5 옆:3 | 받침 밖 쪽 앞:16 옆:6 뒤:5 | 제 칼 windup:10 withdraw:7 recover:3 cut:3 defend:3 idle:1
+   닿음 light:14 big:8 none:5 | 상처 없음:18 leg:7 chest:1 pelvis:1 | 근육 성함:10 아픔:9 피:8 | 다리 다침:17 성함:10 | 걷는 중 True:23 False:4
+   받침 밖 → 넘어짐 0.15 s · 나갈 때 몸 빠르기 0.32 · 명령 빠르기 0.7 · 그때 든 발 None:13 walk:6 catch:4 -:3 req:1
+   그 뒤 뗌 5건(가운데 0.03 s) · 디딤 3건(가운데 0.2 s) · 걸음 종류 None:13 walk:6 catch:5 walk+catch:1 walk+walk:1 req:1
+## tilt:other · 다리 성함 · 상처 없음 [7] 무기 rap:5 lon:1 zwe:1 | 판정 tilt:6 footing:1
+   가던 쪽 뒤:3 앞:2 옆:1 섬:1 | 막대 앞:5 섬:2 | 받침 밖 쪽 앞:4 뒤:3 | 제 칼 windup:5 cut:1 withdraw:1
+   닿음 none:3 big:2 light:2 | 상처 없음:7 | 근육 성함:6 아픔:1 | 다리 성함:7 | 걷는 중 True:5 False:2
+   받침 밖 → 넘어짐 0.07 s · 나갈 때 몸 빠르기 0.97 · 명령 빠르기 0.97 · 그때 든 발 None:5 -:1 catch:1
+   그 뒤 뗌 1건(가운데 0.02 s) · 디딤 0건(가운데 None s) · 걸음 종류 None:5 catch:2
+## rule [36] 무기 rap:22 lon:9 zwe:5 | 판정 other:13 balance0:13 footing:8 legs:2
+   가던 쪽 앞:14 섬:11 옆:6 뒤:5 | 막대 앞:15 뒤:12 섬:7 옆:2 | 받침 밖 쪽 앞:14 옆:10 섬:9 뒤:3 | 제 칼 recover:15 windup:11 withdraw:4 cut:3 defend:2 idle:1
+   닿음 light:26 none:6 clash:3 big:1 | 상처 leg:11 arm:7 없음:6 pelvis:4 chest:4 head:3 neck:1 | 근육 성함:29 아픔:7 | 다리 성함:30 다침:6 | 걷는 중 True:25 False:11
+## rule · 다리 성함 · 상처 없음 [5] 무기 zwe:4 rap:1 | 판정 footing:5
+   가던 쪽 옆:3 뒤:2 | 막대 뒤:3 앞:2 | 받침 밖 쪽 옆:4 뒤:1 | 제 칼 withdraw:1 defend:1 windup:1 idle:1 recover:1
+   닿음 none:2 clash:1 light:1 big:1 | 상처 없음:5 | 근육 성함:5 | 다리 성함:5 | 걷는 중 True:5
+# 발 갈래 합 175 : 가던 쪽 × 막대 옆/뒤:30 앞/앞:28 뒤/뒤:23 뒤/섬:16 앞/뒤:15 뒤/앞:10 섬/뒤:10 뒤/옆:8 섬/앞:7 옆/앞:6 옆/섬:6 앞/옆:4
+# 발 갈래 : 가던 쪽 × 닿음 앞/light:34 뒤/light:28 옆/light:19 뒤/none:14 섬/light:13 옆/clash:10 앞/big:9 옆/none:9 뒤/clash:9 섬/none:7 옆/big:6 뒤/big:6 앞/clash:5 앞/none:3
+# 발 갈래 : 무기 × 가던 쪽 rap/뒤:39 rap/옆:29 rap/앞:20 lon/앞:18 rap/섬:15 zwe/앞:13 zwe/옆:11 lon/뒤:9 zwe/뒤:9 zwe/섬:5 lon/옆:4 lon/섬:3
+
+# m · cap:short: 넘어짐 87 · 받침 밖으로 나간 뒤의 디딤 315 (넘어짐마다 3.6)
+## 모든 디딤 [315] 종류 catch:175 walk:116 req:21 gather:2 settle:1
+   뜬 시간 0.15 s · 뗄 때 몸 0.91 → 디딜 때 1.12 m/s · 디딘 발이 몸에서 가던 쪽으로 -0.04 m(몸에서 거리 0.3) · 캡처 점은 가던 쪽으로 0.34 m
+   캡처 점이 디딘 발을 넘어선 거리 0.4 m (넘어섬 274 · 받음 41) · 가던 쪽 앞발이 디딤 123 · 뒷발이 디딤 191
+     앞발 디딤 [123]: 발 옮긴 거리 0.2 · 디딘 자리 가던 쪽 0.08 · 남은 발 -0.51 · 넘어선 거리 0.21 · 몸에서 0.45 m 넘게 뻗음 33
+     뒷발 디딤 [191]: 발 옮긴 거리 0.33 · 디딘 자리 가던 쪽 -0.11 · 남은 발 -0.3 · 넘어선 거리 0.47 · 몸에서 0.45 m 넘게 뻗음 34
+## 첫 디딤 [84] 종류 catch:33 walk:33 req:16 gather:1 settle:1
+   뜬 시간 0.27 s · 뗄 때 몸 0.55 → 디딜 때 0.66 m/s · 디딘 발이 몸에서 가던 쪽으로 0.07 m(몸에서 거리 0.3) · 캡처 점은 가던 쪽으로 0.2 m
+   캡처 점이 디딘 발을 넘어선 거리 0.13 m (넘어섬 57 · 받음 27) · 가던 쪽 앞발이 디딤 46 · 뒷발이 디딤 37
+     앞발 디딤 [46]: 발 옮긴 거리 0.25 · 디딘 자리 가던 쪽 0.12 · 남은 발 -0.49 · 넘어선 거리 0.08 · 몸에서 0.45 m 넘게 뻗음 16
+     뒷발 디딤 [37]: 발 옮긴 거리 0.41 · 디딘 자리 가던 쪽 -0.02 · 남은 발 -0.13 · 넘어선 거리 0.27 · 몸에서 0.45 m 넘게 뻗음 9
+## 둘째 뒤 디딤 [231] 종류 catch:142 walk:83 req:5 gather:1
+   뜬 시간 0.15 s · 뗄 때 몸 1.03 → 디딜 때 1.25 m/s · 디딘 발이 몸에서 가던 쪽으로 -0.07 m(몸에서 거리 0.3) · 캡처 점은 가던 쪽으로 0.4 m
+   캡처 점이 디딘 발을 넘어선 거리 0.47 m (넘어섬 217 · 받음 14) · 가던 쪽 앞발이 디딤 77 · 뒷발이 디딤 154
+     앞발 디딤 [77]: 발 옮긴 거리 0.15 · 디딘 자리 가던 쪽 0.06 · 남은 발 -0.52 · 넘어선 거리 0.34 · 몸에서 0.45 m 넘게 뻗음 17
+     뒷발 디딤 [154]: 발 옮긴 거리 0.3 · 디딘 자리 가던 쪽 -0.14 · 남은 발 -0.33 · 넘어선 거리 0.55 · 몸에서 0.45 m 넘게 뻗음 25
+## 옆으로 가던 디딤 [152] 종류 catch:85 walk:59 req:7 gather:1
+   뜬 시간 0.15 s · 뗄 때 몸 1.03 → 디딜 때 1.27 m/s · 디딘 발이 몸에서 가던 쪽으로 -0.06 m(몸에서 거리 0.32) · 캡처 점은 가던 쪽으로 0.41 m
+   캡처 점이 디딘 발을 넘어선 거리 0.46 m (넘어섬 140 · 받음 12) · 가던 쪽 앞발이 디딤 66 · 뒷발이 디딤 86
+     앞발 디딤 [66]: 발 옮긴 거리 0.16 · 디딘 자리 가던 쪽 0.08 · 남은 발 -0.52 · 넘어선 거리 0.31 · 몸에서 0.45 m 넘게 뻗음 14
+     뒷발 디딤 [86]: 발 옮긴 거리 0.33 · 디딘 자리 가던 쪽 -0.19 · 남은 발 -0.29 · 넘어선 거리 0.56 · 몸에서 0.45 m 넘게 뻗음 22
+## 앞뒤로 가던 디딤 [163] 종류 catch:90 walk:57 req:14 gather:1 settle:1
+   뜬 시간 0.17 s · 뗄 때 몸 0.83 → 디딜 때 0.98 m/s · 디딘 발이 몸에서 가던 쪽으로 -0.02 m(몸에서 거리 0.27) · 캡처 점은 가던 쪽으로 0.28 m
+   캡처 점이 디딘 발을 넘어선 거리 0.33 m (넘어섬 134 · 받음 29) · 가던 쪽 앞발이 디딤 57 · 뒷발이 디딤 105
+     앞발 디딤 [57]: 발 옮긴 거리 0.23 · 디딘 자리 가던 쪽 0.09 · 남은 발 -0.49 · 넘어선 거리 0.1 · 몸에서 0.45 m 넘게 뻗음 19
+     뒷발 디딤 [105]: 발 옮긴 거리 0.33 · 디딘 자리 가던 쪽 -0.06 · 남은 발 -0.3 · 넘어선 거리 0.42 · 몸에서 0.45 m 넘게 뻗음 12
+## 디딜 때 몸 1.0 m/s 밑 [127] 종류 walk:60 catch:49 req:16 gather:1 settle:1
+   뜬 시간 0.2 s · 뗄 때 몸 0.59 → 디딜 때 0.7 m/s · 디딘 발이 몸에서 가던 쪽으로 0.03 m(몸에서 거리 0.26) · 캡처 점은 가던 쪽으로 0.2 m
+   캡처 점이 디딘 발을 넘어선 거리 0.16 m (넘어섬 94 · 받음 33) · 가던 쪽 앞발이 디딤 52 · 뒷발이 디딤 74
+     앞발 디딤 [52]: 발 옮긴 거리 0.22 · 디딘 자리 가던 쪽 0.12 · 남은 발 -0.42 · 넘어선 거리 0.03 · 몸에서 0.45 m 넘게 뻗음 14
+     뒷발 디딤 [74]: 발 옮긴 거리 0.34 · 디딘 자리 가던 쪽 -0.05 · 남은 발 -0.17 · 넘어선 거리 0.27 · 몸에서 0.45 m 넘게 뻗음 10
+## 디딜 때 몸 1.0 m/s 넘음 [188] 종류 catch:126 walk:56 req:5 gather:1
+   뜬 시간 0.13 s · 뗄 때 몸 1.23 → 디딜 때 1.46 m/s · 디딘 발이 몸에서 가던 쪽으로 -0.09 m(몸에서 거리 0.33) · 캡처 점은 가던 쪽으로 0.45 m
+   캡처 점이 디딘 발을 넘어선 거리 0.56 m (넘어섬 180 · 받음 8) · 가던 쪽 앞발이 디딤 71 · 뒷발이 디딤 117
+     앞발 디딤 [71]: 발 옮긴 거리 0.18 · 디딘 자리 가던 쪽 0.02 · 남은 발 -0.56 · 넘어선 거리 0.43 · 몸에서 0.45 m 넘게 뻗음 19
+     뒷발 디딤 [117]: 발 옮긴 거리 0.33 · 디딘 자리 가던 쪽 -0.16 · 남은 발 -0.36 · 넘어선 거리 0.59 · 몸에서 0.45 m 넘게 뻗음 24
