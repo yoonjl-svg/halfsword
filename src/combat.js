@@ -237,7 +237,7 @@ export class Combat {
       //  판정 없는 닿음도 푼다 (12/16 N-060 · 사장님 12/17 '칼로 찌르면 몸에 박혀서 빠지지도 않아'): 예측은 '가름'이라 이 짝의 맞부딪힘을 껐는데 실제로 닿을 때는 에너지가 판정 문턱 밑이라
       //  상처도 박힘도 없이(strike 가 null — 아래 none) 장부만 남으면, 겹쳐 있는 동안 맞부딪힘이 꺼진 채라 칼을 밀어낼 힘이 없어 칼이 몸 안에 머문다(레이피어 1.7 m 탭 찌르기 16 판 가운데 7 판이 4 s 끝까지 —
       //  docs/strike/physics2_proto/r96/stuck_values.txt). 그런 장부는 곧바로 지우고 이 짝을 다시 맞부딪히게 한다.
-      if (cut.applied && (cut.none || (cut.stuck && !(cut.Eleft > 0) && !(cut.stuckT > 0)))) {
+      if (cut.applied && (cut.none || ((cut.stuck || cut.spent) && !(cut.Eleft > 0) && !(cut.stuckT > 0)))) {
         this.cutting.delete(key);
         return 1;
       }
@@ -571,9 +571,12 @@ export class Combat {
       const s = rel.length();
       // 다 쓴 박힘 풀기 (위 filterContactPair): 박힌 칼이 몸 안에서 거의 멈추면(판정 빠르기 바닥 0.5 m/s 밑 — analyze 와 같은 수) 남은 끌림을 다 쓴 것으로 보고 붙잡는 시간으로 —
       //  끄면 멈춘 칼은 끌림이 끝나지 않아(흡수 = c · 빠르기² · dt) 칼을 대고 미는 동안 몇 초씩 몸 안에 남았다
-      if (c.stuck && c.Eleft > 0 && s < 0.5) {
+      //  가르고 지나가던 칼(박힘 아님)도 같다 (12/17 N-060 의 남은 것): 몸을 뚫은 찌르기가 몸 안에서 거의 멈추면 남은 끌림(Eleft)은 '빠르기² · dt' 로만 줄어 몇 초씩 남고, 그동안 이 짝의 맞부딪힘이 꺼져 있어
+      //  상대가 칼 위로 걸어 들어와도 막을 힘이 없다(레이피어 대 AI — 몸 안 3.2 s · docs/strike/physics2_proto/r98/stuck_rest_values.txt). 그런 장부는 다 쓴 것(spent)으로 보고 같은 붙잡는 시간 뒤에 풀어 칼이 밀려 나오게 한다.
+      if (c.Eleft > 0 && s < 0.5) {
         c.Eleft = 0;
-        c.stuckT = STRIKE.stuckTime;
+        if (c.stuck) c.stuckT = STRIKE.stuckTime;
+        else c.spent = true; // 박힘이 아닌 닿음(가르고 지나가던 칼 · 둔기)은 붙잡지 않고 바로 푼다 — 붙잡는 시간은 박힌 칼만
       }
       if (s < 1e-3) continue;
       const dir = rel.divideScalar(s);
