@@ -1,0 +1,41 @@
+# 본판 cf87c6de 확인 (12/18 13:4x KST · 감사가 <본판 사본>에서 직접 돌림 · 돌린 칸의 커밋: cf87c6de · 고치지 않은 파일 0) — 발 고침(서두름은 발이 닿을 수 있을 때만 · GAIT.hurryFoot 3 · 도움 0) + 박힌 칼의 남은 풀림 + 칼집 시험 ⑤ 의 누운 줄 땅 셈을 ⑩ 으로 (사장님 12/18 '발 고침 넣어')
+
+## 1. 든 줄 대 패치 (0f97b463..cf87c6de 의 src · tools/sim 대 physics-2 r99/foot2_on_main.patch — 더하고 뺀 줄만)
+든 줄 39 · 패치 줄 39 · cmp: 같음
+   docs/decisions/2026-12.md  |  3 +++
+   src/combat.js              |  9 ++++++---
+   src/config.js              |  1 +
+   src/gait.js                | 18 +++++++++++++++++-
+   tools/gate/expected.txt    | 11 ++++++-----
+   tools/sim/iai_obi.test.mjs | 11 ++++++++++-
+   6 files changed, 43 insertions(+), 10 deletions(-)
+
+## 2. 시험 전체 (npm test)
+# tests 1011
+# pass 998
+# fail 13
+# duration_ms 459514.173478
+# 아는 깨짐 대조: 실패 13 · 목록 13 · 새로 깨짐 0 · 새로 고쳐짐 0
+EXIT npm test: 0
+
+## 3. 관문 — 요청 글의 값: fights12 · match_twin 6e0d9ebe · ftd 865ebc57 · hon 8100367b · team_fights 51cd0b0a · hon_share 0.6
+fights12 6e0d9ebe
+live c180781c
+ft 13b856f8
+ftd 865ebc57
+hon 8100367b
+hon_share 0.6
+corr 12/12
+smoke 34/34
+smoke_hash 82583ac6
+match_twin 6e0d9ebe
+team_fights 51cd0b0a
+build 0
+namepolicy 0
+GATE OK
+EXIT gates: 0
+
+## 4. 감사가 코드에서 본 것
+- gait.js: 서두름의 두 겹(뗄 때 뜬 시간 나눔 · 뜬 동안 걸음 시계 곱함)을 모두 '남은 거리를 그 시간에 가려면 발이 hurryFoot 을 넘는가'로 자름. 사람 / AI · 무기 이름을 가르는 줄 없음. 값이 0 이면 자르지 않음.
+- combat.js: 박힘이 아닌 닿음이 몸 안에서 거의 멈추면 다 쓴 것(spent)으로 보고 붙잡지 않고 풂.
+- iai_obi.test.mjs: ⑤ 의 누운 줄(fall · dead) 땅 셈을 빼고, 같은 셈을 ⑩(아는 깨짐)에 대본 줄로 더함 — 셈이 시험에서 사라지지 않고 ⑩ 한 곳으로 옮겨짐.
