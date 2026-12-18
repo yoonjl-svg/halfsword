@@ -168,7 +168,8 @@ test('⑤ 뚫음 · 틈 한도 — 쉬는 칼집은 골반 · 배 겉에서 0 ~ 
       assert.ok(v.torso >= -0.005, `${weapon} ${k} 골반 · 배 뚫음 ${v.torso}`);
       assert.ok(v.leg > 0, `${weapon} ${k} 다리 ${v.leg}`);
       assert.ok(v.chest > 0, `${weapon} ${k} 가슴 ${v.chest}`);
-      assert.ok(v.ground >= -0.005, `${weapon} ${k} 땅으로 듦 ${v.ground} (누운 몸 — 입을 축으로 눕힘)`);
+      // 누운 줄(fall · dead)의 땅 셈은 ⑩ 한 곳에서 지킨다 (12/17 감사 쉰다섯째 2): 대본의 몸이 어느 쪽으로 눕느냐는 걸음에 달린 우연이고, 눕는 쪽에 따라 ⑩ 의 아는 흠(누운 몸의 칼집이 땅으로 듦)에 걸린다 — ⑩ 이 이 대본의 누운 줄을 그대로 잰다
+      if (!['fall', 'dead'].includes(k)) assert.ok(v.ground >= -0.005, `${weapon} ${k} 땅으로 듦 ${v.ground}`);
       if (['stand', 'walk', 'run', 'back'].includes(k)) assert.ok(v.gapMin >= 0 && v.gapMax <= 0.015, `${weapon} ${k} 쉬는 칼집 틈 ${v.gapMin} ~ ${v.gapMax} (떠 보이지 않음)`);
     }
   }
@@ -218,6 +219,14 @@ const fallDir = (dir, droop) =>
   });
 
 test('⑩ 누운 몸 — 네 방향 쓰러짐에서 땅 · 몸통 · 다리 안 뚫음 · 칼집 쪽이 위인 몸도 칼집이 허공으로 서지 않음', () => {
+  // ⑤ 의 동작 대본에서 누운 줄(fall · dead)의 땅 셈도 여기서 잰다 (12/17 감사 쉰다섯째 2 — 이 흠을 지키는 곳은 여기 하나). 아래 네 방향 장면은 우치가타나만 재고(선 몸 · 70 N·s · 죽음 — 본판 '왼 −0.091'),
+  //  모노호시자오는 그 장면의 여덟 방향(죽음 · 넘어뜨림) 어디서도 안 뚫으므로(0.001 m 위) 대본의 누운 꼴(넘어뜨린 몸이 뒤 · 왼쪽으로 누움 — 잰 값 −0.088)은 대본 줄로만 잡힌다
+  for (const weapon of ['uchigatana', 'monohoshizao']) {
+    for (const k of ['fall', 'dead']) {
+      const v = script(weapon).rows[k];
+      assert.ok(v.ground >= -0.005, `${weapon} 대본 ${k} 땅으로 듦 ${v.ground} (누운 몸 — 입을 축으로 눕힘)`);
+    }
+  }
   for (const dir of ['앞', '뒤', '왼', '오른']) {
     const r = fallDir(dir, 1);
     assert.ok(r.ground >= -0.005 && r.torso >= -0.005 && r.leg >= -0.005, `${dir} 땅 ${r.ground} · 몸통 ${r.torso} · 다리 ${r.leg}`);

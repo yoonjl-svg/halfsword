@@ -1097,6 +1097,14 @@ export class Gait {
     // 세게 밀려 균형을 잃으면 내딛는 발을 서둘러 딛는다 (한 발로 오래 버티면 딛은 발이 들려 몸이 넘어간다)
     //  (걷기 시작·멈출 때 조금 기우는 정도(offBalance ≈ 0.3)에선 서두르지 않는다: 발이 움직이는 채로 닿아 미끄러진다)
     let hurry = GAIT.catchHurry * clamp((f.offBalance - GAIT.hurryFrom) / 0.2, 0, 1);
+    // 서두름은 발이 닿을 수 있을 때만 (GAIT.hurryFoot · 12/17): 서두름은 두 겹이다 — 발을 뗄 때 뜬 시간을 나누고(아래 ③ 의 Tstep /= 1 + …) 뜬 동안 걸음 시계를 곱한다(여기). 둘 다 같은 한도로 자른다.
+    //  여기: 걸음 시계를 (1 + 서두름)배로 돌리면 남은 시간이 그만큼 준다 — 그 시간에 남은 거리(지금 발목 → 디딜 자리)를 가려면 발이 hurryFoot 을 넘어야 하면 넘지 않는 데까지만 서두른다
+    //  (시계만 먼저 끝나면 발이 길 가운데에 내려져 캡처 점을 못 받는다 — 잰 값: 받침 밖으로 나간 뒤의 디딤 320 번 가운데 193 번이 0.88 m 가운데 0.44 m 에서 디딤 · docs/strike/physics2_proto/r99/foot_values.txt).
+    //  디딜 자리는 스텝마다 걸러 다가가므로(GAIT.retargetTau) 뜬 뒤 두세 스텝은 거리가 작게 읽힌다 · 바로 아래 걷는 걸음의 다른 서두름(reachHurry)은 자르지 않는다(뒤꿈치가 들린 딛은 발을 살리는 서두름 — 다른 뜻)
+    if (hurry > 0 && swing && GAIT.hurryFoot > 0) {
+      const d = Math.hypot(swing.p1.x - swing.ankle.x, swing.p1.z - swing.ankle.z);
+      hurry = clamp((GAIT.hurryFoot * Math.max(0, swing.T - swing.t)) / Math.max(d, 1e-3) - 1, 0, hurry);
+    }
     // 딛은 발이 뒤로 빠져 뒤꿈치를 거의 끝까지 들었으면(다리가 곧 닿지 않는다) 내딛는 발을 서둘러 딛는다
     //  (빨리 나가기 시작할 때·뛸 때: 몸이 먼저 나가 뒤에 남은 발이 발끝으로 끌린다. 제자리에서 돌 땐 서두르지 않는다: 돌려 딛는 발이 돌아가는 채로 닿는다)
     if (swing && swing.kind === 'walk' && speed > GAIT.hurrySpeed && Math.abs(this.headRate) < 1) {
@@ -1370,7 +1378,15 @@ export class Gait {
         // 빠른 걸음: 이 걸음을 세고(박자 걸음) 받을 창을 쓰고(간격 잡기) 박차기를 쓰고(첫 걸음) 빠른 걸음인지 정한다 (앞뒤 가름은 위 짝걸음 PR 과 같은 셈). 빠른 걸음 중이면 끝내는 것도 여기
         if (RH || CH || this.burst || this.fastK > 1) Tstep = this.fastBegin(RH, CH, kind, PR, want.x * fwd.x + want.z * fwd.z, vLat, this.vf.x * fwd.x + this.vf.z * fwd.z, Tstep);
         if (this.P.backCap && this.P.backMul === 'flat') this.backStep(kind, this.vf.x * fwd.x + this.vf.z * fwd.z);
-        if (kind === 'walk' || kind === 'catch') Tstep /= 1 + hurry;
+        if (kind === 'walk' || kind === 'catch') {
+          // 뗄 때의 서두름(발 뜬 시간을 줄임)도 발이 닿을 수 있을 때만 (GAIT.hurryFoot): 내다본 디딜 자리까지를 줄인 시간에 가려면 발이 hurryFoot 을 넘어야 하면 넘지 않는 데까지만 줄인다
+          let hb = hurry;
+          if (hb > 0 && GAIT.hurryFoot > 0) {
+            const pv = this.preview(l, kind, Tstep, want, fwd, rgt);
+            hb = clamp((GAIT.hurryFoot * Tstep) / Math.max(Math.hypot(pv.x - l.ankle.x, pv.z - l.ankle.z), 1e-3) - 1, 0, hb);
+          }
+          Tstep /= 1 + hb;
+        }
         this.begin(l, kind, Tstep);
         // 캡처 점이 받침 밖이라 바로 뗀 받아 딛기(urgent)는 유파 걸음이 아니라 몸의 반사다 — 낮게 끄는 유파 발 들기(이탈리아 0.045)로 옆 · 뒤로 멀리 뻗으면 발이 길의 절반도 못 가 땅에 걸린다: 들기 바닥 GAIT.catchLift.
         //  (같은 'catch' 꼴이어도 몸을 돌리느라 돌려 딛는 걸음 · 닿지 않는 발 옮기기는 유파 들기 그대로 — 싸움에서 늘 나오는 그 걸음까지 높이 들면 넘어짐이 는다: 잰 값 r4_balance 노트)
