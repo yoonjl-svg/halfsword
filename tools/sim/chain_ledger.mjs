@@ -7,7 +7,7 @@
 //
 //  무엇을 재나 (한 파이터 = 몸 14 강체 + 칼, 기준점 = 그 15 강체의 질량중심 c — 골반이 아니라 질량중심을 골랐다: 움직이는 점 보정항이 없다):
 //   L  = Σ m (p−c)×(v−v_c) + R I R^T ω  (각운동량, 월드)        dL/dt = (L_{n+1} − L_n)/dt  (스텝 n 의 힘·충격량이 만든 변화)
-//   τ_땅  = 땅(고정 물체) 접촉 법선 충격량 × 팔 ÷ dt × n/(n+1)  (Rapier 0.19 (n+1)/n 과대 보고 교정, support_measure 와 같은 식, n = 6 → 6/7)
+//   τ_땅  = 땅(고정 물체) 접촉 법선 충격량 × 팔 ÷ dt × n/(n+1)  (Rapier 0.19 (n+1)/n 과대 보고 교정, 옛 support_measure 와 같은 식, n = 6 → 6/7)
 //           + 발바닥 핀 힘·발 yaw 핀 토크 (gait.pinFeet 가 addForceAtPoint·addTorque 로 **선언**해 넣는 땅 모형 힘 — 그대로 적는다)
 //           + 엔진 마찰: **Rapier 0.19.3 JS 는 접선 충격량을 내주지 않는다** (contactTangentImpulseX/Y 가 늘 0 — 상자 시험 w1a/conv_test.mjs).
 //             그래서 마찰 합력 F_마찰 = dP_h/dt − 선언 수평 힘 − 접촉 법선의 수평 몫 (계 선운동량 보존, 정확) 으로 재고,

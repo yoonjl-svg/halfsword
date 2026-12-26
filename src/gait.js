@@ -185,7 +185,6 @@ export class Gait {
     this.slow = 0; // 일어선 직후 천천히 걷는 몫 (1 → 0)
     this.liftHold = 0; // 자세 고쳐 딛을 발을 떼려다 무게 옮기기를 기다린 시간
     this.calmT = 0; // 두 발을 딛은 채 캡처 점이 받침 안에 머문 시간
-    this.vTD = new THREE.Vector3(); // 지난 디딤 때의 무게중심 속도
     this.pend = null; // 떼려고 기다리는 발
     this.missPrev = Infinity; // 떼기 앞서 내다본 벗어남(liftMiss)의 앞 스텝 값 — 줄어드는 동안만 기다린다
     this.capW = 3.3; // √(g / 무게중심 높이)
@@ -2097,8 +2096,8 @@ export class Gait {
       const Tst = pon ? 2 * this.sT - l.T : this.sT * (1 + (this.rk > 0 ? this.dsF : this.P.dsFrac));
       let px = l === this.burstLeg ? v.px : p.x + v.x * remain;
       let pz = l === this.burstLeg ? v.pz : p.z + v.z * remain;
-      let cx = px + want.x * Tst * 0.5 + GAIT.kv * (v.x - want.x);
-      let cz = pz + want.z * Tst * 0.5 + GAIT.kv * (v.z - want.z);
+      let cx = px + want.x * Tst * 0.5;
+      let cz = pz + want.z * Tst * 0.5;
       // 캡처 점 디딤 (위 walk 가지와 같은 뜻): 펜싱 자세의 가운데를 '디딜 때의 캡처 점 − 계속 가는 몫'에 둔다
       if (l !== this.burstLeg && this.capAt(other.stance ? other : null, remain, want)) {
         const E = Math.exp(this.capW * Math.max(0.2, Tst));
@@ -2148,8 +2147,8 @@ export class Gait {
       let px = bl ? v.px : p.x + v.x * remain;
       let pz = bl ? v.pz : p.z + v.z * remain;
       const ah = this.fly ? RUN.flyAhead : 0.5; // 날며 뛰기 (11/20): 디딤 길의 RUN.flyAhead 몫만 몸 앞에 딛는다 — 무릎을 굽힌 채 닿게(다 편 다리로 닿으면 몸이 장대처럼 솟으며 선다)
-      let ox = want.x * Tst * ah + GAIT.kv * (v.x - want.x);
-      let oz = want.z * Tst * ah + GAIT.kv * (v.z - want.z);
+      let ox = want.x * Tst * ah;
+      let oz = want.z * Tst * ah;
       let wd = Math.min(this.P.width, GAIT.widthMax); // 걸음 너비는 유파 칸 값이어도 GAIT.widthMax 까지 (넓은 걸음은 한 발 디딤 동안 윗몸을 수직축으로 돌린다 — config)
       // 캡처 점 디딤: 몸은 딛은 발 위의 거꾸로 선 진자 — 이 발이 닿을 때 캡처 점이 있을 곳(capAt · 스텝마다 다시 내다봄)에서, 가려는 빠르기로 계속 걷게 하는 만큼(걸음 길이 ÷ (e^(ω·T) − 1)) 못 미쳐,
       //  좌우는 걸음 너비 ÷ (e^(ω·T) + 1) 만큼 바깥에 발바닥 가운데를 둔다. 몸이 밀리면 캡처 점이 먼저 움직이므로 발이 그쪽으로 따라간다(몸을 붙드는 밖 힘이 없으니 발이 받아야 한다).
@@ -2175,12 +2174,8 @@ export class Gait {
           bx -= rgt.x * bl;
           bz -= rgt.z * bl;
         }
-        // 빠르기 맞춤(앞뒤로만): 디딜 때 앞뒤 속도가 조종 속도보다 빠르면 그만큼(× GAIT.kv 초) 더 앞에 딛어 받는다 — 몸통을 세우는 엉덩이 토크가 땅을 뒤로 밀어 몸을 조금씩 더 보내므로
-        //  (몸통 먼저) 진자 셈만으로는 가려는 빠르기보다 빨라진다. 좌우로는 걸지 않는다(좌우 속도는 걸음마다 오가는 제 흔들림 — 거기에 걸면 발을 너무 바깥에 딛어 흔들림이 커진다)
-        //  속도는 지난 디딤 때 잰 값(vTD)을 쓴다 — 발이 뜬 동안의 무게중심 속도는 내딛는 다리를 휘두르는 반작용으로 ± 0.3 m/s 출렁여, 그것으로 맞추면 디딜 자리가 걸음 안에서 앞뒤로 끌려다닌다
-        const kf = GAIT.kv * ((this.vTD.x - want.x) * fwd.x + (this.vTD.z - want.z) * fwd.z);
-        ox = _cap.x - px - bx + fwd.x * kf;
-        oz = _cap.z - pz - bz + fwd.z * kf;
+        ox = _cap.x - px - bx;
+        oz = _cap.z - pz - bz;
         wd = (2 * wd) / (1 + E) + GAIT.capWidth;
         sole = true;
       }
@@ -2288,7 +2283,6 @@ export class Gait {
 
   touchdown(l, speed) {
     l.stance = true;
-    if (this.f.comVel) this.vTD.copy(this.f.comVel); // 디딜 때의 무게중심 속도 (빠르기 맞춤이 읽는다 — target)
     if (this.fly) l.flyTc = this.flyTc; // 날며 뛰기 (11/20): 이 발이 딛는 시간은 디딜 때의 빠르기로 정함 (줄어드는 동안 Tc 가 늘어 발을 못 떼지 않게)
     if (l === this.burstLeg) this.burstLeg = null; // 첫 걸음 박차기 발이 디딤 (세게 멈춤 burstBrake 는 몸이 따라잡을 때까지 — update)
     // 디딜 때의 무릎 굽힘 (허벅지와 정강이 사이 각도)

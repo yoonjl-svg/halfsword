@@ -99,20 +99,6 @@ function inHull(n, x, z) {
   }
   return true;
 }
-/** 껍질 안의 점 o 에서 d 쪽으로 갈 때 껍질 안에 남는 가장 큰 몫 (0 ~ 1) */
-function rayHull(n, ox, oz, dx, dz) {
-  let s = 1;
-  for (let i = 0; i < n; i++) {
-    const j = (i + 1) % n;
-    const ex = _hx[j] - _hx[i], ez = _hz[j] - _hz[i];
-    const den = ex * dz - ez * dx; // 모서리 안쪽 법선 쪽 몫의 변화 (음수 = 밖으로 나감)
-    if (den < -1e-12) {
-      const num = ex * (oz - _hz[i]) - ez * (ox - _hx[i]); // 지금 안쪽 거리 (≥ 0)
-      s = Math.min(s, Math.max(0, num / -den));
-    }
-  }
-  return s;
-}
 /** 껍질에서 점에 가장 가까운 점 → _near */
 function nearHull(n, x, z) {
   let best = Infinity;

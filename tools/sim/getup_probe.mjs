@@ -1,6 +1,6 @@
 // getup_probe.mjs — 일어서기 동안 두 다리의 시간표를 읽기만 한다 (몸·관절·설정에 쓰지 않는다). 10/8 사장님 "두 다리로 동시에 일어나는 모습" 조사 도구 (docs/strike/getup_lead_2026-10-08.md)
 //  node tools/sim/getup_probe.mjs [--mode=light|heavy|both] [--seeds=40,41] [--jit] [--set=BODY.getupLead=1,BODY.getupLag=0.4] [--quiet] [--csv=path]
-//   light = 가슴·머리 밀기 300 N·s(support_measure getup 장면과 같은 꼴) → 게임 넘어짐 판정(발 디딤 잃음) → getup(무릎) → stand
+//   light = 가슴·머리 밀기 300 N·s(옛 support_measure 의 getup 장면과 같은 꼴) → 게임 넘어짐 판정(발 디딤 잃음) → getup(무릎) → stand
 //   heavy = knockDown(true) 로 완전히 쓰러짐(down) → fallDuration 뒤 getup → stand.  --jit = 씨앗마다 밀기 ±15 %·방향 ±0.3 rad (getupN 꼴)
 //   요약 줄: 선 때 · 다시 넘어짐 · 무릎이 절반 펴진 때(앞 F·뒤 B)와 그 차(뒷다리 지연 s) · 서는 동안 발바닥 최고 높이(발을 뗐나) · 골반 최저. --quiet 없으면 1/30 s 시간표(상태·kneelAmount·근육·골반·보이지 않는 받침 fy/Mg·발 하중·무릎/엉덩이 각·발·정강이·손·몸통 땅 반력/Mg·gait lev)
 import * as H from './harness_m.mjs';
