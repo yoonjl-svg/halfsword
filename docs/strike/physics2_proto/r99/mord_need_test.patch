@@ -1,5 +1,5 @@
 diff --git a/tools/sim/mordschlag.test.mjs b/tools/sim/mordschlag.test.mjs
-index d1c19c40..def653bd 100644
+index d1c19c40..41568861 100644
 --- a/tools/sim/mordschlag.test.mjs
 +++ b/tools/sim/mordschlag.test.mjs
 @@ -144,14 +144,18 @@ test('폼멜 찍기 기본 (10/31 14:xx 사장님 \'폼멜 찍기로 바꿔서 
@@ -18,7 +18,7 @@ index d1c19c40..def653bd 100644
 +//  까닭: 문턱 4 는 '본판 8 의 절반쯤'이었으나 그 8 이 운이었다 — 같은 장면을 120 칸(0.005 씩)으로 훑으면 모든 줄이 서는 칸은 12/15 부터 12/18 까지의 본판 여섯에서 모두 40 ~ 43(셋에 하나)인데
 +//   열두 칸에서는 8 · 7 · 7 · 7 · 6 · 5 로 내려왔다. 성공 몫이 셋에 하나면 열둘 가운데 넷에 못 미칠 몫이 0.37 — 상관없는 고침에도 깨졌다.
 +//  MORD_AI_NEED 모든 줄이 서야 하는 칸 수: 성공 몫 41/120 일 때 마흔 가운데 일곱에 못 미칠 몫 = Σ(i<7) C(40,i) p^i (1−p)^(40−i) = 0.59 %(칸끼리 따로라고 본 셈 — 고르게 편 칸이라 잰 흩어짐은 이보다 좁다:
-+//   본판 여섯과 후보 넷을 세 갈래로 나눈 서른 묶음의 가장 적은 수 10). 무엇을 잡나: 규칙이 끊기면(안 냄 · 창 밖 · 안 닿음) 늘 깨지고, 성공 몫이 지금의 절반(0.17)으로 줄면 46 % · 넷의 하나(0.085)면 95 % 로 깨진다. 값 · 대본은 docs/strike/physics2_proto/r99/gate_values.txt · pom_scan.mjs
++//   본판 여섯과 후보 넷을 세 갈래로 나눈 서른 묶음의 가장 적은 수 10). 무엇을 잡나: 안 냄 · 창 밖에서 냄 · 누르는 중에 냄이면 늘 깨지고, 성공 몫이 지금의 절반(0.17)으로 줄면 46 % · 넷의 하나(0.085)면 95 % 로 깨진다. 못 잡나(옛 열두 칸도 같음 · 일부러 깨 봄): 닿는지 안 보고 냄 · 첫 걸음의 너그러움을 없앰 · 낸 뒤에도 밂. 값 · 대본은 physics-2 가지의 docs/strike/physics2_proto/r99/gate_values.txt · pom_scan.mjs
  //  낸 칸마다(선 칸이 아니어도) 따로 보는 줄 하나: 낸 때 누르기 창이 이미 열려 있었음(ai.press.wins > 0) — 'AI 가 창 안에서 냄' 의 '창 안'을 실제로 본다(전에는 냈는지만 봤음 · 12/15 반박 일꾼이 짚음)
 -const MORD_AI_GAPS = [1.15, 1.2, 0.96, 0.98, 0.92, 1.1, 1.05, 1.3, 1.25, 1.4, 0.88, 1.35], MORD_AI_NEED = 4, MORD_AI_STILL = 0.3, MORD_AI_WAIT = 10, MORD_AI_AFTER = 1.5;
 +const MORD_AI_GAPS = Array.from({ length: 40 }, (_, i) => +(0.86 + 0.015 * i).toFixed(3)), MORD_AI_NEED = 7, MORD_AI_STILL = 0.3, MORD_AI_WAIT = 10, MORD_AI_AFTER = 1.5;
@@ -26,7 +26,7 @@ index d1c19c40..def653bd 100644
    // AI (같은 실행부): 누르기 창 → 머리가 닿는 거리(팔 + 폼멜 + 앞 반걸음)면 냄 → 폼멜로 머리
    const stood = [], notStood = [];
 diff --git a/tools/sim/secret_sfx.test.mjs b/tools/sim/secret_sfx.test.mjs
-index 77037fd4..f1498235 100644
+index 77037fd4..2237313d 100644
 --- a/tools/sim/secret_sfx.test.mjs
 +++ b/tools/sim/secret_sfx.test.mjs
 @@ -201,12 +201,15 @@ test('AI 고노센 (일본 숙련도 5 · AI 실행부 secretGo): 한 번 · g1
@@ -43,7 +43,7 @@ index 77037fd4..f1498235 100644
 -const SFX_MORD_GAPS = [1.15, 1.2, 0.96, 0.98, 0.92, 1.1, 1.05, 1.3, 1.25, 1.4, 0.88, 1.35], SFX_MORD_NEED = 4, SFX_MORD_AFTER = 3, SFX_MORD_STILL = 0.3, SFX_MORD_WAIT = 10, SFX_MORD_GAP_TOL = 0.05, SFX_MORD_HOLD = 6;
 +// 12/26 (감사 예순여섯째 4 — 시험만 · 줄은 그대로 · 장면 수와 문턱만 바뀜): 열두 칸 · 문턱 4 → 고르게 편 스무 칸(0.86 ~ 1.43 m · 0.03 씩) · 문턱 7. 까닭: 같은 장면을 120 칸으로 훑으면 전제가 다 서는 몫은 75/120 —
 +//   열둘 가운데 넷에 못 미칠 몫이 0.95 % 로 1 % 에 걸려 있었다(본판의 열두 칸 값도 10 → 8). 스물 가운데 일곱에 못 미칠 몫 = Σ(i<7) C(20,i) p^i (1−p)^(20−i) = 0.32 % · 몫이 절반으로 줄면 56 % 로 깨진다
-+//   (120 칸을 스무 칸씩 여섯 갈래로 나눈 가장 적은 수 9 · docs/strike/physics2_proto/r99/gate_values.txt)
++//   (120 칸을 스무 칸씩 여섯 갈래로 나눈 가장 적은 수 9 · physics-2 가지의 docs/strike/physics2_proto/r99/gate_values.txt)
 +//  SFX_MORD_NEED 전제가 다 서야 하는 칸 수 · SFX_MORD_AFTER 낸 뒤 끝나기를 더 기다리는 한도(s — 기다리는 한도 끝에 낸 칸도 끝을 보게)
 +const SFX_MORD_GAPS = Array.from({ length: 20 }, (_, i) => +(0.86 + 0.03 * i).toFixed(3)), SFX_MORD_NEED = 7, SFX_MORD_AFTER = 3, SFX_MORD_STILL = 0.3, SFX_MORD_WAIT = 10, SFX_MORD_GAP_TOL = 0.05, SFX_MORD_HOLD = 6;
  const sfxChestGap = (a, b) => Math.hypot(a.bodies.chest.translation().x - b.bodies.chest.translation().x, a.bodies.chest.translation().z - b.bodies.chest.translation().z);
