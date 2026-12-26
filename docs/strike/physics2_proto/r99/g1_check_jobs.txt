@@ -1,0 +1,5 @@
+[ $(grep -c '"fights":16' $S/w/chk/cells/rap_h0_1.json 2>/dev/null || echo 0) -ge 1 ] ||| X=0 node docs/strike/physics2_proto/r78/mord_chain.mjs $S/v/fin rapier rapier 1 16 2>/dev/null | grep '^{' > $S/w/chk/cells/rap_h0_1.json
+[ $(grep -c '"fights":48' $S/w/chk/cells/mix_h0_7001.json 2>/dev/null || echo 0) -ge 1 ] ||| MIX=1 node docs/strike/physics2_proto/r78/mord_chain.mjs $S/v/fin x x 7001 7048 2>/dev/null | grep '^{' > $S/w/chk/cells/mix_h0_7001.json
+[ $(grep -c '"fights":16' $S/w/chk/cells/lsd_h0_1.json 2>/dev/null || echo 0) -ge 1 ] ||| X=0 node docs/strike/physics2_proto/r78/mord_chain.mjs $S/v/fin longsword longsword 1 16 2>/dev/null | grep '^{' > $S/w/chk/cells/lsd_h0_1.json
+[ $(grep -c '"fights":16' $S/w/chk/cells/zw_h0_1.json 2>/dev/null || echo 0) -ge 1 ] ||| X=0 node docs/strike/physics2_proto/r78/mord_chain.mjs $S/v/fin zweihander zweihander 1 16 2>/dev/null | grep '^{' > $S/w/chk/cells/zw_h0_1.json
+[ $(grep -c '"fights":16' $S/w/chk/cells/uch_h0_1.json 2>/dev/null || echo 0) -ge 1 ] ||| X=0 node docs/strike/physics2_proto/r78/mord_chain.mjs $S/v/fin uchigatana uchigatana 1 16 2>/dev/null | grep '^{' > $S/w/chk/cells/uch_h0_1.json
