@@ -1,0 +1,64 @@
+diff --git a/tools/sim/mordschlag.test.mjs b/tools/sim/mordschlag.test.mjs
+index 41568861..e987d162 100644
+--- a/tools/sim/mordschlag.test.mjs
++++ b/tools/sim/mordschlag.test.mjs
+@@ -198,3 +198,59 @@ test('폼멜 찍기 기본 — AI 몫 (10/31 사장님 \'폼멜 찍기로 바꿔
+   }
+   assert.ok(stood.length >= MORD_AI_NEED, `모든 줄이 선 칸 ${stood.length} (${stood.join(' · ') || '없음'}) — ${MORD_AI_NEED} 칸에서 서야 한다 · 안 선 칸: ${notStood.join(' / ')}`);
+ });
++
++// AI 가 누르기 창에서 내는 규칙 셋을 곧바로 봄 (12/26 감사 N-063): 위 'AI 몫'은 세운 장면의 성공 수를 세므로 — 닿는지 안 보고 냄 · 첫 걸음의 너그러움을 없앰 · 낸 뒤에도 붙이기가 남음 — 이 셋을 일부러 깨도 통과했다.
++//  여기는 싸움을 돌리지 않고 AI 의 누르기 셈(ai.js mordTick)만 부른다. 몸은 실제 판의 몸(거리만 다르게 세움) · 닿는지는 게임이 쓰는 그 식(mordHeadReach) · 밀치기 걸음은 '딛는 중' 표시만 붙임
++//  MORD_FAR 머리가 안 닿는 가슴 사이(m) · MORD_NEAR 닿는 자리를 찾을 가슴 사이(m — 앞에서부터 처음 닿는 곳을 씀)
++const MORD_FAR = 2.5, MORD_NEAR = [1.0, 0.95, 0.9, 0.85, 0.8, 0.75, 0.7];
++function mordAiRound(gap) {
++  const g = newRound({ weapon: 'longsword', weapon2: 'longsword', gap, seed: 7, walls: false, AIClass: AI, persona: { proficiency: { german: 5 }, planOff: true } });
++  for (let i = 0; i < 6; i++) g.step(); // 몸 · AI 의 값(거리 · 겨눔)이 한 번 차게
++  return g;
++}
++test('폼멜 찍기 — AI 의 누르기 창 규칙: 창이 열려도 머리가 안 닿으면 안 냄 · 닿으면 곧장 냄 · 낸 뒤에는 붙이기가 끝남 · 다시 시작한 밀치기의 첫 걸음 동안 너그러움 시계가 멈춤', () => {
++  { // ① 창이 열려 있고 다른 문은 모두 열려 있는데 머리가 안 닿으면 내지 않는다
++    const g = mordAiRound(MORD_FAR), E = g.enemy, ai = g.ai;
++    try {
++      ai.press.win = SECRET.playerWindow;
++      assert.ok(ai.secretFree() && !ai.secretRun && E.state === 'stand' && E.armed && g.player.alive && g.player.state === 'stand', '닿는지 말고는 막는 것이 없음 (장면 전제)');
++      assert.equal(mordHeadReach(E), false, `${MORD_FAR} m: 머리가 안 닿음 (장면 전제)`);
++      assert.equal(ai.mordTick(DT, false), false, '안 닿으면 안 냄');
++      assert.equal(ai.secretRun, null, '비기가 안 돎');
++      assert.ok(ai.press.win > 0, '창은 그대로 열려 있음 (닫혀서 안 낸 것이 아님)');
++    } finally { g.world.free(); }
++  }
++  { // ② 같은 창에서 머리가 닿으면 곧장 내고, 낸 뒤에는 붙이기(밀며 붙는 뜻)가 끝난다
++    let done = false;
++    for (const gap of MORD_NEAR) {
++      const g = mordAiRound(gap), E = g.enemy, ai = g.ai, P = ai.press;
++      try {
++        if (!mordHeadReach(E) || !ai.secretFree() || ai.secretRun) continue;
++        P.win = SECRET.playerWindow;
++        P.go = P.goBarge = true; // 밀며 붙던 중
++        E.barge = { phase: 'press' }; // 누르는 중 표시만 (셈이 붙이기를 스스로 끝내지 않게 — 끝내는 것은 내는 쪽이어야 한다)
++        assert.equal(ai.mordTick(DT, false), true, `${gap} m: 닿으면 곧장 냄`);
++        assert.equal(ai.secretRun?.stage, 'mord', '폼멜 찍기가 돎');
++        assert.equal(P.go, false, '낸 뒤에는 붙이기가 끝남');
++        assert.equal(P.goBarge, false, '낸 뒤에는 밀치기로 붙던 표시도 끝남');
++        assert.equal(P.win, 0, '창 하나에 한 번');
++        done = true;
++      } finally { g.world.free(); }
++      if (done) break;
++    }
++    assert.ok(done, `머리가 닿는 자리를 찾음 — ${MORD_NEAR.join(' · ')} m (장면 전제)`);
++  }
++  { // ③ 끊긴 누르기 뒤 다시 시작한 밀치기의 첫 걸음('step')이 딛는 동안은 너그러움 시계가 멈춰 셈이 남고, 걸음이 없으면 너그러움(SECRET.mordGrace) 뒤에 셈이 풀린다
++    const hold = SECRET.mordPress / 2, n = Math.ceil(SECRET.mordGrace / DT) + 12;
++    for (const step of [true, false]) {
++      const g = mordAiRound(MORD_FAR), E = g.enemy, ai = g.ai, P = ai.press;
++      try {
++        P.pressT = P.pressHeld = hold; // 창까지의 절반을 누르다 끊김
++        E.barge = step ? { phase: 'step' } : null;
++        for (let i = 0; i < n; i++) ai.mordTick(DT, false);
++        if (step) assert.ok(P.pressHeld === hold && P.pressT === hold, `첫 걸음 동안 셈이 남음 — ${P.pressHeld} · ${P.pressT} (끊기기 앞 ${hold})`);
++        else assert.equal(P.pressHeld, 0, '걸음이 없으면 너그러움 뒤에 셈이 풀림 (맞대어 봄)');
++      } finally { g.world.free(); }
++    }
++  }
++});

@@ -1,0 +1,31 @@
+# 본판(6b6d9553)의 코드 · 도구 · 시험이 가리키는데 본판에는 없고 physics-2 가지에만 있는 글과 값 파일 — 30 개 · 51 곳 (12/26 · git grep 으로 모음)
+7	docs/strike/physics2_notes/r55_goals.md	tools/sim/guard_line.test.mjs:185, tools/sim/iai_obi.test.mjs:328, tools/sim/italian_measure.test.mjs:45, tools/sim/riso_reach.test.mjs:72, tools/sim/schielhau_strike.mjs:318, tools/sim/schielhau_strike.test.mjs:132, tools/sim/schielhau_strike.test.mjs:151
+4	docs/strike/physics2_notes/r5_e2.md	src/gait.js:903, src/gait.js:1215, src/skill.js:448, tools/sim/req_probe.mjs:14
+3	docs/strike/physics2_notes/r35_ai_tip.md	src/ai.js:2546, src/config.js:1298, src/skill.js:179
+3	docs/strike/physics2_notes/r4_balance.md	src/config.js:361, src/config.js:786, tools/sim/catch_probe.mjs:2
+3	docs/strike/physics2_notes/r4_run.md	src/config.js:494, src/gait.js:1014, tools/sim/run_probe.mjs:2
+3	docs/strike/physics2_proto/r99/gate_values.txt	src/fighter.js:3000, tools/sim/mordschlag.test.mjs:156, tools/sim/secret_sfx.test.mjs:210
+2	docs/strike/physics2_legs_notes.md	src/config.js:791, tools/sim/aid_ledger.mjs:2
+2	docs/strike/physics2_proto/r95/dig_values.txt	src/config.js:810, tools/sim/dig_restart.test.mjs:3
+2	docs/strike/physics2_proto/r89/aid_narrow.patch	tools/sim/mordschlag.test.mjs:146, tools/sim/run_burst_foot.test.mjs:89
+2	docs/strike/physics2_proto/r93/pin_values.txt	tools/sim/motion_regress.test.mjs:31, tools/sim/motion_regress.test.mjs:39
+1	docs/strike/physics2_proto/r96/stuck_values.txt	src/combat.js:239
+1	docs/strike/physics2_proto/r98/stuck_rest_values.txt	src/combat.js:575
+1	docs/strike/physics2_proto/r96/gauge_fight_values.txt	src/config.js:766
+1	docs/strike/physics2_proto/r91/form1_values.txt	src/config.js:820
+1	docs/strike/physics2_proto/r91/n054_values.txt	src/config.js:821
+1	docs/strike/physics2_proto/r99/fight5_values.txt	src/config.js:827
+1	docs/strike/physics2_proto/r98/mech_values.txt	src/fighter.js:1829
+1	docs/strike/physics2_notes/r28_thrust.md	src/fighter.js:4172
+1	docs/strike/physics2_notes/r17_offhand.md	src/fighter.js:4462
+1	docs/strike/physics2_proto/r99/foot_values.txt	src/gait.js:1102
+1	docs/strike/physics2_h1_first_2026-11-24.md	src/legs_vmc.js:5
+1	docs/strike/physics2_notes/r38_thrust_push_design.md	tools/engine_build/README.md:7
+1	docs/strike/physics2_proto/r84/tools/foot_slip.mjs	tools/sim/foot_slip.mjs:3
+1	docs/strike/physics2_proto/r69/walk_act.mjs	tools/sim/foot_slip.mjs:6
+1	docs/strike/physics2_plan_2026-11-23.md	tools/sim/honesty.mjs:2
+1	docs/strike/physics2_notes/r4_hurt.md	tools/sim/hurt_probe.mjs:3
+1	docs/strike/physics2_proto/r93/saya_fall64.txt	tools/sim/iai_obi.test.mjs:66
+1	docs/strike/physics2_proto/r90/scene_values.txt	tools/sim/mordschlag.test.mjs:148
+1	docs/strike/physics2_round7_2026-11-26.md	tools/sim/motion_regress.test.mjs:35
+1	docs/strike/physics2_notes/r4_req.md	tools/sim/req_probe.mjs:2
