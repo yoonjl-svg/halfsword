@@ -4,8 +4,7 @@
 //  '오른'이 '왼'에서 방향을 뒤집는 몫을 먹는다 — 이 도구는 옆만 따로).
 //  칸: 2.5 s 간 길(골반 수평 경로 m) · 상대 둘레 돈 각(°) · 상대 거리 변화(m, + = 멀어짐 — 직선 옆걸음이 원 밖으로 새는지) · 옆 빠르기 평균(0.5 s 뒤, m/s) ·
 //   변동(옆 빠르기 표준편차/평균 — 작을수록 매끄러움) · 반 빠르기 시간(s) · 걷는 몫 · walk 걸음 수(판마다)·빈도(/s) · 걸음당 옆(m, 디딘 발이 옆으로 옮긴 거리) ·
-//   엇갈림(디딘 발이 딛고 있던 발 너머)·일찍 디딤(정한 시간 85 % 전)·catch 수(네 판 합) · reachSlow 몫(한 발로 설 때 엉덩이가 딛은 발보다 GAIT.reachSlow 넘게
-//   앞선 시간 몫) · 첫 걸음이 뒤따르는 발(가는 쪽 반대 발)인 판 수 / 4
+//   엇갈림(디딘 발이 딛고 있던 발 너머)·일찍 디딤(정한 시간 85 % 전)·catch 수(네 판 합) · 첫 걸음이 뒤따르는 발(가는 쪽 반대 발)인 판 수 / 4
 //  읽기만 — 물리·난수는 게임 그대로, 판 하나는 결정적. 걸음 시작 때 want 를 보려고 Gait.prototype.target 을 감싼다(값은 바꾸지 않음).
 //  실행: node tools/sim/side_step_feel.mjs [무기id ...]   (기본 zweihander longsword qinggang)
 //  손잡이(값 고르기용, src 그대로): GAIT_JSON='{"iberian":{"crossSide":0}}' → 그 유파 걸음 칸 덮음 · CONFIG_JSON='{"sideFactor":0.403}' → GAIT 전역 덮음 · ONLY1=1 → 켬만
@@ -75,7 +74,6 @@ function run(id, school, near, mx) {
   let arc = 0;
   let prev = { x: p0.x, z: p0.z };
   let walkT = 0;
-  let rsT = 0;
   const HOLD = 2.5;
   for (let i = 0; i < HOLD / DT; i++) {
     step(mx, 0, true);
@@ -87,14 +85,6 @@ function run(id, school, near, mx) {
     arc += Math.hypot(p.x - prev.x, p.z - prev.z);
     prev = { x: p.x, z: p.z };
     if (g.walking) walkT += DT;
-    {
-      const sw = !g.legs.F.stance ? g.legs.F : !g.legs.B.stance ? g.legs.B : null;
-      const stl = sw === g.legs.F ? g.legs.B : g.legs.F;
-      if (sw && sw.kind !== 'req' && stl.stance) {
-        const ah = ((stl.hip.x - stl.plant.x) * _r.x + (stl.hip.z - stl.plant.z) * _r.z) * Math.sign(mx);
-        if (ah > GAIT.reachSlow) rsT += DT;
-      }
-    }
   }
   const p1 = P.bodies.pelvis.translation();
   const ang1 = Math.atan2(p1.z - E.z, p1.x - E.x);
@@ -111,7 +101,7 @@ function run(id, school, near, mx) {
   rec = null;
   const wk = steps.filter((x) => x.kind === 'walk');
   return {
-    rs: rsT / HOLD, first: r.trail[0] ?? NaN, arc, angDeg: Math.abs(dAng) * 57.3, dd, m, cv: sd / m, rise, walkShare: walkT / HOLD,
+    first: r.trail[0] ?? NaN, arc, angDeg: Math.abs(dAng) * 57.3, dd, m, cv: sd / m, rise, walkShare: walkT / HOLD,
     nWalk: wk.length, nAll: steps.length, catches: steps.filter((x) => x.kind === 'catch').length,
     latMean: wk.reduce((a, b) => a + b.lat, 0) / Math.max(1, wk.length),
     cad: wk.length / Math.max(0.01, walkT), cross: wk.filter((x) => x.cross).length, early: wk.filter((x) => x.early).length,
@@ -120,14 +110,14 @@ function run(id, school, near, mx) {
 }
 const f2 = (v) => (Number.isFinite(v) ? v.toFixed(2) : '-');
 console.log(`옆걸음 조작감 · 스틱 옆 끝까지 2.5 s · 상대 세움 · 가까움 2.5/2.9 m × 왼/오른 = 4 번 평균 · sideFactor ${GAIT.sideFactor} · moveSpeed ${GAIT.moveSpeed}`);
-console.log('| 무기 | 유파 걸음 | 2.5 s 간 길 m | 상대 둘레 돈 각 ° | 상대 거리 변화 m | 옆 빠르기 평균 m/s | 변동 (sd/평균) | 반 빠르기 s | 걷는 몫 | walk 걸음 수 · 빈도 /s | 걸음당 옆 m | 엇갈림 · 일찍 디딤 · catch | reachSlow 몫 | 첫 걸음 = 뒤따르는 발 |');
-console.log('|---|---|---|---|---|---|---|---|---|---|---|---|---|---|');
+console.log('| 무기 | 유파 걸음 | 2.5 s 간 길 m | 상대 둘레 돈 각 ° | 상대 거리 변화 m | 옆 빠르기 평균 m/s | 변동 (sd/평균) | 반 빠르기 s | 걷는 몫 | walk 걸음 수 · 빈도 /s | 걸음당 옆 m | 엇갈림 · 일찍 디딤 · catch | 첫 걸음 = 뒤따르는 발 |');
+console.log('|---|---|---|---|---|---|---|---|---|---|---|---|---|');
 for (const id of ids) {
   for (const school of (process.env.ONLY1 ? [1] : [0, 1])) {
     const rs = [];
     for (const near of [2.5, 2.9]) for (const mx of [-1, 1]) rs.push(run(id, school, near, mx));
     const M = (k) => rs.reduce((a, b) => a + b[k], 0) / rs.length;
     const S = (k) => rs.reduce((a, b) => a + b[k], 0);
-    console.log(`| ${id} | ${school ? '켬' : '끔'} | ${f2(M('arc'))} | ${M('angDeg').toFixed(1)} | ${f2(M('dd'))} | ${f2(M('m'))} | ${f2(M('cv'))} | ${f2(M('rise'))} | ${f2(M('walkShare'))} | ${(S('nWalk') / 4).toFixed(1)} · ${f2(M('cad'))} | ${f2(M('latMean'))} | ${S('cross')} · ${S('early')} · ${S('catches')} | ${f2(M('rs'))} | ${S('first')}/4 |`);
+    console.log(`| ${id} | ${school ? '켬' : '끔'} | ${f2(M('arc'))} | ${M('angDeg').toFixed(1)} | ${f2(M('dd'))} | ${f2(M('m'))} | ${f2(M('cv'))} | ${f2(M('rise'))} | ${f2(M('walkShare'))} | ${(S('nWalk') / 4).toFixed(1)} · ${f2(M('cad'))} | ${f2(M('latMean'))} | ${S('cross')} · ${S('early')} · ${S('catches')} | ${S('first')}/4 |`);
   }
 }

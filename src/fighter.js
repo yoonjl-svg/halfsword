@@ -2368,11 +2368,6 @@ export class Fighter {
     return false;
   }
 
-  /** 몸통(가슴·배·골반) 판이 하나라도 남아 있나 — 쓰러진 뒤 찍기의 겨눔 점을 몸통 가운데 대신 목으로 옮기는 조건 (finish.js, 사장님 10/1 C). ARMOR 끔이면 늘 아니다 */
-  torsoPlated() {
-    return (this.plate.chest ?? 0) > 0 || (this.plate.abdomen ?? 0) > 0 || (this.plate.pelvis ?? 0) > 0;
-  }
-
   /** 맞은 점(부위 몸 좌표)에서 가장 가까운 판금 메쉬 (흔적을 붙일 곳) */
   plateMeshNear(part, local) {
     let best = null;
