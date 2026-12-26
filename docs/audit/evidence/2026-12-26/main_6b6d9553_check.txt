@@ -1,0 +1,91 @@
+# 본판 5255a963 · 6b6d9553 확인 (12/26 21:2x ~ 21:35 KST · 감사가 <본판 사본>에서 직접 돌림 · 돌린 칸의 커밋: 5255a963 · 6b6d9553 · 넣기 전 = cf87c6de · 고치지 않은 파일 0)
+#  ① 5255a963 = 폼멜 · 소리 시험의 문턱 고침(시험만)   ② 6b6d9553 = 달아남 제동(AID.fleeMax 0.2 · 세게 맞으면 1 s 꺼짐 · 사장님 12/26 "지금 꼴로 넣어")
+
+## 1. 든 줄 대 패치 (더하고 뺀 줄만 · 정렬해 cmp)
+① cf87c6de..5255a963 의 tools/sim 대 physics-2 66b4ad8f r99/mord_need_test.patch: 든 줄 23 · 패치 줄 23 · cmp: 같음 · src 0 줄 · tools/gate 0 줄
+    docs/decisions/2026-12.md     |  2 ++
+    tools/sim/mordschlag.test.mjs | 12 ++++++++----
+    tools/sim/secret_sfx.test.mjs | 11 +++++++----
+    3 files changed, 17 insertions(+), 8 deletions(-)
+② 5255a963..6b6d9553 의 src 대 physics-2 a93e7ad1 r99/flee2_on_main.patch: 든 줄 34 · 패치 줄 32 · 다른 줄은 아래 둘뿐(주석의 꼬리표 — 총괄이 알림에 적은 것 · N-061)
+   31d30
+   < +  kickMax: 0.2, // 상한 (체중의 몫) [사장님 12/15 허용 · 확인 전]
+   33d31
+   < -  kickMax: 0.2, // 상한 (체중의 몫) [사장님 12/15 허용 · 확인 전 · 재는 중]
+    docs/decisions/2026-12.md |  2 ++
+    src/config.js             | 12 +++++++++++-
+    src/fighter.js            | 22 +++++++++++++++++++++-
+    tools/gate/expected.txt   | 13 +++++++------
+    4 files changed, 41 insertions(+), 8 deletions(-)
+
+## 2. 시험 전체 (npm test · 6b6d9553)
+# tests 1011
+# pass 998
+# fail 13
+# duration_ms 466159.116379
+# 아는 깨짐 대조: 실패 13 · 목록 13 · 새로 깨짐 0 · 새로 고쳐짐 0
+test_after exit 0 467s
+
+## 3. 고친 시험 둘을 세 번씩 (5255a963 · 앞서 37 % 로 깨지던 시험)
+mordschlag 1: # tests 4 # pass 4 # fail 0 
+secret_sfx 1: # tests 13 # pass 13 # fail 0 
+mordschlag 2: # tests 4 # pass 4 # fail 0 
+secret_sfx 2: # tests 13 # pass 13 # fail 0 
+mordschlag 3: # tests 4 # pass 4 # fail 0 
+secret_sfx 3: # tests 13 # pass 13 # fail 0 
+
+## 4. 관문 (bash tools/gate/measure.sh --check)
+[5255a963 — 넣기 전 cf87c6de 의 값: fights12 · match_twin 6e0d9ebe · ftd 865ebc57 · hon 8100367b · team_fights 51cd0b0a · hon_share 0.6]
+fights12 6e0d9ebe
+live c180781c
+ftd 865ebc57
+hon 8100367b
+hon_share 0.6
+match_twin 6e0d9ebe
+team_fights 51cd0b0a
+GATE OK
+[6b6d9553 — 요청 글의 값: fights12 · match_twin 24b8c9c2 · ftd 3a9a9ca7 · hon c0f65a2c · team_fights db5c2725 · hon_share 0.7]
+fights12 24b8c9c2
+live c180781c
+ftd 3a9a9ca7
+hon c0f65a2c
+hon_share 0.7
+match_twin 24b8c9c2
+team_fights db5c2725
+GATE OK
+
+## 5. 도움 이름별 크기 (node tools/sim/honesty.mjs --scene=… --aids · 6b6d9553 · 수평 힘 평균 · 스텝 최고 · 걸린 스텝 몫)
+[fight]
+   ⓒ 첫걸음 밀기 [firstStep]           수평 힘 2.99 N (최고 147.3) · 걸린 스텝   2.7 %
+   ⓒ 멈춤 제동 [stopBrake]            수평 힘 0.08 N (최고 93.4) · 걸린 스텝   0.2 %
+   ⓔ 달아남 제동 [fleeBrake]           수평 힘 0.20 N (최고 147.3) · 걸린 스텝   0.1 %
+   ⓒ 첫걸음 밀기 [firstStep]           수평 힘 1.66 N (최고 147.3) · 걸린 스텝   1.4 %
+   ⓒ 멈춤 제동 [stopBrake]            수평 힘 0.08 N (최고 33.7) · 걸린 스텝   0.3 %
+   ⓔ 달아남 제동 [fleeBrake]           수평 힘 0.20 N (최고 147.3) · 걸린 스텝   0.1 %
+[walk]
+   ⓒ 첫걸음 밀기 [firstStep]           수평 힘 11.20 N (최고 147.3) · 걸린 스텝  10.0 %
+[walkstop]
+   ⓒ 첫걸음 밀기 [firstStep]           수평 힘 8.96 N (최고 147.3) · 걸린 스텝   8.0 %
+   ⓒ 멈춤 제동 [stopBrake]            수평 힘 11.72 N (최고 147.3) · 걸린 스텝  12.8 %
+[back]
+   ⓓ 박찬 걸음 밀기 [kickPush]          수평 힘 7.98 N (최고 147.3) · 걸린 스텝   5.4 %
+[strafe]
+   ⓒ 첫걸음 밀기 [firstStep]           수평 힘 10.48 N (최고 147.3) · 걸린 스텝   9.4 %
+   ⓔ 달아남 제동 [fleeBrake]           수평 힘 1.93 N (최고 147.3) · 걸린 스텝   1.5 %
+
+## 6. 발 미끄럼 (node tools/sim/foot_slip.mjs · 걷기 · 긴 칼 · 16 판)
+넣기 전 cf87c6de: {'falls': 0, 'vMean': 1.1, 'slipPerStep': 0.0079, 'slipPerStepP95': 0.0457, 'slipPerMetre': 0.0166, 'contactShare': 0.98}
+넣은 뒤 6b6d9553: {'falls': 0, 'vMean': 1.1, 'slipPerStep': 0.0079, 'slipPerStepP95': 0.0457, 'slipPerMetre': 0.0166, 'contactShare': 0.98}
+
+## 7. 물리 한 스텝 시간 (node tools/sim/team_perf.mjs --only=perf --counts=2 · 1:1 · 씨앗 4 · 30 s · 전 → 후를 번갈아 세 번 · 다른 일 없이 혼자 돌림 · ms 가운데 / p95 / 평균)
+before 1  ms 0.749 / 1.232 / 0.802 | 몸 0.381 / 0.746 / 0.423 | 조종 0.077 / 0.169 / 0.091 | 물리 0.246 / 0.337 / 0.266 | 전투 0.013 / 0.062 / 0.019
+after 1  ms 0.751 / 1.276 / 0.818 | 몸 0.383 / 0.771 / 0.436 | 조종 0.079 / 0.178 / 0.094 | 물리 0.246 / 0.338 / 0.266 | 전투 0.013 / 0.067 / 0.021
+before 2  ms 0.742 / 1.23 / 0.795 | 몸 0.377 / 0.747 / 0.418 | 조종 0.076 / 0.167 / 0.09 | 물리 0.246 / 0.337 / 0.267 | 전투 0.013 / 0.059 / 0.019
+after 2  ms 0.761 / 1.226 / 0.817 | 몸 0.39 / 0.745 / 0.435 | 조종 0.079 / 0.176 / 0.094 | 물리 0.249 / 0.335 / 0.266 | 전투 0.013 / 0.064 / 0.021
+before 3  ms 0.74 / 1.219 / 0.791 | 몸 0.377 / 0.737 / 0.418 | 조종 0.075 / 0.164 / 0.089 | 물리 0.245 / 0.334 / 0.264 | 전투 0.013 / 0.06 / 0.019
+after 3  ms 0.77 / 1.279 / 0.831 | 몸 0.391 / 0.754 / 0.44 | 조종 0.08 / 0.179 / 0.095 | 물리 0.254 / 0.349 / 0.274 | 전투 0.014 / 0.062 / 0.021
+세 번의 가운데: 가운데 0.742 → 0.761 (+0.019) · p95 1.230 → 1.276 (+0.046) · 평균 0.795 → 0.818 (+0.023) · 몸 몫 가운데 0.377 → 0.390 (+0.013)
+같은 쪽 세 번의 흩어짐(최대 − 최소): 가운데 전 0.009 · 후 0.019 · p95 전 0.013 · 후 0.053 · 평균 전 0.011 · 후 0.014
+읽기: 평균은 후 셋이 모두 전 셋보다 큼(흩어짐 밖) → 스텝마다 약 0.02 ms(약 3 %) 늚. p95 의 차는 후쪽 흩어짐 안. 120 Hz 한 스텝의 몫 8.33 ms 의 0.3 %.
+덧: 20:29 에 한 번 잰 넣기 전 값은 0.956 / 1.53 / 1.021 이었음 — 같은 커밋인데 한 시간 사이 0.2 ms 다름(빌린 기계의 그때 빠르기). 그래서 번갈아 잰 값만 견줌.
+덧 2: 전 · 후는 같은 씨앗의 싸움이지만 제동이 들면 싸움의 흐름이 달라짐 — 위 차는 '제동의 셈 + 달라진 싸움'을 합친 값이고 둘을 가르지 않음. 이 기계의 값이며 전화의 값은 재지 않음.
