@@ -1,5 +1,5 @@
 diff --git a/src/config.js b/src/config.js
-index 0c33fe3c..5483faf2 100644
+index 0c33fe3c..8545034e 100644
 --- a/src/config.js
 +++ b/src/config.js
 @@ -821,6 +821,16 @@ export const AID = {
@@ -12,7 +12,7 @@ index 0c33fe3c..5483faf2 100644
 +  //  겨누는 것: 제풀에 옆 · 뒤로 달아나다 넘어지는 몸(발이 캡처 점을 못 따라잡음 — 지금 본판 cf87c6de 에서 표준 1152 판의 넘어짐 560 → 473 · 제풀에 241 → 171 · 발 밖 판정 75 → 29 · 결투 1728 판 943 → 828 · docs/strike/physics2_proto/r99/fight5_values.txt).
 +  //  크기의 줄(발 고침 앞의 본판 0f97b463 위 576 판 넘어짐 — 지금 본판에서는 0.2 한 점만 잼): 0 → 289 · 0.2 → 239 · 0.3 → 229 — 0.2 에서 꺾인다(0.1 은 얻는 것 0 · 서두름 끈 바탕 255 → 264). 플레이어가 느끼는 것: 내리면 밀리거나 헛디딘 몸이 옆 · 뒤로 달아나다 넘어지는 일이 다시 늘고, 올려도 더 줄지 않는다.
 +  fleeMax: 0.2, // 상한 (체중의 몫) [확인 전]
-+  //  맞으면 꺼짐: 가슴의 수평 빠르기가 한 스텝에 fleeOffJolt 넘게 바뀌면(밖에서 친 것 — 제 근육은 한 스텝에 그만큼 못 바꾼다) fleeOffT 초 동안 이 도움을 끈다 — 맞아 밀린 몸은 붙들지 않는다(맞는 맛은 그대로).
++  //  세게 맞으면 꺼짐: 가슴의 수평 빠르기가 한 스텝에 fleeOffJolt 넘게 바뀌면(밖에서 친 것 — 제 근육은 한 스텝에 그만큼 못 바꾼다) fleeOffT 초 동안 이 도움을 끈다 — 세게 맞아 밀린 몸은 붙들지 않는다. 보통의 상처는 몸을 그만큼 튀게 하지 않아 거의 안 걸린다(싸움 36 판의 상처 575 가운데 45) — 가볍게 찔린 몸은 조금 덜 밀린다(걸으며 찌르기 장면 0.26 → 0.15 m 가 가장 큼).
 +  //   잰 값: 늘 켜면 세게(60 ~ 80 N·s) 맞은 몸의 넘어짐이 준다(걷던 몸 80 N·s 72 → 56 / 144) · 꺼짐을 붙이면 본판 값으로 돌아오고(70) 싸움의 넘어짐은 늘 켠 꼴과 같다(239 · 239).
 +  fleeOffJolt: 0.45, // (m/s) 치지 않은 몸의 한 스텝 바뀜 최고(걷고 뛰는 동안 0.14 ~ 0.32)와 40 N·s 로 친 스텝(0.79 ~ 0.84) 사이에 맞춘 값 [확인 전]. 0 = 안 끔. 플레이어가 느끼는 것: 내리면 제 걸음의 덜컹임에도 도움이 꺼지고, 올리면 가볍게 맞은 몸까지 붙든다
 +  fleeOffT: 1, // (s) 맞은 몸이 가라앉는 시간(40 ~ 80 N·s 에서 1.0 ~ 1.4 s)에 맞춘 값 [확인 전]
@@ -20,14 +20,14 @@ index 0c33fe3c..5483faf2 100644
  
  export const BALANCE = {
 diff --git a/src/fighter.js b/src/fighter.js
-index edbb6413..a3565436 100644
+index edbb6413..3263bf2f 100644
 --- a/src/fighter.js
 +++ b/src/fighter.js
 @@ -2911,6 +2911,13 @@ export class Fighter {
     */
    driveAid(dt) {
      const rec = (this.aidRec ||= {});
-+    // ⓔ 달아남 제동의 '맞으면 꺼짐' 눈 (config AID.fleeOffJolt · fleeOffT — fleeMax 가 0 이면 안 탄다): 가슴의 수평 빠르기가 한 스텝에 fleeOffJolt 넘게 바뀌면 fleeOffT 초 동안 그 도움을 끈다. 몸 상태와 무관하게 스텝마다 본다(넘어진 동안의 바뀜도 봄 — 일어선 직후의 헛걸림을 막음)
++    // ⓔ 달아남 제동의 '세게 맞으면 꺼짐' 눈 (config AID.fleeOffJolt · fleeOffT — fleeMax 가 0 이면 안 탄다): 가슴의 수평 빠르기가 한 스텝에 fleeOffJolt 넘게 바뀌면 fleeOffT 초 동안 그 도움을 끈다. 몸 상태와 무관하게 스텝마다 본다(넘어진 동안의 바뀜도 봄 — 일어선 직후의 헛걸림을 막음)
 +    if (AID.fleeMax > 0 && AID.fleeOffJolt > 0) {
 +      const cvn = this.bodies.chest.linvel();
 +      if (this.aidFleeCv && Math.hypot(cvn.x - this.aidFleeCv.x, cvn.z - this.aidFleeCv.z) > AID.fleeOffJolt) this.aidFleeOff = AID.fleeOffT;
@@ -43,7 +43,7 @@ index edbb6413..a3565436 100644
      }
 +    // ⓔ 달아남 제동 (config AID.fleeMax — 0 이면 이 줄을 안 탄다): 서 있는 몸이 균형을 크게 잃은 동안(offBalance > GAIT.hurryFrom) 골반 빠르기가 다리 목표에서 벗어난 몫을 줄인다 — 맞은 뒤 fleeOffT 초 동안은 끔(위의 눈)
 +    //  상대가 나를 밀치는 동안(foe.barge)은 안 쓴다: 밀치기 · 누르기는 천천히 미는 힘이라 '맞으면 꺼짐'의 눈(한 스텝의 튐)에 안 걸린다 — 끄지 않으면 눌리는 몸을 골반에서 붙들어 밀치기 장면이 달라진다
-+    //   (누르기 → 폼멜 장면 120 가운데 본판과 결과가 달라진 것 44 → 9 · docs/strike/physics2_proto/r99/gate_values.txt)
++    //   (누르기 → 폼멜 장면 120 가운데 본판과 결과가 달라진 것 44 → 9 · docs/strike/physics2_proto/r99/gate_values.txt · 1:1 기준 — 셋 넘는 싸움에서 foe 는 내가 겨눈 상대라 겨누지 않은 적이 밀치는 것은 못 봄(2:2 16 판의 제동 591 스텝에서 0 번))
 +    //  판 시작 정지 동안(openHold — 발이 묶여 싸움이 아직 아님)은 안 쓴다: 두 몸을 겹쳐 세운 시험 장면(사이 0.8 ~ 0.95 m)에서 서로 밀려 벌어지는 길을 제동이 줄여 출발 거리가 달라지고(0.8 m: 1.17 → 1.02 m) 그 거리에서 민 밀치기가 칼 씨름으로 못 이어진다(장면 24 가운데 20 → 12 · tools/sim/de_dirty.test.mjs)
 +    if (AID.fleeMax > 0 && st === 'stand' && !(this.sitTime > 0) && this.legIntent && this.gait && this.offBalance > GAIT.hurryFrom && !(this.aidFleeOff > 0) && !this.openHold && !this.foe?.barge) {
 +      if (this.aidMg == null) { let m = 0; const seen = new Set(); for (const bd of Object.values(this.bodies)) if (bd && !seen.has(bd.handle)) { seen.add(bd.handle); m += bd.mass(); } this.aidMg = m * 9.81; }
