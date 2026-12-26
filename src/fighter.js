@@ -2911,6 +2911,13 @@ export class Fighter {
    */
   driveAid(dt) {
     const rec = (this.aidRec ||= {});
+    // ⓔ 달아남 제동의 '세게 맞으면 꺼짐' 눈 (config AID.fleeOffJolt · fleeOffT — fleeMax 가 0 이면 안 탄다): 가슴의 수평 빠르기가 한 스텝에 fleeOffJolt 넘게 바뀌면 fleeOffT 초 동안 그 도움을 끈다. 몸 상태와 무관하게 스텝마다 본다(넘어진 동안의 바뀜도 봄 — 일어선 직후의 헛걸림을 막음)
+    if (AID.fleeMax > 0 && AID.fleeOffJolt > 0) {
+      const cvn = this.bodies.chest.linvel();
+      if (this.aidFleeCv && Math.hypot(cvn.x - this.aidFleeCv.x, cvn.z - this.aidFleeCv.z) > AID.fleeOffJolt) this.aidFleeOff = AID.fleeOffT;
+      else if (this.aidFleeOff > 0) this.aidFleeOff -= dt;
+      (this.aidFleeCv ||= { x: 0, z: 0 }).x = cvn.x; this.aidFleeCv.z = cvn.z;
+    }
     aidClear(rec);
     const st = this.state;
     if (st === 'getup' || st === 'kneel') this.aidAfter = true;
@@ -2986,6 +2993,19 @@ export class Fighter {
           }
           this.aidGoT += dt;
         }
+      }
+    }
+    // ⓔ 달아남 제동 (config AID.fleeMax — 0 이면 이 줄을 안 탄다): 서 있는 몸이 균형을 크게 잃은 동안(offBalance > GAIT.hurryFrom) 골반 빠르기가 다리 목표에서 벗어난 몫을 줄인다 — 맞은 뒤 fleeOffT 초 동안은 끔(위의 눈)
+    //  상대가 나를 밀치는 동안(foe.barge)은 안 쓴다: 밀치기 · 누르기는 천천히 미는 힘이라 '맞으면 꺼짐'의 눈(한 스텝의 튐)에 안 걸린다 — 끄지 않으면 눌리는 몸을 골반에서 붙들어 밀치기 장면이 달라진다
+    //   (누르기 → 폼멜 장면 120 가운데 본판과 결과가 달라진 것 44 → 9 · docs/strike/physics2_proto/r99/gate_values.txt · 1:1 기준 — 셋 넘는 싸움에서 foe 는 내가 겨눈 상대라 겨누지 않은 적이 밀치는 것은 못 봄(2:2 16 판의 제동 591 스텝에서 0 번))
+    //  판 시작 정지 동안(openHold — 발이 묶여 싸움이 아직 아님)은 안 쓴다: 두 몸을 겹쳐 세운 시험 장면(사이 0.8 ~ 0.95 m)에서 서로 밀려 벌어지는 길을 제동이 줄여 출발 거리가 달라지고(0.8 m: 1.17 → 1.02 m) 그 거리에서 민 밀치기가 칼 씨름으로 못 이어진다(장면 24 가운데 20 → 12 · tools/sim/de_dirty.test.mjs)
+    if (AID.fleeMax > 0 && st === 'stand' && !(this.sitTime > 0) && this.legIntent && this.gait && this.offBalance > GAIT.hurryFrom && !(this.aidFleeOff > 0) && !this.openHold && !this.foe?.barge) {
+      if (this.aidMg == null) { let m = 0; const seen = new Set(); for (const bd of Object.values(this.bodies)) if (bd && !seen.has(bd.handle)) { seen.add(bd.handle); m += bd.mass(); } this.aidMg = m * 9.81; }
+      const w = this.legIntent.want, v = pel.linvel(), dx = v.x - w.x, dz = v.z - w.z, d = Math.hypot(dx, dz);
+      if (d > 1e-4) {
+        const F = AID.fleeMax * this.aidMg * Math.min(1, d / GAIT.walkMin);
+        pel.addForce({ x: (-dx / d) * F, y: 0, z: (-dz / d) * F }, true);
+        aidNote(rec, 'fleeBrake', pel, (-dx / d) * F, 0, (-dz / d) * F, 0, 0, 0);
       }
     }
     // ⓓ 박찬 걸음 밀기 (config AID.kickMax — 0 이면 이 줄을 안 탄다): 서 있는 몸 · 선 채로 건 박찬 걸음(움직이는 몸에 건 옆 박차기 fastDash 는 아님)의 박찬 발이 떠 있는 동안 · 딛은 발이 있을 때만 · 골반에 다리 목표 쪽 수평 힘 — 다리 목표(legIntent.want · 걸음 장치가 자른 값)에 모자란 몫만
@@ -5306,7 +5326,7 @@ const _bloodColor = new THREE.Color(BLOOD_RED.blade); // bloodyBlade 가 그때�
 const _paleColor = new THREE.Color(0xb8b4a8);
 const _v4 = new THREE.Vector3();
 /** 도움 이름 (driveAid 의 기록 aidRec 의 열쇠 → 사람이 읽는 이름). 새 도움은 driveAid 안 aidNote 한 줄 + 여기 한 줄 (이름표가 없어도 열쇠 그대로 표에 들어감) */
-export const AID_NAMES = { riseLift: 'ⓐ 일어서는 동안 드는 힘', riseTilt: 'ⓐ 일어서는 동안 세우는 토크', standRest: 'ⓑ 선 몸의 나머지 토크', stopBrake: 'ⓒ 멈춤 제동', firstStep: 'ⓒ 첫걸음 밀기', kickPush: 'ⓓ 박찬 걸음 밀기' };
+export const AID_NAMES = { riseLift: 'ⓐ 일어서는 동안 드는 힘', riseTilt: 'ⓐ 일어서는 동안 세우는 토크', standRest: 'ⓑ 선 몸의 나머지 토크', stopBrake: 'ⓒ 멈춤 제동', firstStep: 'ⓒ 첫걸음 밀기', kickPush: 'ⓓ 박찬 걸음 밀기', fleeBrake: 'ⓔ 달아남 제동' };
 /** 도움 기록 한 칸: 이 스텝에 이름 name 으로 몸 rb 에 건 힘(그 몸 질량중심에 · N) · 순수 토크(N·m)를 더해 적는다. 칸은 이름마다 처음 한 번만 만든다(스텝마다 새 객체 없음). 재기만 — 힘을 걸지 않는다. */
 function aidNote(rec, name, rb, fx, fy, fz, tx, ty, tz) {
   const e = rec[name] || (rec[name] = { on: false, rb: null, fx: 0, fy: 0, fz: 0, tx: 0, ty: 0, tz: 0 });
