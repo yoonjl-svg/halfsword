@@ -112,7 +112,7 @@
 | 낡은 주석(gait.js 의 `reachSlow` 세 곳과 tools/sim/it_gait_open.mjs 한 곳 — 총괄도 짚음 · AID 머리말의 '밖에서 거는 것은 아래 둘뿐' · README 의 걷기 줄 셋) | 움직임과 무관한 글 고침 — 총괄이 다음에 그 파일을 고칠 때 |
 | `[확인 전]` 표시 | 값마다 사장님이 정하실 것이라 지우지 않음 |
 | 도구가 읽는 옛 걸음 스위치 `BODY.weightMode`(tools 10 파일 · 14 자리 — 빈 감싸개 `tools/sim/hybrid.mjs` 포함) | 게임 코드가 읽는 곳 0 — 움직임과 무관. 감싸개를 지우면 옛 기록의 재현 명령(75 파일 · 144 자리에 적힘)이 안 돌아감. 나머지는 찍는 글에 `undefined` 가 섞일 뿐. **조심**: `with_config BODY.weightMode=levitate` 는 아무것도 안 바꿈 — 옛 걸음을 재는 것이 아님 |
-| `tools/sim/speed_cap_probe.mjs:101` — 없는 `BODY.uprightStiffness` 에 더해 `NaN` 을 만듦 | 게임 코드가 읽는 곳 0. 10/23 의 한 번 쓴 탐침이고 그때 값은 열쇠가 있을 때 잰 것. **조심**: 이 탐침의 흔듦 칸(noise · noise2)은 이제 아무것도 안 흔듦 — `tools/sim/README.md` 의 '소음 폭' 줄도 같은 열쇠를 적고 있음. 다시 쓸 때 `with_config` 로 살아 있는 열쇠를 흔들 것 |
+| `tools/sim/speed_cap_probe.mjs:101` — 없는 `BODY.uprightStiffness` 에 더해 `NaN` 을 만듦 | 게임 코드가 읽는 곳 0. 10/23 에 한 번 쓴 탐침 — 그때 보고(`docs/strike/speed_cap_2026-10-23.md` 186 · 187 줄)의 흔듦 두 줄은 27 · 29 로 갈려, 그때는 열쇠가 살아 있었음. **조심**: 이 탐침의 흔듦 칸(noise · noise2)은 이제 아무것도 안 흔듦 — `tools/sim/README.md` 의 '소음 폭' 줄도 같은 열쇠를 적고 있음. 다시 쓸 때 `with_config` 로 살아 있는 열쇠를 흔들 것 |
 | 옛 칸 표시(`BODY.chain` · `legTorque` · `GAIT.assist`) — `tools/browser/live_diag.mjs:414 · 451` · `tools/sim/live_twin.mjs:506` | 게임 코드가 읽는 곳 0. 도구의 표에 늘 `null` 로 적힐 뿐 — 지워도 얻는 것이 없어, 시험 · 관문을 다시 돌리고 본판에 얹을 값이 안 됨. 그 도구를 다음에 고칠 때 함께 |
 
 ## 끝 5. 접어 둔 것
