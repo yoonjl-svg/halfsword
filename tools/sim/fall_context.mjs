@@ -12,6 +12,7 @@
 //   · 맞음 · 밀림: 창 안에 칼끼리 부딪힘(takeJolt) · 상대 몸이나 칼이 내 몸 토막에 닿음(엔진 접촉 — 닿은 스텝 수 · 가장 큰 접촉 충격량) · 상대 가슴까지 거리.
 //   · 돌기: 창 안의 몸 돌리는 빠르기 최고(gait.headRate) · 기력(stamina.value · 단계 · 바닥남) · 무기 · 조종 스틱 · 넘어진 쪽(몸 틀).
 //   · 뿌리 걸음: 시작 때 떠 있던 발을 뗀 스텝 바로 앞의 꼴(남을 발 ~ 캡처 점 거리 · 자세 너비 · 골반 높이 · 가는 쪽 거꾸로) — 맨 끝 '뿌리' 가름.
+//  --mech --ringOut=<파일> = (10 번째 판) 스텝마다 기계 칸(다리 무릎 굽힘 · 무릎 토크 ÷ 한도 · 엉덩이 · 발목 한도 닿음 · 캡처 점 · 도움 ÷ 상한 · 걸음 상태)을 더 적고 넘어짐마다 앞 3 s 고리를 파일로 — 가름은 tools/sim/fall_mech.mjs
 //  --rows = 넘어짐마다 한 줄 · --all = 스스로가 아닌 넘어짐도 줄로 · --trace=씨앗:P|E:넘어진 때[,…] [--every=6] [--compact] = 그 넘어짐 앞 3 s 의 자취.
 // ─────────────────────────────────────────────────────────────
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -22,6 +23,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const args = Object.fromEntries(process.argv.slice(2).map((a) => { const m = a.match(/^--([^=]+)(?:=(.*))?$/); return m ? [m[1], m[2] ?? true] : [a, true]; }));
 const ROOT = args.root ? resolve(String(args.root)) : resolve(HERE, '../..');
 const u = (p) => pathToFileURL(join(ROOT, p)).href;
+if (args.cfg) { const { applyCfg } = await import(u('tools/sim/cfg_override.mjs')); console.log('덮어씀(재기 전용):', JSON.stringify(applyCfg(String(args.cfg)))); }
 const H = await import(u('tools/sim/harness_m.mjs'));
 const CFG = await import(u('src/config.js'));
 const DT = H.DT, FIGHTS = +(args.fights ?? 24), OFFSET = +(args.offset ?? 0), FSECS = +(args.secs ?? 30);
@@ -41,14 +43,50 @@ const strokeOf = (ai) => {
 const rel = (f, n, fw) => { const p = f.bodies[n].translation(), c = f.com ?? p; const dx = p.x - c.x, dz = p.z - c.z; return [+(dx * fw.x + dz * fw.z).toFixed(2), +(dx * -fw.z + dz * fw.x).toFixed(2), +p.y.toFixed(2)]; };
 const TRACE = args.trace ? String(args.trace).split(',').map((x) => { const [sd, who, t] = x.split(':'); return { seed: +sd, who, t: +t }; }) : [];
 const falls = [];
-let nFalls = 0, nSelf = 0;
+// ── --mech (10 번째 판 · 넘어짐 흔적): 스텝마다 기계 칸을 더 적고, 넘어짐마다 앞 3 s 고리를 --ringOut 파일에 남긴다 (가름은 tools/sim/fall_mech.mjs) ──
+const MECH = !!(args.mech || args.ringOut);
+const { LEGS, AID } = CFG;
+const ringDump = [];
+/** 이 스텝의 기계 칸: 다리마다 딛음 · 무릎 굽힘(rad) · 무릎 펴는 토크 ÷ 한도 · 엉덩이 · 발목이 한도에 닿음 / 무게중심 높이 · 캡처 점(몸 틀) · 선언된 도움 ÷ 상한 · 걸음 상태 */
+function mechOf(f, e, G) {
+  const D = f.legDrive, g = f.gait, lim = LEGS.limit, out = {};
+  const fw = f.forward(new H.THREE.Vector3());
+  for (const k of ['F', 'B']) {
+    const L = D?.legs?.[k];
+    if (!L) { out['k' + k] = null; continue; }
+    const str = D.strengthOf(k), len = L.ph.distanceTo(L.pa);
+    const c = Math.max(-1, Math.min(1, (L.lenT * L.lenT + L.lenS * L.lenS - len * len) / (2 * L.lenT * L.lenS)));
+    const r = L.raw;
+    out['k' + k] = {
+      on: L.on ? 1 : 0, st: g?.legs?.[k]?.stance ? 1 : 0, phi: +(Math.PI - Math.acos(c)).toFixed(3), kr: +(-r.k / Math.max(1e-6, lim.kneeExt * str)).toFixed(3),
+      hs: Math.abs(r.hx) > lim.hipAbd * str || Math.abs(r.hy) > lim.hipRot * str || Math.abs(r.hz) > lim.hipFlex * str ? 1 : 0,
+      as: r.az > lim.anklePlantar * str || r.az < -lim.ankleDorsi * str || Math.abs(r.ax) > lim.ankleInv * str ? 1 : 0,
+      N: +(g?.legs?.[k]?.N ?? 0).toFixed(0), kind: g?.legs?.[k]?.stance ? null : g?.legs?.[k]?.kind ?? null, u: g?.legs?.[k]?.stance ? 0 : +((g?.legs?.[k]?.t ?? 0) / Math.max(1e-3, g?.legs?.[k]?.T ?? 1)).toFixed(2),
+    };
+  }
+  const com = f.com, cv = f.comVel, w0 = D?.w0 || 3.3;
+  if (com && cv) {
+    const p = f.bodies.pelvis.translation();
+    const cx = com.x + cv.x / w0 - p.x, cz = com.z + cv.z / w0 - p.z;
+    out.comY = +com.y.toFixed(3); out.cpF = +(cx * fw.x + cz * fw.z).toFixed(3); out.cpR = +(cx * -fw.z + cz * fw.x).toFixed(3);
+  }
+  out.aidT = D ? +Math.min(1, Math.hypot(D.rem.x, D.rem.z) / AID.tiltMax).toFixed(2) : 0;
+  out.aidY = D ? +Math.min(1, Math.abs(D.rem.y) / AID.yawMax).toFixed(2) : 0;
+  out.aidUp = f.aidAfter ? 1 : 0;
+  out.sit = +(f.sitTime ?? 0).toFixed(2);
+  out.pend = g?.pend ?? null; out.reqK = g?.req?.kind ?? null; out.catches = g?.catches ?? 0;
+  out.hp = +(f.legHealth ?? 1).toFixed(2); out.mus = +(f.muscle ?? 1).toFixed(2); out.bal = +(f.balance ?? 0).toFixed(0);
+  out.ph = e.ai?.phase ?? null; out.mode = e.ai?.mode ?? null;
+  return out;
+}
+let nFalls = 0, nSelf = 0, nFallsD = 0, nSelfD = 0; // …D = 따로 일어난 넘어짐 (앞 넘어짐 뒤 몸이 0.25 s 넘게 서 있은 다음의 것만 — legs_battery.mjs 의 fallsD 와 같은 셈)
 const bodyMin = { all: 0, stand: 0 };
 
 for (let seed = 1; seed <= FIGHTS; seed++) {
   const G = H.newRound({ walls: true, seed: seed + OFFSET, weapon: FW[(seed - 1) % FW.length], weapon2: FW[seed % FW.length], AI2Class: H.AI });
   const info = G.combat.info;
   const fs = [G.player, G.enemy].map((x, i) => ({ f: x, ai: i === 0 ? G.ai2 : G.ai, foe: i === 0 ? G.enemy : G.player, prev: 'stand', lastWound: -9, lowFor: 0, sat: false, ring: [], jolt: 0, why: null, weapon: i === 0 ? FW[(seed - 1) % FW.length] : FW[seed % FW.length] }));
-  G.onWound = (att, vic) => { const e = fs.find((x) => x.f === vic); if (e) e.lastWound = G.t; };
+  G.onWound = (att, vic, r) => { const e = fs.find((x) => x.f === vic); if (e) { e.lastWound = G.t; (e.wl ||= []).push({ t: G.t, zone: r?.zone ?? '-', type: r?.type ?? '-', energy: r?.energy ?? 0, sev: r?.severity ?? 0 }); } };
   for (const e of fs) {
     const f = e.f, oJ = f.takeJolt, oK = f.knockDown;
     f.takeJolt = function (J) { e.jolt = Math.max(e.jolt, J); return oJ.call(this, J); };
@@ -97,14 +135,19 @@ for (let seed = 1; seed <= FIGHTS; seed++) {
         fF: rel(f, 'footF', fw), fB: rel(f, 'footB', fw), cut: !!f.skill?.swinging, tip: f.tipVel ? Math.hypot(f.tipVel.x, f.tipVel.y, f.tipVel.z) : 0, rx: D ? D.rem.x * fw.x + D.rem.z * fw.z : 0, rz: D ? D.rem.x * -fw.z + D.rem.z * fw.x : 0, ry: D ? D.rem.y : 0, ax: D ? D.armM.x * fw.x + D.armM.z * fw.z : 0, az: D ? D.armM.x * -fw.z + D.armM.z * fw.x : 0, ay: D ? D.armM.y : 0, pend: g?.pend ?? null, h: g?.h ?? 0,
         vf: cv.x * fw.x + cv.z * fw.z, vr: cv.x * -fw.z + cv.z * fw.x, remT: D ? Math.hypot(D.rem.x, D.rem.z) : 0, remY: D ? Math.abs(D.rem.y) : 0, armM: D ? D.armM.length() : 0,
       };
+      if (MECH) Object.assign(s, mechOf(f, e, G));
       e.jolt = 0;
       e.ring.push(s); if (e.ring.length > RING) e.ring.shift();
       if (st !== 'stand') e.everDown = true;
+      e.upRun = y > 0.7 && e.f.tiltDeg() < 45 ? (e.upRun ?? 0) + DT : 0; if (e.upRun > 0.25) e.fresh = true;
+      if (e.lastFall) { if (st !== 'stand') e.lastFall.leftStand = true; if (e.upRun > 0.25) { e.lastFall.backUp = +(G.t - e.lastFall.t).toFixed(2); e.lastFall = null; } }
       const fallNow = (e.prev === 'stand' && (st === 'down' || st === 'getup')) || (st === 'stand' && e.lowFor > 0.25 && !e.sat);
       if (st === 'stand' && e.lowFor > 0.25) e.sat = true; else if (y > 0.6) e.sat = false;
       const self = G.t - e.lastWound > 1.5;
       if (fallNow) {
         nFalls++; if (self) nSelf++;
+        const dup = e.fresh === false; e.fresh = false;
+        if (!dup) { nFallsD++; if (self) nSelfD++; }
         const R = e.ring.slice(0, -1).filter((x) => x.st === 'stand'); // 넘어진 스텝은 뺀 고리 (서 있던 스텝만 · 3 s 까지)
         const N = R.length;
         // 시작: 뒤에서부터 '발 밖으로 벗어남(offBalance > 0) 또는 가슴 기울기 30° 넘음'이 이어진 첫 스텝
@@ -139,13 +182,16 @@ for (let seed = 1; seed <= FIGHTS; seed++) {
 
         const rec = {
           root, pushSum: +pushSum.toFixed(1), afterGetup, sinceStand: +last.sinceStand.toFixed(1),
-          seed: seed + OFFSET, who: e.f.name, weapon: e.weapon, t: +G.t.toFixed(2), self, why: e.why ?? (st === 'stand' ? 'low' : 'other'), heavy: st === 'down',
+          seed: seed + OFFSET, who: e.f.name, weapon: e.weapon, t: +G.t.toFixed(2), self, dup, why: e.why ?? (st === 'stand' ? 'low' : 'other'), heavy: st === 'down',
           onsetBefore: +((N - on) * DT).toFixed(2), strokeOnset: O.stroke, strokeFall: last.stroke, strokeSeen: seenStroke, stroke1s: [...new Set(lastWin.map((x) => x.stroke))], kinds1s: [...new Set(lastWin.flatMap((x) => [x.F, x.B]).filter(Boolean))], hit1s: lastWin.some((x) => x.touch > 0), bind1s: lastWin.some((x) => x.bind > 0 || x.jolt > 0), bindSteps, bindImp: +bindImp.toFixed(1), hitBefore, bindBefore, vOn: +Math.hypot(O.vf, O.vr).toFixed(2), vfOn: +O.vf.toFixed(2), vrOn: +O.vr.toFixed(2), stamOn: O.stam != null ? +O.stam.toFixed(0) : null, tech: O.tech, swingSeen: wholeWin.some((x) => x.swing),
           swingAt, swingLeg, lift, steps, kinds, onAtOnset: O.on, walking: O.walking, mv: +O.mv.toFixed(2),
           joltMax: +joltMax.toFixed(1), touchSteps, impMax: +impMax.toFixed(1), blade, distMin: +Math.min(...wholeWin.map((x) => x.dist)).toFixed(2), distFall: +last.dist.toFixed(2),
           headMax: +Math.max(0, ...wholeWin.map((x) => x.head)).toFixed(2), stam: last.stam != null ? +last.stam.toFixed(0) : null, lvl: last.lvl, exh: last.exh,
           vf: +last.vf.toFixed(2), vr: +last.vr.toFixed(2), tilt: +last.tilt.toFixed(0), y: +last.y.toFixed(2), remT: +(wholeWin.reduce((a, x) => a + x.remT, 0) / Math.max(1, N)).toFixed(1), remY: +(wholeWin.reduce((a, x) => a + x.remY, 0) / Math.max(1, N)).toFixed(1), armMax: +Math.max(0, ...wholeWin.map((x) => x.armM)).toFixed(0),
         };
+        { const W = (e.wl ?? []).filter((w) => G.t - w.t <= 1.5); const w = W.sort((x, y) => y.energy - x.energy)[0]; rec.wound = w ? { zone: w.zone, type: w.type, energy: +w.energy.toFixed(0), sev: +w.sev.toFixed(2), ago: +(G.t - w.t).toFixed(2), n: W.length } : null; rec.legs = +(e.f.legHealth ?? 1).toFixed(2); rec.bal = +(e.f.balance ?? 0).toFixed(0); }
+        if (!dup) { rec.leftStand = st !== 'stand'; e.lastFall = rec; }
+        if (args.ringOut) ringDump.push({ key: `${rec.seed}:${rec.who}:${rec.t}`, seed: rec.seed, who: rec.who, t: rec.t, dup, self, onsetBefore: rec.onsetBefore, ring: e.ring.filter((_, k) => k % 2 === (e.ring.length - 1) % 2).map((x) => ({ ...x, fF: x.fF, fB: x.fB })) });
         falls.push(rec);
         if (TRACE.some((q) => q.seed === seed + OFFSET && q.who === e.f.name && Math.abs(q.t - G.t) < 0.05)) {
           console.log(`── 자취 씨앗 ${seed + OFFSET} ${e.f.name} ${e.weapon} 넘어짐 t ${G.t.toFixed(2)} 까닭 ${rec.why} (몸 틀: 앞 · 오른쪽 · 발 = 무게중심에 대한 발목 자리) ──`);
@@ -169,7 +215,15 @@ const footOf = (r) => (r.swingAt ? r.swingAt : r.lift ? 'lift:' + r.lift : 'both
 const cnt = (rows, key) => { const m = new Map(); for (const r of rows) { const k = key(r); m.set(k, (m.get(k) ?? 0) + 1); } return [...m.entries()].sort((a, b) => b[1] - a[1]); };
 const show = (title, rows, key) => console.log(`  ${title}: ` + cnt(rows, key).map(([k, v]) => `${k} ${v}`).join(' · '));
 const S = falls.filter((r) => r.self);
-console.log(`■ 넘어짐 ${nFalls} · 그중 스스로 ${nSelf} (씨앗 ${1 + OFFSET} ~ ${FIGHTS + OFFSET} · ${FW.join(' · ')}) · 살아 있던 몸 시간 ${bodyMin.all.toFixed(2)} 분 · 서 있던 ${bodyMin.stand.toFixed(2)} 분`);
+console.log(`■ 넘어짐 ${nFalls} · 그중 스스로 ${nSelf} — 따로 일어난 것만 ${nFallsD} · 스스로 ${nSelfD} (씨앗 ${1 + OFFSET} ~ ${FIGHTS + OFFSET} · ${FW.join(' · ')}) · 살아 있던 몸 시간 ${bodyMin.all.toFixed(2)} 분 · 서 있던 ${bodyMin.stand.toFixed(2)} 분`);
+{ // 11/26: 규칙이 선언한 넘어짐과 몸이 실제로 쓰러진 것 · 상처 자리와 세기 (훈련된 검술 숙련자 기준으로 읽기 위한 표)
+  const D = falls.filter((r) => !r.dup);
+  const by = (L, k) => cnt(L, k).map(([a, n]) => `${a} ${n}`).join(' · ');
+  console.log(`  까닭(전체 · 겹침 뺌 ${D.length}): ${by(D, (r) => r.why)} — tilt = 몸이 실제로 55° 넘게 기욺 · balance0 = 상처 에너지로 균형 게이지가 0 (규칙) · footing = 발 밖에 0.25 s (규칙) · sit = 골반이 0.2 s 낮음 (규칙) · low = 서 있음인 채 골반이 0.25 s 낮음 (도구)`);
+  console.log(`  서 있음인 채 제 다리로 다시 선 것(상태가 stand 를 안 떠남): ${D.filter((r) => r.backUp != null && !r.leftStand).length} · 걸린 시간 ${D.filter((r) => r.backUp != null && !r.leftStand).map((r) => r.backUp).sort((a, b) => a - b).join(' ')} s`);
+  const Wd = D.filter((r) => !r.self);
+  console.log(`  상처 뒤 넘어짐 ${Wd.length}: 자리 ${by(Wd, (r) => r.wound?.zone ?? '-')} | 세기(J) ${by(Wd, (r) => { const e = r.wound?.energy ?? 0; return e < 50 ? '<50' : e < 100 ? '50~100' : e < 200 ? '100~200' : '200+'; })} | 까닭 × 세기: ${by(Wd, (r) => `${r.why}|${(r.wound?.energy ?? 0) < 100 ? '<100J' : '100J+'}`)} | 다리 성함 ${by(Wd, (r) => (r.legs < 0.5 ? '<0.5' : r.legs < 0.9 ? '0.5~0.9' : '성함'))}`);
+}
 if (args.rows) for (const r of (args.all ? falls : S)) console.log(`   씨앗 ${r.seed} ${r.who} ${r.weapon.padEnd(10)} t ${String(r.t).padStart(5)} ${r.self ? '스스로' : '맞고  '} 까닭 ${r.why.padEnd(8)} 시작 −${r.onsetBefore} s · 칼 ${r.strokeOnset}→${r.strokeFall} (창 ${r.strokeSeen.join('/')}${r.tech ? ' · ' + r.tech : ''}) · 발 ${footOf(r)} (걸음 ${r.steps} · ${r.kinds.join('/') || '-'} · 누른 발 ${r.onAtOnset}) · 맞음 ${hitOf(r)} (부딪힘 ${r.joltMax} · 닿음 ${r.touchSteps} 스텝 · 충격 ${r.impMax} · 칼 맞댐 ${r.bindSteps} 스텝 ${r.bindImp} · 시작 앞 0.5 s: ${hitFirst(r)} · 거리 ${r.distMin}) · 돌기 ${r.headMax} · 기력 ${r.stam}${r.exh ? ' 바닥' : ''} · 조종 ${r.mv} · 몸 빠르기 시작 때 앞 ${r.vfOn} 옆 ${r.vrOn} → 끝 앞 ${r.vf} 옆 ${r.vr} · 못 낸 나머지 평균 기울기 ${r.remT} yaw ${r.remY} · 팔 반작용 최고 ${r.armMax}`);
 console.log(`  스스로 넘어짐 ${S.length} 의 가름 (시작 = 발 밖으로 벗어나거나 가슴이 30° 넘게 기울어 다시 안 돌아온 때):`);
 show('까닭', S, (r) => r.why);
@@ -195,4 +249,5 @@ show('뿌리 × 뗀 걸음 꼴', S, (r) => `${rootOf(r)}|${r.root?.kind ?? '-'}`
 show('뿌리 × 무기', S, (r) => `${rootOf(r)}|${r.weapon}`);
 show('뿌리 × 제 칼(시작 때)', S, (r) => `${rootOf(r)}|${r.strokeOnset}`);
 if (args.rows) for (const r of S) console.log(`   뿌리 씨앗 ${r.seed} ${r.who} ${r.weapon.padEnd(10)} t ${String(r.t).padStart(5)} ${rootOf(r).padEnd(8)} 칼 ${r.strokeOnset.padEnd(8)} · ` + (r.root ? `넘어지기 ${r.root.before} s 앞에 ${r.root.kind} 발 ${r.root.leg} 뗌 · 남을 발 ~ 캡처 점 ${r.root.d} m (앞뒤 ${r.root.dSag} · 옆 ${r.root.dLat}) · 자세 옆 ${r.root.wide} 앞뒤 ${r.root.long} · 골반 ${r.root.y} · 기울기 ${r.root.tilt}° · 몸 ${r.root.v} m/s${r.root.rev ? ' · 거꾸로' : ''}${r.root.sameSide ? ' · 한쪽' : ''}` : '뗀 발 없음') + ` · 밀림 합 ${r.pushSum} N·s · 선 지 ${r.sinceStand} s`);
-if (args.json) writeFileSync(String(args.json), JSON.stringify({ fights: FIGHTS, offset: OFFSET, nFalls, nSelf, bodyMin, falls }, null, 1));
+if (args.ringOut) writeFileSync(String(args.ringOut), JSON.stringify({ dt: DT * 2, falls: ringDump }));
+if (args.json) writeFileSync(String(args.json), JSON.stringify({ fights: FIGHTS, offset: OFFSET, nFalls, nSelf, nFallsD, nSelfD, bodyMin, falls }, null, 1));
