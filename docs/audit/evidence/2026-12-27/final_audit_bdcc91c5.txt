@@ -1,0 +1,86 @@
+# 마무리 감사 · 주간 감사 — 본판 bdcc91c5 (12/27 10:09 ~ 10:24 KST · 감사가 <본판 사본>에서 직접 돌림 · 돌린 칸의 커밋: bdcc91c5 · 견준 칸: 6b6d9553 · 23dfd501 · 고치지 않은 파일 0 · 무거운 재기는 하나씩 nice -n 10 — 시험 전체와 관문만 둘을 함께)
+
+## 1. 든 줄 대 패치 (더하고 뺀 줄만 · 정렬해 cmp)
+치우기 6b6d9553..1334c71a 의 src · tools 대 physics-2 c56b7acc r100/clean_on_main.patch: 든 줄 1154 · 패치 줄 1154 · 같음
+규칙 셋 시험 1334c71a..bdcc91c5 의 src · tools 대 r100/mord_rules_test.patch: 든 줄 56 · 패치 줄 56 · 같음
+    docs/decisions/2026-12.md     |    3 +
+    src/config.js                 |    4 +-
+    src/fighter.js                |    5 -
+    src/gait.js                   |   18 +-
+    src/legs_vmc.js               |   14 -
+    tools/sim/README.md           |    3 +-
+    tools/sim/chain_ledger.mjs    |    2 +-
+    tools/sim/getup_probe.mjs     |    2 +-
+    tools/sim/mordschlag.test.mjs |   56 +++
+    tools/sim/side_step_feel.mjs  |   20 +-
+    tools/sim/support_measure.mjs | 1086 -----------------------------------------
+    11 files changed, 74 insertions(+), 1139 deletions(-)
+지운 이름을 부르는 곳(src · tools · index.html 에서 BODY.maxAccel · GAIT.kv · torsoPlated · rayHull · .vTD · support_measure): 코드 0 — 주석 두 줄만(tools/sim/getup_probe.mjs:3 · chain_ledger.mjs:10 의 '옛 support_measure')
+지운 설정 이름 reachSlow 가 남은 주석: src/gait.js 861 · 1471 · 1551 · tools/sim/it_gait_open.mjs 64
+
+## 2. 시험 전체 (npm test)
+# tests 1012
+# pass 999
+# fail 13
+# duration_ms 507159.12506
+# 아는 깨짐 대조: 실패 13 · 목록 13 · 새로 깨짐 0 · 새로 고쳐짐 0
+test exit 0 508s
+
+## 3. 관문 (bash tools/gate/measure.sh --check) — 6b6d9553 의 값: fights12 · match_twin 24b8c9c2 · ftd 3a9a9ca7 · hon c0f65a2c · team_fights db5c2725 · hon_share 0.7 · live c180781c
+fights12 24b8c9c2
+live c180781c
+ft 13b856f8
+ftd 3a9a9ca7
+hon c0f65a2c
+hon_share 0.7
+corr 12/12
+smoke 34/34
+smoke_hash 82583ac6
+match_twin 24b8c9c2
+team_fights db5c2725
+build 0
+namepolicy 0
+GATE OK
+gate exit 0 625s
+
+## 4. 빌드와 크기 (npm run build)
+dist/assets/main-GK1TmGox.js                       86.26 kB │ gzip:    28.27 kB
+dist/assets/main-D3PoaBrV.js                    3,632.20 kB │ gzip: 1,349.45 kB
+✓ built in 1.16s
+{"pwa":true,"version":"5cecc9847d07a8966e8e75ca","files":494,"totalBytes":10543946,"legacyFiles":6,"legacyBytes":1511195}
+dist: 502 파일 · 12128710 B   (12/15 23dfd501: 502 파일 · 12,123,521 B · 처음 받기 494 파일 · 10,538,757 B · 주 묶음 3,627.13 kB)
+저장소(git ls-tree -r -l origin/main): 3478 파일 · 194350946 B   (12/13: 3,475 파일 · 194,200,045 B)
+원격 가지(git ls-remote --heads origin): 269   (12/20: 268)
+
+## 5. 물리 한 걸음 — 노드 (node tools/sim/honesty.mjs --scene=perf · 긴칼 · 12/15 와 같은 방법 · 두 커밋을 번갈아 세 번)
+23dfd501 1: 
+bdcc91c5 1: 
+23dfd501 2: 
+bdcc91c5 2: 
+23dfd501 3: 
+bdcc91c5 3: 
+가운데: 23dfd501 1.326 ms · bdcc91c5 1.328 ms — 번마다의 흔들림(1.256 ~ 1.374) 안 · 느려지지 않음
+(12/26 에 잰 달아남 제동의 앞뒤는 다른 장면 — team_perf 1:1 · 평균 0.795 → 0.818 ms · evidence/2026-12-26)
+
+## 6. 폰 조건 — 브라우저 (evidence/2026-11-21/perf/P_measure.mjs 를 브라우저 묶음만 이 기계 것으로 바꿔 씀 · 844×390 · CPU 4 배 느림 · 그리는 판을 줄인 꼴 · AI 대 AI 15 초 · 1:1 · 헤드리스 소프트웨어 그래픽 · 기계를 비우고 하나씩)
+courtyard r4 TINY dpr3: fps 11.9/8.6 frame 83.89ms phys 38.56 render 13.61 speed 60.61% calls 324(329) tris 135k(137k) prog 34 geo 190 tex 15 lights 2 {"HemisphereLight":1,"DirectionalLight":1} shadow [DirectionalLight:1024x1024] meshes 181/216 castSh 145 pts 5 transp 30 add 10 mats 203 main task 84.03 script 58.57 steps 6 heap 158.2MB gc 10/0 32.9ms dHeap -7.09 canvas 8x4 end {"state":"fight","pAlive":true,"eAlive":true,"simTime":11.5}  
+sluice_night r4 TINY dpr3: fps 11.6/10 frame 85.9ms phys 38.76 render 11.7 speed 59.62% calls 278(298) tris 203k(206k) prog 36 geo 158 tex 17 lights 2 {"HemisphereLight":1,"DirectionalLight":1} shadow [DirectionalLight:1024x1024] meshes 147/182 castSh 131 pts 6 transp 45 add 25 mats 188 main task 86.37 script 54.64 steps 6 heap 128.9MB gc 3/0 11.1ms dHeap -0.79 canvas 8x4 end {"state":"fight","pAlive":true,"eAlive":true,"simTime":11.3}  
+물리 한 스텝(4 배 느림): courtyard 38.56 ÷ 6 = 6.43 ms · sluice_night 38.76 ÷ 6 = 6.46 ms   (11/21 새 무대 열둘: 5.3 ~ 6.6 ms — 기계가 달라 크기만 견줌)
+그리기 호출 · 삼각형: courtyard 324 · 135천 · sluice_night 278 · 203천   (12/15: 323 · 135천 / 277 · 202천 — 같음)
+못 잰 것: 생사전 맵의 넷 · 여섯 판 프레임 시간(여러 몸을 세우는 재기 대본이 남아 있지 않음) · 메모리 견줌 · 실제 폰
+
+## 7. 사람 입력 표시(humanInput)를 읽는 줄 (grep -rn humanInput src — 스물다섯 줄 · 주석 열하나 · 코드 열넷)
+src/jp_tank.js:15: return !!f?.humanInput && f.swordArt?.tradition === 'japanese' && !kitOff(f, 'jpRock');
+src/de_dirty.js:12: export const deDirtyBody = (f, key) => (f?.aiControlled ? !!f.aiCtl?.planDe && !kitOff(f, key) : !!f?.humanInput && !kitOff(f, key)) && f.swordArt?.tr
+src/fighter.js:651: if (o.human === true) this.humanInput = true; // 사람 입력이 모는 몸 (main.js — 기력 회복 사람 값 stamina.js recoverRate · 사장님
+src/fighter.js:1814: if (this.humanInput && !this.aiControlled) humanPickup(this); // 사람 저절로 줍기 (11/18 사장님 — 칼 곁(PICKUP.near)이면 입력과 무
+src/fighter.js:1836: if ((this.humanInput && !this.aiControlled) || this.run || this.runReach > 0) runStep(this, dt); // 뛰기 (11/18 — src/run.js: 들어감 · 나감 
+src/unique_assist.js:1335: const lo = f.humanInput ? CLOSE.startD : SECRET.mordCloseN ?? 0; // 11/14 1 m 규칙(1 m 안은 손잡이 찍기만)이 켜진 사람 몸은 띠 아�
+src/close_hold.js:22: export const closeRulesOn = (f) => !!f.humanInput || !!f.aiControlled;
+src/close_hold.js:26: const v = f.humanInput ? CLOSE.startD : f.aiControlled ? CLOSE.startAI : null;
+src/close_hold.js:85: if (!f.humanInput) return { lock: false, near: false, secretOk: true, mordThru: false };
+src/school_passive.js:108: return this.on('japanese') && (this.ai || !!this.f.humanInput);
+src/gait.js:466: if (this.f.humanInput || this.f.aiControlled) return; // 11/14 사장님 '간격 잡기를 파고들기로 바꿔' — 사람 · AI 모두 옛 간격 
+src/gait.js:932: const digOk = !this.walking && f.humanInput && !!mv && !this.burstBrake && !f.feetHeld && !(f.finish?.amt > 0.5) && footworkTradition(f) === 'german' 
+src/stamina.js:18: return (f.aiControlled ? STAMINA.recoverPerSecond : f.humanInput ? STAMINA.humanRecoverPerSecond : STAMINA.playerRecoverPerSecond) * huntRegenK(f); //
+src/stamina.js:335: return this.fighter.humanInput ? Math.max(STAMINA.strokeTravel, STAMINA.humanStrokeMin ?? 0) : STAMINA.strokeTravel;
