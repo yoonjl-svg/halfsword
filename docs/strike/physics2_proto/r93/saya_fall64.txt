@@ -1,0 +1,8 @@
+# 칼집 동작 대본(tools/sim/iai_obi.mjs sayaScript)에서 대본이 쓰러뜨리기 앞(뒷걸음 · 붙기 장면)에 몸이 제풀에 넘어진 판 — 걷는 장면 길이를 0.025 s 씩 늘린 64 가지 길 × 두 무기 (12/16 08:27 UTC · 재기만 · 대본 r93/saya_fall.mjs)
+# 본판($S/r90/main)
+{"weapon":"uchigatana","aid":"","n":64,"fell":4,"fellAt":"32:clinch@3.06 42:back@0.60 50:back@0.47 57:back@0.01","noClinch":0,"tiltMean":22.4}
+{"weapon":"monohoshizao","aid":"","n":64,"fell":0,"fellAt":"","noClinch":0,"tiltMean":21}
+# 굳힌 덩이 2 꼴($S/r92/c2 — 제동 0.2 + 첫걸음 0.2)
+{"weapon":"uchigatana","aid":"","n":64,"fell":3,"fellAt":"1:clinch@1.40 48:clinch@3.37 63:back@0.01","noClinch":1,"tiltMean":22.9}
+{"weapon":"monohoshizao","aid":"","n":64,"fell":5,"fellAt":"9:clinch@0.10 10:back@0.55 40:back@0.65 47:back@0.62 48:back@0.68","noClinch":1,"tiltMean":25.9}
+# 읽기: 본판도 128 판 가운데 4 판은 제풀에 넘어짐(우치가타나 4 · 모노호시자오 0) · 굳힌 꼴 8 판(3 · 5) — 흔들림 자(|4| < 2√12 = 6.9) 안이라 가를 수 없음. iai_obi ⑤ 가 굳힌 꼴에서 깨지는 것은 대본의 기본 길(씨앗 1)이 그 넘어지는 길 가운데 하나에 든 것.
