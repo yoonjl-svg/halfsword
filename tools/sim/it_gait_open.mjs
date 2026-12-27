@@ -61,7 +61,7 @@ function apply(v) {
 }
 
 let rec = null;
-// 걸음이 가려는 속도를 얼마나 바꾸나: update 들어갈 때 · 나올 때 가려는 속도 크기(빠른 디딤 몸 빠르기 × · 붙잡기 반사 뒤 느림 slow · reachSlow 가 섞인 값)
+// 걸음이 가려는 속도를 얼마나 바꾸나: update 들어갈 때 · 나올 때 가려는 속도 크기(빠른 디딤 몸 빠르기 × · 붙잡기 반사 뒤 느림 slow 가 섞인 값)
 const U0 = Gait.prototype.update;
 Gait.prototype.update = function (dt, want, fwd, rgt) {
   const a = Math.hypot(want.x, want.z);

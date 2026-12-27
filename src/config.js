@@ -778,7 +778,8 @@ export const COMBAT = {
 // 진짜 균형: 무게중심이 향하는 곳(캡처 포인트)이 발 밖으로 나가면 비틀거리며 발을 딛고,
 // 너무 멀리 나가면 넘어진다.
 // 선언된 밖 도움 (물리 2.0 · 11/24 — 사장님 확인 전: docs/strike/owner_open_questions.md 9 번).
-//  서기 · 걷기 · 싸움에서 몸무게를 받치고 몸을 옮기는 것은 다리만 한다(밖 힘 0). 밖에서 거는 것은 아래 둘뿐이고, 둘 다 크기를 못박아 심판 장부(tools/sim/honesty.mjs 갈래 aid · tools/sim/aid_ledger.mjs)에 찍힌다.
+//  서기 · 걷기 · 싸움에서 몸무게를 받치고 몸을 옮기는 것은 다리만 한다(밖 힘 0). 밖에서 거는 것은 아래 여섯(ⓐ 일어서기 · ⓑ 서 있는 동안의 나머지 · ⓒ 멈춤 제동 · ⓒ 첫걸음 밀기 · ⓓ 박찬 걸음 밀기 · ⓔ 달아남 제동)뿐이고, 모두 크기를 못박아 심판 장부(tools/sim/honesty.mjs 갈래 aid · tools/sim/aid_ledger.mjs)에 찍힌다.
+//  설정 이름 ↔ 기록 이름(src/fighter.js AID_NAMES · honesty --aids 표): liftMax · torqueMax ↔ riseLift · riseTilt / yawMax · tiltMax ↔ standRest / brakeMax ↔ stopBrake / goMax ↔ firstStep / kickMax ↔ kickPush / fleeMax ↔ fleeBrake
 //  ⓐ 일어서기: 쓰러졌다 일어서는 동안(getup) · 무릎 꿇고 버티는 동안(kneel) · 선 뒤 after s 만 골반을 위로 들고(liftMax) 세운다(torqueMax). 진짜 일어서기(관절 토크만)가 되면 지운다.
 //    잰 값: 이 상한 · after 1.5 에서 짓는 쪽 묶음 23/24 ('도움이 끝난 뒤 2 s 를 버틴 판'으로 잰 값). 일어서는 동안 드는 힘 평균 체중의 42 ~ 53 % · 세우는 토크 평균 184 ~ 256 N·m (선임 기록 physics2_round3 §3).
 //    선 뒤 after s 동안은 창의 앞 절반은 그대로, 뒤 절반에 0 까지 줄어든다(드는 힘 · 세우는 토크 모두 — 넷째 판 · fighter.js driveAid · 잰 값 physics-2 가지의 docs/strike/physics2_notes/r4_balance.md).
