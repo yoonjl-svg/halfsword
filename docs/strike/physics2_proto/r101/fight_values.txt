@@ -189,6 +189,7 @@
   cutcombo_zweihander          vMean 1.05 → 0.99 · 그 밖 stamMin
   reverse_longsword            vMean 0.5 → 0.47 · 그 밖 vLow
   reverse_zweihander           vMean 0.52 → 0.48 · vTop 1.28 → 1.27 · 그 밖 vLow
+- 요약 줄에 안 잡히는 걷다 찌르기 8 줄(wt_*)은 따로 견줌: 8 / 8 글자까지 같음 → 모두 51 / 59 같음.
 - 달라진 동작의 64 판씩은 안 돌림(요청할 꼴이 아니므로).
 
 원본: raw/c5.tar.gz(후보의 표준 · 결투 · 칸 · 지친 몸 · 동작 / 본판의 지친 몸 / 뒷걸음 몫을 뺀 표본 / 도움 장부)
