@@ -1,0 +1,60 @@
+[ -s $S/w/c6/std/fall_aid_7000.json ] ||| cd $S/v/c6 && node tools/sim/fall_context.mjs --fights=48 --offset=7000 --rows --all --json=$S/w/c6/std/fall_aid_7000.json > $S/w/c6/std/fall_aid_7000.txt 2>&1
+[ -s $S/w/c6/std/fall_aid_7050.json ] ||| cd $S/v/c6 && node tools/sim/fall_context.mjs --fights=48 --offset=7050 --rows --all --json=$S/w/c6/std/fall_aid_7050.json > $S/w/c6/std/fall_aid_7050.txt 2>&1
+[ -s $S/w/c6/std/fall_aid_7100.json ] ||| cd $S/v/c6 && node tools/sim/fall_context.mjs --fights=48 --offset=7100 --rows --all --json=$S/w/c6/std/fall_aid_7100.json > $S/w/c6/std/fall_aid_7100.txt 2>&1
+[ -s $S/w/c6/std/fall_aid_7150.json ] ||| cd $S/v/c6 && node tools/sim/fall_context.mjs --fights=48 --offset=7150 --rows --all --json=$S/w/c6/std/fall_aid_7150.json > $S/w/c6/std/fall_aid_7150.txt 2>&1
+[ -s $S/w/c6/std/fall_aid_7200.json ] ||| cd $S/v/c6 && node tools/sim/fall_context.mjs --fights=48 --offset=7200 --rows --all --json=$S/w/c6/std/fall_aid_7200.json > $S/w/c6/std/fall_aid_7200.txt 2>&1
+[ -s $S/w/c6/std/fall_aid_7250.json ] ||| cd $S/v/c6 && node tools/sim/fall_context.mjs --fights=48 --offset=7250 --rows --all --json=$S/w/c6/std/fall_aid_7250.json > $S/w/c6/std/fall_aid_7250.txt 2>&1
+[ -s $S/w/c6/std/fall_aid_7300.json ] ||| cd $S/v/c6 && node tools/sim/fall_context.mjs --fights=48 --offset=7300 --rows --all --json=$S/w/c6/std/fall_aid_7300.json > $S/w/c6/std/fall_aid_7300.txt 2>&1
+[ -s $S/w/c6/std/fall_aid_7350.json ] ||| cd $S/v/c6 && node tools/sim/fall_context.mjs --fights=48 --offset=7350 --rows --all --json=$S/w/c6/std/fall_aid_7350.json > $S/w/c6/std/fall_aid_7350.txt 2>&1
+[ -s $S/w/c6/std/fall_aid_7400.json ] ||| cd $S/v/c6 && node tools/sim/fall_context.mjs --fights=48 --offset=7400 --rows --all --json=$S/w/c6/std/fall_aid_7400.json > $S/w/c6/std/fall_aid_7400.txt 2>&1
+[ -s $S/w/c6/std/fall_aid_7450.json ] ||| cd $S/v/c6 && node tools/sim/fall_context.mjs --fights=48 --offset=7450 --rows --all --json=$S/w/c6/std/fall_aid_7450.json > $S/w/c6/std/fall_aid_7450.txt 2>&1
+[ -s $S/w/c6/std/fall_aid_7500.json ] ||| cd $S/v/c6 && node tools/sim/fall_context.mjs --fights=48 --offset=7500 --rows --all --json=$S/w/c6/std/fall_aid_7500.json > $S/w/c6/std/fall_aid_7500.txt 2>&1
+[ -s $S/w/c6/std/fall_aid_7550.json ] ||| cd $S/v/c6 && node tools/sim/fall_context.mjs --fights=48 --offset=7550 --rows --all --json=$S/w/c6/std/fall_aid_7550.json > $S/w/c6/std/fall_aid_7550.txt 2>&1
+[ -s $S/w/c6/std/fall_aid_7600.json ] ||| cd $S/v/c6 && node tools/sim/fall_context.mjs --fights=48 --offset=7600 --rows --all --json=$S/w/c6/std/fall_aid_7600.json > $S/w/c6/std/fall_aid_7600.txt 2>&1
+[ -s $S/w/c6/std/fall_aid_7650.json ] ||| cd $S/v/c6 && node tools/sim/fall_context.mjs --fights=48 --offset=7650 --rows --all --json=$S/w/c6/std/fall_aid_7650.json > $S/w/c6/std/fall_aid_7650.txt 2>&1
+[ -s $S/w/c6/std/fall_aid_7700.json ] ||| cd $S/v/c6 && node tools/sim/fall_context.mjs --fights=48 --offset=7700 --rows --all --json=$S/w/c6/std/fall_aid_7700.json > $S/w/c6/std/fall_aid_7700.txt 2>&1
+[ -s $S/w/c6/std/fall_aid_7750.json ] ||| cd $S/v/c6 && node tools/sim/fall_context.mjs --fights=48 --offset=7750 --rows --all --json=$S/w/c6/std/fall_aid_7750.json > $S/w/c6/std/fall_aid_7750.txt 2>&1
+[ -s $S/w/c6/std/fall_aid_7800.json ] ||| cd $S/v/c6 && node tools/sim/fall_context.mjs --fights=48 --offset=7800 --rows --all --json=$S/w/c6/std/fall_aid_7800.json > $S/w/c6/std/fall_aid_7800.txt 2>&1
+[ -s $S/w/c6/std/fall_aid_7850.json ] ||| cd $S/v/c6 && node tools/sim/fall_context.mjs --fights=48 --offset=7850 --rows --all --json=$S/w/c6/std/fall_aid_7850.json > $S/w/c6/std/fall_aid_7850.txt 2>&1
+[ -s $S/w/c6/std/fall_aid_7900.json ] ||| cd $S/v/c6 && node tools/sim/fall_context.mjs --fights=48 --offset=7900 --rows --all --json=$S/w/c6/std/fall_aid_7900.json > $S/w/c6/std/fall_aid_7900.txt 2>&1
+[ -s $S/w/c6/std/fall_aid_7950.json ] ||| cd $S/v/c6 && node tools/sim/fall_context.mjs --fights=48 --offset=7950 --rows --all --json=$S/w/c6/std/fall_aid_7950.json > $S/w/c6/std/fall_aid_7950.txt 2>&1
+[ -s $S/w/c6/std/fall_aid_8600.json ] ||| cd $S/v/c6 && node tools/sim/fall_context.mjs --fights=48 --offset=8600 --rows --all --json=$S/w/c6/std/fall_aid_8600.json > $S/w/c6/std/fall_aid_8600.txt 2>&1
+[ -s $S/w/c6/std/fall_aid_8650.json ] ||| cd $S/v/c6 && node tools/sim/fall_context.mjs --fights=48 --offset=8650 --rows --all --json=$S/w/c6/std/fall_aid_8650.json > $S/w/c6/std/fall_aid_8650.txt 2>&1
+[ -s $S/w/c6/std/fall_aid_8700.json ] ||| cd $S/v/c6 && node tools/sim/fall_context.mjs --fights=48 --offset=8700 --rows --all --json=$S/w/c6/std/fall_aid_8700.json > $S/w/c6/std/fall_aid_8700.txt 2>&1
+[ -s $S/w/c6/std/fall_aid_8750.json ] ||| cd $S/v/c6 && node tools/sim/fall_context.mjs --fights=48 --offset=8750 --rows --all --json=$S/w/c6/std/fall_aid_8750.json > $S/w/c6/std/fall_aid_8750.txt 2>&1
+[ $(grep -c '^{' $S/w/c6/std/dt_aid_9581.txt 2>/dev/null || echo 0) -ge 48 ] ||| node docs/strike/physics2_proto/r68/duel_tally.mjs $S/v/c6 9581 9628 > $S/w/c6/std/dt_aid_9581.txt 2>&1
+[ $(grep -c '^{' $S/w/c6/std/dt_aid_9629.txt 2>/dev/null || echo 0) -ge 48 ] ||| node docs/strike/physics2_proto/r68/duel_tally.mjs $S/v/c6 9629 9676 > $S/w/c6/std/dt_aid_9629.txt 2>&1
+[ $(grep -c '^{' $S/w/c6/std/dt_aid_9677.txt 2>/dev/null || echo 0) -ge 48 ] ||| node docs/strike/physics2_proto/r68/duel_tally.mjs $S/v/c6 9677 9724 > $S/w/c6/std/dt_aid_9677.txt 2>&1
+[ $(grep -c '^{' $S/w/c6/std/dt_aid_9725.txt 2>/dev/null || echo 0) -ge 48 ] ||| node docs/strike/physics2_proto/r68/duel_tally.mjs $S/v/c6 9725 9772 > $S/w/c6/std/dt_aid_9725.txt 2>&1
+[ $(grep -c '^{' $S/w/c6/std/dt_aid_9773.txt 2>/dev/null || echo 0) -ge 48 ] ||| node docs/strike/physics2_proto/r68/duel_tally.mjs $S/v/c6 9773 9820 > $S/w/c6/std/dt_aid_9773.txt 2>&1
+[ $(grep -c '^{' $S/w/c6/std/dt_aid_9821.txt 2>/dev/null || echo 0) -ge 48 ] ||| node docs/strike/physics2_proto/r68/duel_tally.mjs $S/v/c6 9821 9868 > $S/w/c6/std/dt_aid_9821.txt 2>&1
+[ $(grep -c '^{' $S/w/c6/std/dt_aid_9869.txt 2>/dev/null || echo 0) -ge 48 ] ||| node docs/strike/physics2_proto/r68/duel_tally.mjs $S/v/c6 9869 9916 > $S/w/c6/std/dt_aid_9869.txt 2>&1
+[ $(grep -c '^{' $S/w/c6/std/dt_aid_9917.txt 2>/dev/null || echo 0) -ge 48 ] ||| node docs/strike/physics2_proto/r68/duel_tally.mjs $S/v/c6 9917 9964 > $S/w/c6/std/dt_aid_9917.txt 2>&1
+[ $(grep -c '^{' $S/w/c6/std/dt_aid_10001.txt 2>/dev/null || echo 0) -ge 48 ] ||| node docs/strike/physics2_proto/r68/duel_tally.mjs $S/v/c6 10001 10048 > $S/w/c6/std/dt_aid_10001.txt 2>&1
+[ $(grep -c '^{' $S/w/c6/std/dt_aid_10049.txt 2>/dev/null || echo 0) -ge 48 ] ||| node docs/strike/physics2_proto/r68/duel_tally.mjs $S/v/c6 10049 10096 > $S/w/c6/std/dt_aid_10049.txt 2>&1
+[ $(grep -c '^{' $S/w/c6/std/dt_aid_10097.txt 2>/dev/null || echo 0) -ge 48 ] ||| node docs/strike/physics2_proto/r68/duel_tally.mjs $S/v/c6 10097 10144 > $S/w/c6/std/dt_aid_10097.txt 2>&1
+[ $(grep -c '^{' $S/w/c6/std/dt_aid_10145.txt 2>/dev/null || echo 0) -ge 48 ] ||| node docs/strike/physics2_proto/r68/duel_tally.mjs $S/v/c6 10145 10192 > $S/w/c6/std/dt_aid_10145.txt 2>&1
+[ $(grep -c '^{' $S/w/c6/std/dt_aid_10193.txt 2>/dev/null || echo 0) -ge 48 ] ||| node docs/strike/physics2_proto/r68/duel_tally.mjs $S/v/c6 10193 10240 > $S/w/c6/std/dt_aid_10193.txt 2>&1
+[ $(grep -c '^{' $S/w/c6/std/dt_aid_10241.txt 2>/dev/null || echo 0) -ge 48 ] ||| node docs/strike/physics2_proto/r68/duel_tally.mjs $S/v/c6 10241 10288 > $S/w/c6/std/dt_aid_10241.txt 2>&1
+[ $(grep -c '^{' $S/w/c6/std/dt_aid_10289.txt 2>/dev/null || echo 0) -ge 48 ] ||| node docs/strike/physics2_proto/r68/duel_tally.mjs $S/v/c6 10289 10336 > $S/w/c6/std/dt_aid_10289.txt 2>&1
+[ $(grep -c '^{' $S/w/c6/std/dt_aid_10337.txt 2>/dev/null || echo 0) -ge 48 ] ||| node docs/strike/physics2_proto/r68/duel_tally.mjs $S/v/c6 10337 10384 > $S/w/c6/std/dt_aid_10337.txt 2>&1
+[ $(grep -c '^{' $S/w/c6/std/dt_aid_10385.txt 2>/dev/null || echo 0) -ge 48 ] ||| node docs/strike/physics2_proto/r68/duel_tally.mjs $S/v/c6 10385 10432 > $S/w/c6/std/dt_aid_10385.txt 2>&1
+[ $(grep -c '^{' $S/w/c6/std/dt_aid_10433.txt 2>/dev/null || echo 0) -ge 48 ] ||| node docs/strike/physics2_proto/r68/duel_tally.mjs $S/v/c6 10433 10480 > $S/w/c6/std/dt_aid_10433.txt 2>&1
+[ $(grep -c '^{' $S/w/c6/std/dt_aid_10481.txt 2>/dev/null || echo 0) -ge 48 ] ||| node docs/strike/physics2_proto/r68/duel_tally.mjs $S/v/c6 10481 10528 > $S/w/c6/std/dt_aid_10481.txt 2>&1
+[ $(grep -c '^{' $S/w/c6/std/dt_aid_10529.txt 2>/dev/null || echo 0) -ge 48 ] ||| node docs/strike/physics2_proto/r68/duel_tally.mjs $S/v/c6 10529 10576 > $S/w/c6/std/dt_aid_10529.txt 2>&1
+[ $(grep -c '^{' $S/w/c6/std/dt_aid_10577.txt 2>/dev/null || echo 0) -ge 48 ] ||| node docs/strike/physics2_proto/r68/duel_tally.mjs $S/v/c6 10577 10624 > $S/w/c6/std/dt_aid_10577.txt 2>&1
+[ $(grep -c '^{' $S/w/c6/std/dt_aid_10625.txt 2>/dev/null || echo 0) -ge 48 ] ||| node docs/strike/physics2_proto/r68/duel_tally.mjs $S/v/c6 10625 10672 > $S/w/c6/std/dt_aid_10625.txt 2>&1
+[ $(grep -c '^{' $S/w/c6/std/dt_aid_10673.txt 2>/dev/null || echo 0) -ge 48 ] ||| node docs/strike/physics2_proto/r68/duel_tally.mjs $S/v/c6 10673 10720 > $S/w/c6/std/dt_aid_10673.txt 2>&1
+[ $(grep -c '^{' $S/w/c6/std/dt_aid_10721.txt 2>/dev/null || echo 0) -ge 48 ] ||| node docs/strike/physics2_proto/r68/duel_tally.mjs $S/v/c6 10721 10768 > $S/w/c6/std/dt_aid_10721.txt 2>&1
+[ $(grep -c '^{' $S/w/c6/std/dt_aid_10769.txt 2>/dev/null || echo 0) -ge 48 ] ||| node docs/strike/physics2_proto/r68/duel_tally.mjs $S/v/c6 10769 10816 > $S/w/c6/std/dt_aid_10769.txt 2>&1
+[ $(grep -c '^{' $S/w/c6/std/dt_aid_10817.txt 2>/dev/null || echo 0) -ge 48 ] ||| node docs/strike/physics2_proto/r68/duel_tally.mjs $S/v/c6 10817 10864 > $S/w/c6/std/dt_aid_10817.txt 2>&1
+[ $(grep -c '^{' $S/w/c6/std/dt_aid_10865.txt 2>/dev/null || echo 0) -ge 48 ] ||| node docs/strike/physics2_proto/r68/duel_tally.mjs $S/v/c6 10865 10912 > $S/w/c6/std/dt_aid_10865.txt 2>&1
+[ $(grep -c '^{' $S/w/c6/std/dt_aid_10913.txt 2>/dev/null || echo 0) -ge 48 ] ||| node docs/strike/physics2_proto/r68/duel_tally.mjs $S/v/c6 10913 10960 > $S/w/c6/std/dt_aid_10913.txt 2>&1
+[ $(grep -c '^{' $S/w/c6/std/dt_aid_10961.txt 2>/dev/null || echo 0) -ge 48 ] ||| node docs/strike/physics2_proto/r68/duel_tally.mjs $S/v/c6 10961 11008 > $S/w/c6/std/dt_aid_10961.txt 2>&1
+[ $(grep -c '^{' $S/w/c6/std/dt_aid_11009.txt 2>/dev/null || echo 0) -ge 48 ] ||| node docs/strike/physics2_proto/r68/duel_tally.mjs $S/v/c6 11009 11056 > $S/w/c6/std/dt_aid_11009.txt 2>&1
+[ $(grep -c '^{' $S/w/c6/std/dt_aid_11057.txt 2>/dev/null || echo 0) -ge 48 ] ||| node docs/strike/physics2_proto/r68/duel_tally.mjs $S/v/c6 11057 11104 > $S/w/c6/std/dt_aid_11057.txt 2>&1
+[ $(grep -c '^{' $S/w/c6/std/dt_aid_11105.txt 2>/dev/null || echo 0) -ge 48 ] ||| node docs/strike/physics2_proto/r68/duel_tally.mjs $S/v/c6 11105 11152 > $S/w/c6/std/dt_aid_11105.txt 2>&1
+[ $(grep -c '^{' $S/w/c6/std/dt_aid_11153.txt 2>/dev/null || echo 0) -ge 48 ] ||| node docs/strike/physics2_proto/r68/duel_tally.mjs $S/v/c6 11153 11200 > $S/w/c6/std/dt_aid_11153.txt 2>&1
+[ $(grep -c '^{' $S/w/c6/std/dt_aid_11201.txt 2>/dev/null || echo 0) -ge 48 ] ||| node docs/strike/physics2_proto/r68/duel_tally.mjs $S/v/c6 11201 11248 > $S/w/c6/std/dt_aid_11201.txt 2>&1
+[ $(grep -c '^{' $S/w/c6/std/dt_aid_11249.txt 2>/dev/null || echo 0) -ge 48 ] ||| node docs/strike/physics2_proto/r68/duel_tally.mjs $S/v/c6 11249 11296 > $S/w/c6/std/dt_aid_11249.txt 2>&1
+[ $(grep -c '^{' $S/w/c6/std/dt_aid_11297.txt 2>/dev/null || echo 0) -ge 48 ] ||| node docs/strike/physics2_proto/r68/duel_tally.mjs $S/v/c6 11297 11344 > $S/w/c6/std/dt_aid_11297.txt 2>&1

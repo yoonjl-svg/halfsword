@@ -1,0 +1,18 @@
+[ -s $S/w/sp/c6_longsword.jsonl ] ||| node docs/strike/physics2_proto/r97/speed_table.mjs $S/v/c6 longsword all 6 2>/dev/null | grep '^{' > $S/w/sp/c6_longsword.jsonl
+[ -s $S/w/stp/c6_longsword.jsonl ] ||| node docs/strike/physics2_proto/r97/stop_table.mjs $S/v/c6 longsword fwd,back,tire1,tire2,plate 6 2>/dev/null | grep '^{' > $S/w/stp/c6_longsword.jsonl
+[ -s $S/w/sp/c6_rapier.jsonl ] ||| node docs/strike/physics2_proto/r97/speed_table.mjs $S/v/c6 rapier all 6 2>/dev/null | grep '^{' > $S/w/sp/c6_rapier.jsonl
+[ -s $S/w/stp/c6_rapier.jsonl ] ||| node docs/strike/physics2_proto/r97/stop_table.mjs $S/v/c6 rapier fwd,back,tire1,tire2,plate 6 2>/dev/null | grep '^{' > $S/w/stp/c6_rapier.jsonl
+[ -s $S/w/sp/c6_zweihander.jsonl ] ||| node docs/strike/physics2_proto/r97/speed_table.mjs $S/v/c6 zweihander all 6 2>/dev/null | grep '^{' > $S/w/sp/c6_zweihander.jsonl
+[ -s $S/w/stp/c6_zweihander.jsonl ] ||| node docs/strike/physics2_proto/r97/stop_table.mjs $S/v/c6 zweihander fwd,back,tire1,tire2,plate 6 2>/dev/null | grep '^{' > $S/w/stp/c6_zweihander.jsonl
+[ -s $S/w/sp/c6_uchigatana.jsonl ] ||| node docs/strike/physics2_proto/r97/speed_table.mjs $S/v/c6 uchigatana all 6 2>/dev/null | grep '^{' > $S/w/sp/c6_uchigatana.jsonl
+[ -s $S/w/stp/c6_uchigatana.jsonl ] ||| node docs/strike/physics2_proto/r97/stop_table.mjs $S/v/c6 uchigatana fwd,back,tire1,tire2,plate 6 2>/dev/null | grep '^{' > $S/w/stp/c6_uchigatana.jsonl
+[ -s $S/w/hon/c6_fight.txt ] ||| cd $S/v/c6 && node tools/sim/honesty.mjs --scene=fight --aids > $S/w/hon/c6_fight.txt 2>&1
+[ -s $S/w/hon/c6_fight_tire.txt ] ||| cd $S/v/c6 && node tools/sim/with_config.mjs STAMINA.max=-5 honesty.mjs --scene=fight --aids > $S/w/hon/c6_fight_tire.txt 2>&1
+[ -s $S/w/hon/c6_walk.txt ] ||| cd $S/v/c6 && node tools/sim/honesty.mjs --scene=walk --aids > $S/w/hon/c6_walk.txt 2>&1
+[ -s $S/w/hon/c6_walk_tire.txt ] ||| cd $S/v/c6 && node tools/sim/with_config.mjs STAMINA.max=-5 honesty.mjs --scene=walk --aids > $S/w/hon/c6_walk_tire.txt 2>&1
+[ -s $S/w/hon/c6_walkstop.txt ] ||| cd $S/v/c6 && node tools/sim/honesty.mjs --scene=walkstop --aids > $S/w/hon/c6_walkstop.txt 2>&1
+[ -s $S/w/hon/c6_walkstop_tire.txt ] ||| cd $S/v/c6 && node tools/sim/with_config.mjs STAMINA.max=-5 honesty.mjs --scene=walkstop --aids > $S/w/hon/c6_walkstop_tire.txt 2>&1
+[ -s $S/w/hon/c6_back.txt ] ||| cd $S/v/c6 && node tools/sim/honesty.mjs --scene=back --aids > $S/w/hon/c6_back.txt 2>&1
+[ -s $S/w/hon/c6_back_tire.txt ] ||| cd $S/v/c6 && node tools/sim/with_config.mjs STAMINA.max=-5 honesty.mjs --scene=back --aids > $S/w/hon/c6_back_tire.txt 2>&1
+[ -s $S/w/hon/c6_school.txt ] ||| cd $S/v/c6 && node tools/sim/honesty.mjs --scene=school --aids > $S/w/hon/c6_school.txt 2>&1
+[ -s $S/w/hon/c6_school_tire.txt ] ||| cd $S/v/c6 && node tools/sim/with_config.mjs STAMINA.max=-5 honesty.mjs --scene=school --aids > $S/w/hon/c6_school_tire.txt 2>&1
