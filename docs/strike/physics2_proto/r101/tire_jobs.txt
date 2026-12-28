@@ -1,0 +1,8 @@
+[ -s $S/w/ma/tire/f_7000.json ] ||| cd $S/v/ma && node tools/sim/with_config.mjs STAMINA.max=-5 fall_context.mjs --fights=48 --offset=7000 --rows --all --json=$S/w/ma/tire/f_7000.json > $S/w/ma/tire/f_7000.txt 2>&1
+[ -s $S/w/ma/tire/f_7050.json ] ||| cd $S/v/ma && node tools/sim/with_config.mjs STAMINA.max=-5 fall_context.mjs --fights=48 --offset=7050 --rows --all --json=$S/w/ma/tire/f_7050.json > $S/w/ma/tire/f_7050.txt 2>&1
+[ -s $S/w/ma/tire/f_7100.json ] ||| cd $S/v/ma && node tools/sim/with_config.mjs STAMINA.max=-5 fall_context.mjs --fights=48 --offset=7100 --rows --all --json=$S/w/ma/tire/f_7100.json > $S/w/ma/tire/f_7100.txt 2>&1
+[ -s $S/w/ma/tire/f_7150.json ] ||| cd $S/v/ma && node tools/sim/with_config.mjs STAMINA.max=-5 fall_context.mjs --fights=48 --offset=7150 --rows --all --json=$S/w/ma/tire/f_7150.json > $S/w/ma/tire/f_7150.txt 2>&1
+[ -s $S/w/c5/tire/f_7000.json ] ||| cd $S/v/c5 && node tools/sim/with_config.mjs STAMINA.max=-5 fall_context.mjs --fights=48 --offset=7000 --rows --all --json=$S/w/c5/tire/f_7000.json > $S/w/c5/tire/f_7000.txt 2>&1
+[ -s $S/w/c5/tire/f_7050.json ] ||| cd $S/v/c5 && node tools/sim/with_config.mjs STAMINA.max=-5 fall_context.mjs --fights=48 --offset=7050 --rows --all --json=$S/w/c5/tire/f_7050.json > $S/w/c5/tire/f_7050.txt 2>&1
+[ -s $S/w/c5/tire/f_7100.json ] ||| cd $S/v/c5 && node tools/sim/with_config.mjs STAMINA.max=-5 fall_context.mjs --fights=48 --offset=7100 --rows --all --json=$S/w/c5/tire/f_7100.json > $S/w/c5/tire/f_7100.txt 2>&1
+[ -s $S/w/c5/tire/f_7150.json ] ||| cd $S/v/c5 && node tools/sim/with_config.mjs STAMINA.max=-5 fall_context.mjs --fights=48 --offset=7150 --rows --all --json=$S/w/c5/tire/f_7150.json > $S/w/c5/tire/f_7150.txt 2>&1

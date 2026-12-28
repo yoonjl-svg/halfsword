@@ -1,0 +1,3 @@
+[ -s $S/w/ma/std/fall_aid_7000.json ] ||| cd $S/v/ma && node tools/sim/fall_context.mjs --fights=48 --offset=7000 --rows --all --json=$S/w/ma/std/fall_aid_7000.json > $S/w/ma/std/fall_aid_7000.txt 2>&1
+[ $(grep -c '^{' $S/w/ma/std/dt_aid_9725.txt 2>/dev/null || echo 0) -ge 48 ] ||| node docs/strike/physics2_proto/r68/duel_tally.mjs $S/v/ma 9725 9772 > $S/w/ma/std/dt_aid_9725.txt 2>&1
+[ $(grep -c '"fights":16' $S/w/ma/cells/zw_h0_1.json 2>/dev/null || echo 0) -ge 1 ] ||| X=0 node docs/strike/physics2_proto/r78/mord_chain.mjs $S/v/ma zweihander zweihander 1 16 2>/dev/null | grep '^{' > $S/w/ma/cells/zw_h0_1.json
