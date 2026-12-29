@@ -119,7 +119,7 @@
 
 | 무엇 | 값이 있는 곳 | 다시 열 때 처음 할 일 |
 |---|---|---|
-| **느려짐 배율**(덩이 5 · N-057) | 패치 `r97/chunk5_on_main.patch` · `r98/chunk5_ramp_on_main.patch` · 빠르기 표 `r97/speed_table_values.txt` · 싸움 `r97/fight_values.txt` · `r98/leg_share_values.txt` · 대본 §15-176 ~ §15-199 | 패치를 6b6d9553 위에 다시 떠 표준 576 판부터(다리의 아픔을 뺀 뒤에는 넘어짐이 300 → 299 로 안 늚 — 12/17) |
+| **느려짐 배율**(덩이 5 · N-057) | 패치 `r97/chunk5_on_main.patch` · `r98/chunk5_ramp_on_main.patch` · 빠르기 표 `r97/speed_table_values.txt` · 싸움 `r97/fight_values.txt` · `r98/leg_share_values.txt` · 대본 §15-176 ~ §15-199 | **12/29 에 다시 염(사장님 "넣어" · "그래") — 아직 본판에 안 듦.** 뒷걸음 0.7 까지 넣은 꼴은 제풀에 넘어짐 171 → 219 로 문을 못 넘음(`r101/fight_values.txt`). 뒷걸음만 뺀 꼴(`r102/slow_on_main.patch`)은 싸움 · 걸음 · 도움의 문은 모두 섰으나 시험 하나(제비 베기 견줌 판)를 새로 깨뜨림(`r102/fight_values.txt`) → 감사에 물음 |
 | **뛰기**(덩이 6) | 패치 `r99/run_aid_probe.patch` · 값 `r99/run_values.txt` · 탐침 `r99/run_kick_probe.mjs` · 대본 §15-209 ~ §15-221 | 가장 나은 꼴(한도 2.1 · 세우는 토크 50 · 미는 힘 0.05 · 놓은 뒤 제동 0.2)에서 레이피어가 놓은 뒤 넘어지는 까닭 — 이제 본판에 든 달아남 제동 위에서 다시 |
 | **붙는 싸움**(덩이 4) | 걷는 밀기 `r84/mock/close.patch` · 첫 판 13-2 · 13-3 · 13-6 · AI 의 뜻 `r83` | 지금 본판의 붙은 몫 · 누르기부터 다시(그 뒤 넘어짐이 반 넘게 줄어 바탕이 바뀜) · 80 N 은 넘어짐 238 → 301 이라 접었음 |
 | **박힌 칼의 남은 긴 판** | `r98/stuck_rest_values.txt` · `r96/stuck_values.txt` | 레이피어 대 AI 64 판에서 1 s 넘게 몸 안인 네다섯 판을 하나씩 — 대부분 박힘이 아니라 상대가 칼끝을 밀며 서 있는 것(가장 긴 것 2.9 s) |
