@@ -1,0 +1,34 @@
+cd <지금 본판 사본 e68509ea> && nice -n 10 node tools/sim/fall_context.mjs --fights=6 --offset=0 --json=<임시 칸>/score/fall_0.json > <임시 칸>/score/fall_0.txt 2>&1; echo fall 0 $? >> <임시 칸>/score/done.txt
+cd <지금 본판 사본 e68509ea> && nice -n 10 node tools/sim/fall_context.mjs --fights=6 --offset=6 --json=<임시 칸>/score/fall_6.json > <임시 칸>/score/fall_6.txt 2>&1; echo fall 6 $? >> <임시 칸>/score/done.txt
+cd <지금 본판 사본 e68509ea> && nice -n 10 node tools/sim/fall_context.mjs --fights=6 --offset=12 --json=<임시 칸>/score/fall_12.json > <임시 칸>/score/fall_12.txt 2>&1; echo fall 12 $? >> <임시 칸>/score/done.txt
+cd <지금 본판 사본 e68509ea> && nice -n 10 node tools/sim/fall_context.mjs --fights=6 --offset=18 --json=<임시 칸>/score/fall_18.json > <임시 칸>/score/fall_18.txt 2>&1; echo fall 18 $? >> <임시 칸>/score/done.txt
+cd <지금 본판 사본 e68509ea> && SB_FOE_PROF=2 nice -n 10 node tools/sim/cut_parity.mjs run --seeds=1-8 --json=<임시 칸>/score/bot_p2.jsonl > <임시 칸>/score/bot_p2.txt 2>&1; echo bot 2 $? >> <임시 칸>/score/done.txt
+cd <지금 본판 사본 e68509ea> && SB_FOE_PROF=4 nice -n 10 node tools/sim/cut_parity.mjs run --seeds=1-8 --json=<임시 칸>/score/bot_p4.jsonl > <임시 칸>/score/bot_p4.txt 2>&1; echo bot 4 $? >> <임시 칸>/score/done.txt
+cd <지금 본판 사본 e68509ea> && SB_FOE_PROF=5 nice -n 10 node tools/sim/cut_parity.mjs run --seeds=1-8 --json=<임시 칸>/score/bot_p5.jsonl > <임시 칸>/score/bot_p5.txt 2>&1; echo bot 5 $? >> <임시 칸>/score/done.txt
+cd <지금 본판 사본 e68509ea> && SB_FOE_PROF=6 nice -n 10 node tools/sim/cut_parity.mjs run --seeds=1-8 --json=<임시 칸>/score/bot_p6.jsonl > <임시 칸>/score/bot_p6.txt 2>&1; echo bot 6 $? >> <임시 칸>/score/done.txt
+cd <지금 본판 사본 e68509ea> && nice -n 10 node tools/sim/player_gait_feel.mjs > <임시 칸>/score/pgf.txt 2>&1; echo pgf $? >> <임시 칸>/score/done.txt
+cd <지금 본판 사본 e68509ea> && nice -n 10 node tools/sim/foot_slip.mjs --scene=walk > <임시 칸>/score/slip_walk.txt 2>&1; echo slip walk $? >> <임시 칸>/score/done.txt
+cd <지금 본판 사본 e68509ea> && nice -n 10 node tools/sim/foot_slip.mjs --scene=strafe > <임시 칸>/score/slip_strafe.txt 2>&1; echo slip strafe $? >> <임시 칸>/score/done.txt
+cd <지금 본판 사본 e68509ea> && nice -n 10 node tools/sim/foot_slip.mjs --scene=back > <임시 칸>/score/slip_back.txt 2>&1; echo slip back $? >> <임시 칸>/score/done.txt
+cd <지금 본판 사본 e68509ea> && nice -n 10 node tools/sim/foot_slip.mjs --scene=run --secs=10 > <임시 칸>/score/slip_run.txt 2>&1; echo slip run $? >> <임시 칸>/score/done.txt
+cd <지금 본판 사본 e68509ea> && nice -n 10 node tools/sim/step_input_measure.mjs human --n=60 --seed=1 > <임시 칸>/score/step_input.txt 2>&1; echo stepin $? >> <임시 칸>/score/done.txt
+cd <지금 본판 사본 e68509ea> && nice -n 10 node tools/sim/de_dig_feel.mjs --dur=1.5 > <임시 칸>/score/dig.txt 2>&1; echo dig $? >> <임시 칸>/score/done.txt
+cd <지금 본판 사본 e68509ea> && nice -n 10 node tools/sim/fall_context.mjs --fights=96 --offset=0 --json=<임시 칸>/score/fallN_0.json > <임시 칸>/score/fallN_0.txt 2>&1; echo fallN 0 $? >> <임시 칸>/score/done2.txt
+cd <지금 본판 사본 e68509ea> && nice -n 10 node tools/sim/fall_context.mjs --root=<옛 몸 사본 da6ad2de> --fights=96 --offset=0 --json=<임시 칸>/score/old/fall_0.json > <임시 칸>/score/old/fall_0.txt 2>&1; echo fallOld 0 $? >> <임시 칸>/score/done2.txt
+cd <지금 본판 사본 e68509ea> && nice -n 10 node tools/sim/fall_context.mjs --fights=96 --offset=96 --json=<임시 칸>/score/fallN_96.json > <임시 칸>/score/fallN_96.txt 2>&1; echo fallN 96 $? >> <임시 칸>/score/done2.txt
+cd <지금 본판 사본 e68509ea> && nice -n 10 node tools/sim/fall_context.mjs --root=<옛 몸 사본 da6ad2de> --fights=96 --offset=96 --json=<임시 칸>/score/old/fall_96.json > <임시 칸>/score/old/fall_96.txt 2>&1; echo fallOld 96 $? >> <임시 칸>/score/done2.txt
+cd <지금 본판 사본 e68509ea> && nice -n 10 node tools/sim/fall_context.mjs --fights=96 --offset=192 --json=<임시 칸>/score/fallN_192.json > <임시 칸>/score/fallN_192.txt 2>&1; echo fallN 192 $? >> <임시 칸>/score/done2.txt
+cd <지금 본판 사본 e68509ea> && nice -n 10 node tools/sim/fall_context.mjs --root=<옛 몸 사본 da6ad2de> --fights=96 --offset=192 --json=<임시 칸>/score/old/fall_192.json > <임시 칸>/score/old/fall_192.txt 2>&1; echo fallOld 192 $? >> <임시 칸>/score/done2.txt
+cd <지금 본판 사본 e68509ea> && nice -n 10 node tools/sim/fall_context.mjs --fights=96 --offset=288 --json=<임시 칸>/score/fallN_288.json > <임시 칸>/score/fallN_288.txt 2>&1; echo fallN 288 $? >> <임시 칸>/score/done2.txt
+cd <지금 본판 사본 e68509ea> && nice -n 10 node tools/sim/fall_context.mjs --root=<옛 몸 사본 da6ad2de> --fights=96 --offset=288 --json=<임시 칸>/score/old/fall_288.json > <임시 칸>/score/old/fall_288.txt 2>&1; echo fallOld 288 $? >> <임시 칸>/score/done2.txt
+cd <옛 몸 사본 da6ad2de> && SB_FOE_PROF=2 nice -n 10 node tools/sim/cut_parity.mjs run --seeds=1-8 --json=<임시 칸>/score/old/bot_p2.jsonl > <임시 칸>/score/old/bot_p2.txt 2>&1; echo botOld 2 $? >> <임시 칸>/score/done2.txt
+cd <옛 몸 사본 da6ad2de> && SB_FOE_PROF=4 nice -n 10 node tools/sim/cut_parity.mjs run --seeds=1-8 --json=<임시 칸>/score/old/bot_p4.jsonl > <임시 칸>/score/old/bot_p4.txt 2>&1; echo botOld 4 $? >> <임시 칸>/score/done2.txt
+cd <옛 몸 사본 da6ad2de> && SB_FOE_PROF=5 nice -n 10 node tools/sim/cut_parity.mjs run --seeds=1-8 --json=<임시 칸>/score/old/bot_p5.jsonl > <임시 칸>/score/old/bot_p5.txt 2>&1; echo botOld 5 $? >> <임시 칸>/score/done2.txt
+cd <옛 몸 사본 da6ad2de> && SB_FOE_PROF=6 nice -n 10 node tools/sim/cut_parity.mjs run --seeds=1-8 --json=<임시 칸>/score/old/bot_p6.jsonl > <임시 칸>/score/old/bot_p6.txt 2>&1; echo botOld 6 $? >> <임시 칸>/score/done2.txt
+cd <옛 몸 사본 da6ad2de> && nice -n 10 node tools/sim/player_gait_feel.mjs > <임시 칸>/score/old/pgf.txt 2>&1; echo pgfOld $? >> <임시 칸>/score/done2.txt
+cd <지금 본판 사본 e68509ea> && nice -n 10 node tools/sim/foot_slip.mjs --root=<옛 몸 사본 da6ad2de> --scene=walk > <임시 칸>/score/old/slip_walk.txt 2>&1; echo slipOld walk $? >> <임시 칸>/score/done2.txt
+cd <지금 본판 사본 e68509ea> && nice -n 10 node tools/sim/foot_slip.mjs --root=<옛 몸 사본 da6ad2de> --scene=strafe > <임시 칸>/score/old/slip_strafe.txt 2>&1; echo slipOld strafe $? >> <임시 칸>/score/done2.txt
+cd <지금 본판 사본 e68509ea> && nice -n 10 node tools/sim/foot_slip.mjs --root=<옛 몸 사본 da6ad2de> --scene=back > <임시 칸>/score/old/slip_back.txt 2>&1; echo slipOld back $? >> <임시 칸>/score/done2.txt
+cd <지금 본판 사본 e68509ea> && nice -n 10 node tools/sim/foot_slip.mjs --root=<옛 몸 사본 da6ad2de> --scene=run --secs=10 > <임시 칸>/score/old/slip_run.txt 2>&1; echo slipOld run $? >> <임시 칸>/score/done2.txt
+cd <옛 몸 사본 da6ad2de> && nice -n 10 node tools/sim/de_dig_feel.mjs --dur=1.5 > <임시 칸>/score/old/dig.txt 2>&1; echo digOld $? >> <임시 칸>/score/done2.txt
+cd <옛 몸 사본 da6ad2de> && nice -n 10 node tools/sim/step_input_measure.mjs human --n=60 --seed=1 > <임시 칸>/score/old/step_input.txt 2>&1; echo stepinOld $? >> <임시 칸>/score/done2.txt
