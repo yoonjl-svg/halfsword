@@ -92,15 +92,16 @@ test('오래 막고 접촉 없이 놓으면 이미 지난 회복 지연을 다�
  const f=actor();f.stamina.value=50;f.stamina.controller={held:true};tick(f,2);f.stamina.controller.held=false;tick(f,.2);near(f.stamina.value,54.2);
 });
 test('0/심한 지침(STAMINA.severeAt) 단계와 +15 해제 문턱',()=>{
- const s=actor().stamina;s.value=-1;s.stages();near(s.speed,.7);s.value=10;s.stages();near(s.speed,.7);s.value=15;s.stages();near(s.speed,1);
- const S=STAMINA.severeAt,B=STAMINA.stageBack;s.value=S-1;s.stages();near(s.speed,.4);s.value=S+B-5;s.stages();near(s.speed,.4);s.value=S+B;s.stages();near(s.speed,.7);
+ // 12/16 사장님 '지침 0.8, 크게 지침 0.5로 해. 나머지는 그대로 둬.' — 걷는 배율 0.7 · 0.4 → 0.8 · 0.5 (배율이 걷는 한도 뒤에도 듣게 고치면서 · N-057)
+ const s=actor().stamina;s.value=-1;s.stages();near(s.speed,.8);s.value=10;s.stages();near(s.speed,.8);s.value=15;s.stages();near(s.speed,1);
+ const S=STAMINA.severeAt,B=STAMINA.stageBack;s.value=S-1;s.stages();near(s.speed,.5);s.value=S+B-5;s.stages();near(s.speed,.5);s.value=S+B;s.stages();near(s.speed,.8);
 });
 
 test('movement and attack use the separately approved fatigue rates',()=>{
  const s=actor().stamina;
  near(s.speed,1);near(s.attackSpeed,1);
- s.value=-1;s.stages();near(s.speed,.7);near(s.attackSpeed,.8);
- s.value=STAMINA.severeAt-1;s.stages();near(s.speed,.4);near(s.attackSpeed,.6);
+ s.value=-1;s.stages();near(s.speed,.8);near(s.attackSpeed,.8);
+ s.value=STAMINA.severeAt-1;s.stages();near(s.speed,.5);near(s.attackSpeed,.6);
  s.value=STAMINA.floor;s.stages();near(s.speed,0);near(s.attackSpeed,0);
 });
 test('자연 회복 탈진(사장님 10/18 22:1x 기본): 막기를 누르고 있어도 플레이어21/초로 −35까지 1.667초, 심한 지침으로 해제, 추가비용없음, 해제 뒤 막기 쥐면 회복 멈춤',()=>{
