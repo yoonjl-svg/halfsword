@@ -788,3 +788,10 @@
 - 답이 '맡김'이면: 일흔일곱째 — 원문 + 꼴(`GAIT.goAccel` 3 · `stopDecel` 4 · 다른 것 그대로) + 감사의 값 자리 + 볼 것(시험 셋 · 걷다 옆 누름 §15-101 · 찌르기 다가가기 `skill.js` 1106 · 뛰기 오름 `gait.js` 445 · 표준 1152 · 결투 1728 · 무기마다) + 문을 재기 앞에 + 일꾼 10만 안.
 - **그 다음 일(여쭘과 무관하게 감사가 할 것): 타격의 성적표** — 후보 도구의 머리말을 읽고 두 몸에서: `thrust_stuck` · `thrust_motion` · `bind_on_measure` · `steady_check` · `shove_check` · `rapier_defence` · `lethality_study` · `swing_feel`.
 - 임시 사본 `<임시 칸>/cand_a3` 는 두 수를 바꾼 채 남아 있음(저장소 아님 · 지워도 됨).
+
+### 12/30 02:28 — 사장님 말씀: "그래" (가속 한도 두 배를 본판 후보로 · 물리 2.0에 맡김) · 전함
+> "그래"
+
+- 일흔일곱째(`trig_014twohPoBjMp1LYbhnZQqPN` · 02:27 · 닿음 확인)로 원문을 전함 — 덩이 6. `physics2_finish.md` 36-3.
+- 기다리는 것: ① 시험 셋의 까닭 + 문(재기 앞) ② 값과 반박 → 감사를 거쳐 요청.
+- **감사가 지금 할 일: 타격의 성적표**(사장님 12/30 '운동과 타격 전반'). 후보 도구의 머리말부터: `thrust_stuck` · `thrust_motion` · `bind_on_measure` · `steady_check` · `shove_check` · `rapier_defence` · `lethality_study` · `swing_feel`. 두 몸(`<임시 칸>/main_slow` · `<임시 칸>/old_body`)에서 돌려 `evidence/2026-12-30/strike_scorecard.md` 로.
