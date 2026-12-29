@@ -844,3 +844,7 @@
 - 도는 중: 백그라운드 `bmbpxghyv` — `<임시 칸>/balrun3/confirm/`(일 6 개 · `done.txt` 6 줄이면 끝 · 씨앗 13 ~ 48 · 칸마다 144 판 · 후보 `bal_go2` 와 본판 `main_slow` 두 몸). 파일: `{head,base}_cn_gap_{1,2}.json`(`prof_gap_measure.mjs --schools=chinese --pairs=4:6,2:6 --shard=i/2`) · `{head,base}_ring_p4_itcn.json`(`ai_ring_measure.mjs --prof=4 --pairs=italian:chinese`).
 - 끝나면: 칸마다 (승 · 무 · 패)를 두 몸에서 세어 씨앗 1 ~ 12 와 합친 192 판으로 다시 읽고 `balance_go2.md` 0-1 절을 채운 뒤 사장님께 보고.
 - 사장님 답 기다림(03:51 에 여쭘): 채찍 시험을 고쳐 함께 넣을지 / 옆걸음 고침만 먼저.
+
+### 12/30 04:49 — 튄 칸 셋의 확인 끝 · 동방 2:6 만 더 재는 중
+- 새 씨앗(13 ~ 48 · 144 판)의 바뀜: 격차 4:6 동방 +2 %p(0.6 배) · 고리 숙련 4 이탈리아 대 동방 +3(1.1 배) → 우연. **격차 2:6 동방 −7 %p(1.6 배)** → 기울었으나 잡음 안. 표는 `evidence/2026-12-30/balance_go2.md` 0-1.
+- 도는 중: 백그라운드 `biz3rjwyh`(`<임시 칸>/balrun3/confirm2/` · 일 4 개 · `done.txt` 4 줄이면 끝) — `prof_gap_measure.mjs --schools=chinese --pairs=2:6 --seeds=49-120 --shard=i/2` 를 후보와 본판에서. 파일 `{head,base}_cn26_{1,2}.json`. 끝나면 씨앗 13 ~ 120(432 판)으로 읽고 0-2 절을 채운 뒤 보고 · 물리 2.0에도 알림(값만).
