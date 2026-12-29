@@ -28,7 +28,8 @@ export const STAMINA = {
   // 단계 문턱: 0 아래 지침 · severeAt 아래 심한 지침 · floor 탈진 [사장님 10/17] · stageBack = 한 단계 위로 돌아오려면 문턱보다 더 채울 몫 [사장님 11/26 권고대로]
   max: 100, floor: -70, severeAt: -35, stageBack: 15,
   // 지친 이동 배율(지침 · 심한 지침) — 공격 쪽은 아래 tempo* 가 첫 실제 접촉까지 시간을 1.25 · 1.667 배로 맞춤 [사장님 10/17]
-  moveTired: 0.7, moveSevere: 0.4,
+  //  12/16 사장님 '지침 0.8, 크게 지침 0.5로 해. 나머지는 그대로 둬.' — 이 배율이 걷는 한도(GAIT.legVmax) 뒤에도 듣게 고치면서(N-057 · gait.js capTick) 0.7 · 0.4 에서 올림
+  moveTired: 0.8, moveSevere: 0.5,
   // 기력 비용: 베기 12 · 찌르기 10 · 막아 받기 3 (× 무게) · 비기 35 · 첫 걸음 박차기 12 (무게 없음) · 권총 한 발 2 × 무게 — thrustCost [사장님 10/24] · secretCost [사장님 10/15] · shotCost [사장님 11/21 권고대로] · cutCost · blockCost · pushCost [사장님 11/26 권고대로]
   cutCost: 12, thrustCost: 10, blockCost: 3, secretCost: 35, pushCost: 12, shotCost: 2,
   clinchPerSecond: realRate(10), // 붙어 밀고 버티는 동안(밀치기 누르기 + 팔·칼 닿음) 두 몸 각각 초당 10 · 회복 멈춤(샛별 저장소 ba14a6f8) [사장님 11/21 권고대로]

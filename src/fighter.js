@@ -3106,6 +3106,9 @@ export class Fighter {
       mv.x += Math.sin(this.stateTime * 3.1) * this.daze * 0.5;
       mv.y += Math.sin(this.stateTime * 2.3 + 1) * this.daze * 0.4;
     }
+    // 느려짐 배율이 걷는 한도 뒤에도 듣게 (N-057 · 12/16 사장님 '권하는 대로 진행하마.' · 12/29 '넣어' · '그래'): 지침 · 판금 배율(slowK)을 적어 두면 걸음 장치가 다리 한도에 곱한다(gait.js capTick · legV).
+    //  가려는 속도에만 곱하던 때는 걷는 한도(1.1 m/s)가 그 위에서 잘라 지친 몸 · 판금이 성한 몸과 같은 빠르기로 걸었다. 힘 아님 · 사람 · AI 같음 · 탈진(배율 0)은 스틱이 죽으므로 1.
+    if (hybrid) this.slowK = (this.stamina.speed > 0 ? this.stamina.speed : 1) * (this.wearsPlate() ? ARMOR.moveMul : 1);
     this.walkTop = speed; // 스틱 1 의 걷는 빠르기 (skill.js 다가가기가 멈출 곳까지의 빠르기를 스틱 몫으로 바꿀 때 읽음)
     const along = mv.y * speed * (mv.y < 0 ? (hybrid ? GAIT.backFactor : 0.75) : 1);
     const side = mv.x * speed * (hybrid ? GAIT.sideFactor : 0.8);
