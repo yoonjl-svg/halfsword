@@ -795,3 +795,13 @@
 - 일흔일곱째(`trig_014twohPoBjMp1LYbhnZQqPN` · 02:27 · 닿음 확인)로 원문을 전함 — 덩이 6. `physics2_finish.md` 36-3.
 - 기다리는 것: ① 시험 셋의 까닭 + 문(재기 앞) ② 값과 반박 → 감사를 거쳐 요청.
 - **감사가 지금 할 일: 타격의 성적표**(사장님 12/30 '운동과 타격 전반'). 후보 도구의 머리말부터: `thrust_stuck` · `thrust_motion` · `bind_on_measure` · `steady_check` · `shove_check` · `rapier_defence` · `lethality_study` · `swing_feel`. 두 몸(`<임시 칸>/main_slow` · `<임시 칸>/old_body`)에서 돌려 `evidence/2026-12-30/strike_scorecard.md` 로.
+
+### 12/30 02:29 — 타격의 성적표: 재는 중
+- 백그라운드 `bm105c4av`(`<임시 칸>/strike/jobs.txt` 16 일 · 끝나면 `done.txt` 16 줄 · 값은 `strike/now/` · `strike/old/`). 두 몸(지금 `e68509ea` · 옛 `da6ad2de`)에서 저마다 그 사본 안의 도구로:
+  - 찌르기 박힘 · 칼 놓침 · 무시된 공격: `thrust_stuck.mjs run --arm=main --cells=<칸> --seeds=1-8 --out=…` 세 칸(이탈리아 레이피어 · 독일 긴칼 · 일본 우치가타나 대 긴칼) → 모음은 `thrust_stuck.mjs agg <jsonl…>`.
+  - 찌르기 동작(베기와 견줌): `thrust_motion.mjs --kinds=tap,stich,cut --seeds=1-3`.
+  - 칼끼리의 맞댐: `bind_on_measure.mjs ai --pairs=longsword:longsword,rapier:rapier,zweihander:zweihander --seeds=1-8 --dur=40 --json=…` → `agg`.
+  - 맞은 몸의 반응: `steady_check.mjs shake --who=de,jp --kinds=push-chest,hit-chest --push=80,120,160,200 --hit=80,120,160,200`.
+  - 휘두름: `swing_feel.mjs longsword|zweihander --speeds=6,10,14`.
+- 옛 사본의 도구는 판이 달라 옵션이 안 맞을 수 있음 — 끝나면 일마다 끝난 값(0 이 아닌 것)을 먼저 볼 것.
+- 끝나면: 출력 꼴을 읽고 두 몸을 나란히 → `docs/audit/evidence/2026-12-30/strike_scorecard.md` → 보고. 막기(`rapier_defence`) · 치명(`lethality_study`) · 붙는 밀치기(`shove_check`)는 이번에 안 넣음(무겁거나 머리말을 더 읽어야 함).
