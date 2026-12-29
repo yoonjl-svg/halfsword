@@ -1,0 +1,16 @@
+[ -s $S/w/hon/f16_c7_101.txt ] ||| cd $S/v/d1 && node tools/sim/honesty.mjs --scene=fight --aids --seed=101 > $S/w/hon/f16_c7_101.txt 2>&1
+[ -s $S/w/hon/f16_c7_102.txt ] ||| cd $S/v/d1 && node tools/sim/honesty.mjs --scene=fight --aids --seed=102 > $S/w/hon/f16_c7_102.txt 2>&1
+[ -s $S/w/hon/f16_c7_103.txt ] ||| cd $S/v/d1 && node tools/sim/honesty.mjs --scene=fight --aids --seed=103 > $S/w/hon/f16_c7_103.txt 2>&1
+[ -s $S/w/hon/f16_c7_104.txt ] ||| cd $S/v/d1 && node tools/sim/honesty.mjs --scene=fight --aids --seed=104 > $S/w/hon/f16_c7_104.txt 2>&1
+[ -s $S/w/hon/f16_c7_105.txt ] ||| cd $S/v/d1 && node tools/sim/honesty.mjs --scene=fight --aids --seed=105 > $S/w/hon/f16_c7_105.txt 2>&1
+[ -s $S/w/hon/f16_c7_106.txt ] ||| cd $S/v/d1 && node tools/sim/honesty.mjs --scene=fight --aids --seed=106 > $S/w/hon/f16_c7_106.txt 2>&1
+[ -s $S/w/hon/f16_c7_107.txt ] ||| cd $S/v/d1 && node tools/sim/honesty.mjs --scene=fight --aids --seed=107 > $S/w/hon/f16_c7_107.txt 2>&1
+[ -s $S/w/hon/f16_c7_108.txt ] ||| cd $S/v/d1 && node tools/sim/honesty.mjs --scene=fight --aids --seed=108 > $S/w/hon/f16_c7_108.txt 2>&1
+[ -s $S/w/hon/f16_c7_109.txt ] ||| cd $S/v/d1 && node tools/sim/honesty.mjs --scene=fight --aids --seed=109 > $S/w/hon/f16_c7_109.txt 2>&1
+[ -s $S/w/hon/f16_c7_110.txt ] ||| cd $S/v/d1 && node tools/sim/honesty.mjs --scene=fight --aids --seed=110 > $S/w/hon/f16_c7_110.txt 2>&1
+[ -s $S/w/hon/f16_c7_111.txt ] ||| cd $S/v/d1 && node tools/sim/honesty.mjs --scene=fight --aids --seed=111 > $S/w/hon/f16_c7_111.txt 2>&1
+[ -s $S/w/hon/f16_c7_112.txt ] ||| cd $S/v/d1 && node tools/sim/honesty.mjs --scene=fight --aids --seed=112 > $S/w/hon/f16_c7_112.txt 2>&1
+[ -s $S/w/hon/f16_c7_113.txt ] ||| cd $S/v/d1 && node tools/sim/honesty.mjs --scene=fight --aids --seed=113 > $S/w/hon/f16_c7_113.txt 2>&1
+[ -s $S/w/hon/f16_c7_114.txt ] ||| cd $S/v/d1 && node tools/sim/honesty.mjs --scene=fight --aids --seed=114 > $S/w/hon/f16_c7_114.txt 2>&1
+[ -s $S/w/hon/f16_c7_115.txt ] ||| cd $S/v/d1 && node tools/sim/honesty.mjs --scene=fight --aids --seed=115 > $S/w/hon/f16_c7_115.txt 2>&1
+[ -s $S/w/hon/f16_c7_116.txt ] ||| cd $S/v/d1 && node tools/sim/honesty.mjs --scene=fight --aids --seed=116 > $S/w/hon/f16_c7_116.txt 2>&1
