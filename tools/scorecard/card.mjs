@@ -1,7 +1,7 @@
 // card.mjs — 한 부름으로 성적표 한 장을 내고, 바탕과 견줘 '섬 / 안 섬'을 말한다 (줄의 목록 = rows.mjs · 값을 읽는 함수 = read.mjs · 설정 = cfg.mjs)
 //  node tools/scorecard/card.mjs run   --layer=fast|full|watch --out=<폴더> [--root=<재는 칸 뿌리>] [--cfg=GAIT.goAccel=2,…] [--jobs=4] [--only=<묶음 또는 파일,…>] [--dry]   (끊기면 같은 부름으로 남은 일만)
 //  node tools/scorecard/card.mjs read  --out=<폴더>                                 → 성적표 한 장 (바탕 없이 값만)
-//  node tools/scorecard/card.mjs judge --base=<바탕 폴더> --out=<후보 폴더> [--anybase]   → 줄마다 바탕 → 후보 · 테두리 · 섬 / 안 섬 / 안 잼 · 끝에 판정 한 줄 (끝 코드 0 섬 · 1 안 섬 · 2 안 잰 문이 있음)
+//  node tools/scorecard/card.mjs judge --base=<바탕 폴더> --out=<후보 폴더> [--anybase]   → 줄마다 바탕 → 후보 · 테두리 · 섬 / 안 섬 / 안 잼 · 끝에 판정 한 줄 (끝 코드 0 섬 · 1 안 섬 · 2 안 잰 문이 있음 · 3 견줄 수 없는 폴더)
 //  node tools/scorecard/card.mjs id    [--root=<칸>]                                 → 그 몸의 커밋과 src 지문
 import { spawn, execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -156,7 +156,7 @@ if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.me
     if (!o.dry) console.log(cardText(read(o.out))); process.exitCode = ok ? 0 : 1;
   } else if (mode === 'read' && o.out) console.log(cardText(read(o.out)));
   else if (mode === 'judge' && o.base && o.out) {
-    const A = read(o.base), B = read(o.out), no = mismatch(A.meta, B.meta, !!o.anybase); if (no) throw new Error(no);
+    const A = read(o.base), B = read(o.out), no = mismatch(A.meta, B.meta, !!o.anybase); if (no) { console.error(no); process.exit(3); }
     const { J, text } = judgeText(A, B); console.log(text); process.exitCode = J.fails ? 1 : J.missing ? 2 : 0;
   } else { console.error(readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(0, 6).map((l) => l.replace(/^\/\/ ?/, '')).join('\n')); process.exitCode = 2; }
 }
