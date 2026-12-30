@@ -4,9 +4,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { JOBS, ROWS } from '../scorecard/rows.mjs';
+import { BASE, JOBS, ROWS } from '../scorecard/rows.mjs';
 import * as READ from '../scorecard/read.mjs';
-import { byRank, downLimit, judge, judgeRow, upLimit } from '../scorecard/card.mjs';
+import { byRank, downLimit, judge, judgeRow, layerPrint, mismatch, upLimit } from '../scorecard/card.mjs';
 
 test('성적표: 빠른 층과 온 층 · 지켜보는 줄은 씨앗이 안 겹치고, 줄마다 읽을 묶음과 읽는 함수가 있다', () => {
   for (const other of ['full', 'watch']) for (const p of JOBS.fast) for (const q of JOBS[other]) {
@@ -37,6 +37,15 @@ test('성적표: 덩이 6 의 아는 판정 셋을 다시 낸다 · 안 잰 문�
   assert.deepEqual([go2, go, side].map((j) => [j.verdict, j.fails, j.leans]), [['안 섬', 3, 1], ['안 섬', 7, 0], ['섬', 0, 2]]);
   assert.match(J({ 사: null }).verdict, /^아직 모름/);
   assert.deepEqual([{ n: 1, fails: 0, missing: 0, leans: 1, better: 3, gain: 9 }, { n: 2, fails: 1, missing: 0, leans: 0, better: 9, gain: 9 }, { n: 3, fails: 0, missing: 0, leans: 0, better: 0, gain: 0 }].sort(byRank).map((x) => x.n), [3, 1, 2]);
+});
+
+test('성적표: 바탕은 못박은 본판의 설정 없는 몸만 · 다른 목록 · 다른 층으로 잰 폴더와는 안 견줌 · 셈이 안 된 값은 안 잰 것', () => {
+  const m = (o = {}) => ({ layer: 'fast', src: BASE.src, cfg: '', jobs: layerPrint('fast'), ...o }), cand = m({ cfg: 'GAIT.goAccel=3' });
+  assert.equal(mismatch(m(), cand), null);
+  assert.match(mismatch(m({ cfg: 'GAIT.goAccel=2' }), cand), /^바탕/); // 설정은 src 지문에 안 잡힘 — 나쁜 후보끼리 견주면 '섬'이 나왔음(12/30 반박)
+  assert.match(mismatch(m({ src: '0'.repeat(12) }), cand), /^바탕/); assert.equal(mismatch(m({ src: '0'.repeat(12) }), cand, true), null);
+  assert.match(mismatch(m(), m({ jobs: 'x' }), true), /목록/); assert.match(mismatch(m({ layer: 'full', jobs: layerPrint('full') }), cand, true), /층/);
+  for (const rule of [['up'], ['down'], ['pct', 0.2]]) for (const [a, b] of [[NaN, 1], [1, NaN]]) assert.equal(judgeRow({ rule }, a, b).state, '안 잼');
 });
 
 test('성적표: 설정 앞머리는 값을 정말 바꾸고, 없는 열쇠면 멈춘다', () => {

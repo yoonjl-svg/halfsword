@@ -6,7 +6,7 @@ import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { BASE, ROWS } from './rows.mjs';
-import { bodyId, byRank, judge, read, rowsPrint, run } from './card.mjs';
+import { bodyId, byRank, judge, mismatch, read, rowsPrint, run } from './card.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url)), argv = process.argv.slice(2);
 const get = (k, d = null) => argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d;
@@ -19,8 +19,8 @@ if (!out || !cand.length) { console.error(readFileSync(fileURLToPath(import.meta
 const id = bodyId(root); if (id.src !== BASE.src) throw new Error(`재는 칸(src ${id.src})이 못박은 본판(${BASE.commit} · ${BASE.src})이 아님`);
 const dirOf = (c) => join(resolve(out), c ? c.replace(/[^\w.=,-]/g, '_') : 'base');
 if (!tableOnly) for (const c of ['', ...cand]) await run({ layer: 'fast', out: dirOf(c), root, cfg: c, jobs });
-const A = read(dirOf('')).vals;
-const T = cand.filter((c) => existsSync(join(dirOf(c), 'meta.json'))).map((c) => ({ c, ...judge('fast', A, read(dirOf(c)).vals) })).sort(byRank);
+const base = read(dirOf('')), A = base.vals;
+const T = cand.filter((c) => existsSync(join(dirOf(c), 'meta.json'))).map((c) => { const B = read(dirOf(c)), no = mismatch(base.meta, B.meta); if (no) throw new Error(`${c}: ${no}`); return { c, ...judge('fast', A, B.vals) }; }).sort(byRank);
 const goals = ROWS.fast.filter((r) => r.goal);
 console.log([`# 차례표 — 빠른 층 · 후보 ${T.length}`, `- 바탕: 못박은 본판 ${BASE.commit} · src 지문 ${BASE.src} · 줄의 목록 지문 ${rowsPrint()}`, '',
   `| 차례 | 후보 | 안 선 문 | 기운 문 | 자 밖으로 나아진 과녁 | 과녁 바뀜의 합 | 안 선 · 기운 줄 (바탕 → 후보) | ${goals.map((r) => r.id).join(' · ')} |`, '|---|---|---|---|---|---|---|---|',

@@ -46,6 +46,7 @@ export function limits([kind, x], a) {
 /** 한 줄의 판정: { state 섬|안 섬|안 잼|–, lean 기움, lim 테두리, gain 과녁이 나아진 크기(자의 단위) } */
 export function judgeRow(row, a, b) {
   const out = { state: '–', lean: false, lim: null, gain: null };
+  if (Number.isNaN(a) || Number.isNaN(b)) return { ...out, state: row.rule ? '안 잼' : '–' }; // 셈이 안 된 값은 안 잰 것
   if (row.rule) {
     if (b == null || (a == null && row.rule[0] !== 'zero')) out.state = '안 잼';
     else if (row.rule[0] === 'same') out.state = a === b ? '섬' : '안 섬';
@@ -105,6 +106,15 @@ export async function run({ layer, out, root, cfg = '', jobs = 4, only = null, d
   return bad.length === 0;
 }
 
+/** 바탕으로 쓸 수 있는 폴더인가: 못박은 본판의 src 이고 걸린 설정이 없음 (설정은 src 지문에 안 잡히므로 따로 봄) */
+export const pinned = (meta) => meta.src === BASE.src && !meta.cfg;
+/** 견줄 수 있는 짝인가 — 아니면 까닭 (층 · 일의 목록 · 바탕의 몸) */
+export function mismatch(a, b, anybase = false) {
+  if (a.layer !== b.layer) return `층이 다름(${a.layer} ≠ ${b.layer})`;
+  for (const [m, who] of [[a, '바탕'], [b, '후보']]) if (m.jobs !== layerPrint(m.layer)) return `${who} 폴더를 잰 일의 목록이 지금 rows.mjs 와 다름(${m.jobs} ≠ ${layerPrint(m.layer)}) — 다시 잴 것`;
+  return anybase || pinned(a) ? null : `바탕(src ${a.src} · 설정 ${a.cfg || '없음'})이 못박은 본판(${BASE.commit} · src ${BASE.src} · 설정 없음)이 아님 — 옛 판정을 다시 낼 때만 --anybase`;
+}
+
 /** 폴더 → { meta, vals: { 줄 id: 값 | null(안 잼) } }. 묶음의 파일이 하나라도 없으면 그 줄은 안 잰 것 */
 export function read(out) {
   out = resolve(out); const meta = metaOf(out); if (!meta) throw new Error(`${out}: meta.json 없음`);
@@ -129,7 +139,7 @@ export function cardText({ meta, vals }) {
   return L.join('\n');
 }
 export function judgeText(A, B) {
-  const J = judge(B.meta.layer, A.vals, B.vals), off = A.meta.src !== BASE.src;
+  const J = judge(B.meta.layer, A.vals, B.vals), off = !pinned(A.meta);
   const L = [`# 판정 — ${KO[B.meta.layer]}`, `- 바탕: ${body(A.meta)}${off ? ` · **못박은 본판(${BASE.commit} · ${BASE.src})이 아님**` : ' · 못박은 본판'}`, `- 후보: ${body(B.meta)}`, `- 줄의 목록 지문 ${rowsPrint()} (tools/scorecard/rows.mjs)`, '', '| | 장 | 몸 | 줄 | 바탕 → 후보 | 테두리 | 과녁(자의 단위) |', '|---|---|---|---|---|---|---|'];
   for (const x of J.rows) L.push(`| ${x.state === '안 섬' ? '**안 섬**' : x.state}${x.lean ? ' · 기움' : ''} | ${x.row.sheet} | ${x.row.body} | ${x.row.id} ${x.row.name} | ${show(x.a)} → ${show(x.b)} | ${x.row.rule?.[0] === 'same' ? '같음' : lim(x.lim)} | ${x.gain == null ? '' : (x.gain > 0 ? '+' : '') + x.gain.toFixed(2)} |`);
   L.push('', `**판정: ${J.verdict}** — 선 문 ${J.pass} · 안 선 문 ${J.fails} · 안 잰 문 ${J.missing} · 기운 문 ${J.leans} · 자 밖으로 나아진 과녁 ${J.better} · 과녁 바뀜의 합 ${J.gain}`);
@@ -146,9 +156,7 @@ if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.me
     if (!o.dry) console.log(cardText(read(o.out))); process.exitCode = ok ? 0 : 1;
   } else if (mode === 'read' && o.out) console.log(cardText(read(o.out)));
   else if (mode === 'judge' && o.base && o.out) {
-    const A = read(o.base), B = read(o.out);
-    if (A.meta.layer !== B.meta.layer) throw new Error('층이 다름');
-    if (A.meta.src !== BASE.src && !o.anybase) throw new Error(`바탕이 못박은 본판(${BASE.commit} · src ${BASE.src})이 아님 — 옛 판정을 다시 낼 때만 --anybase`);
+    const A = read(o.base), B = read(o.out), no = mismatch(A.meta, B.meta, !!o.anybase); if (no) throw new Error(no);
     const { J, text } = judgeText(A, B); console.log(text); process.exitCode = J.fails ? 1 : J.missing ? 2 : 0;
   } else { console.error(readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(0, 6).map((l) => l.replace(/^\/\/ ?/, '')).join('\n')); process.exitCode = 2; }
 }
