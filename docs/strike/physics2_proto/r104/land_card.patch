@@ -1,0 +1,1693 @@
+diff --git a/tools/scorecard/README.md b/tools/scorecard/README.md
+new file mode 100644
+index 00000000..4ba8d268
+--- /dev/null
++++ b/tools/scorecard/README.md
+@@ -0,0 +1,56 @@
++# 성적표 틀 — 넘겨주는 글 (물리 3.0)
++
++고침 하나가 나아진 것인지 나빠진 것인지를 **한 부름**으로 잰다. 게임 코드(`src/`)는 안 건드린다. 이 글만 읽고 쓸 수 있어야 한다.
++
++## 부르는 법 (저장소 뿌리에서 · Node 22 · `npm install` 뒤)
++```
++node tools/scorecard/card.mjs id                                                 # 지금 몸의 지문 — '못박은 본판'이라 나와야 바탕으로 쓸 수 있음
++node tools/scorecard/card.mjs run --layer=fast --out=<바탕 폴더>                    # 바탕(본판)의 성적표
++node tools/scorecard/card.mjs run --layer=fast --out=<후보 폴더> --cfg=GAIT.goAccel=2   # 설정으로 만든 후보
++node tools/scorecard/card.mjs run --layer=fast --out=<후보 폴더> --root=<고친 칸>        # 코드를 고친 후보(git worktree · node_modules 를 이어 둘 것)
++node tools/scorecard/card.mjs judge --base=<바탕 폴더> --out=<후보 폴더>               # 줄마다 섬 / 안 섬 · 끝에 판정 하나
++node tools/scorecard/search.mjs --out=<폴더> --grid=GAIT.goAccel=1.5,2,3 --grid=GAIT.stopDecel=2,4   # 후보 여럿 → 차례표
++```
++끊기면 **같은 부름**으로 남은 일만 이어 돈다. `--dry` 는 할 일만 찍고, `--only=std,push` 는 그 묶음(또는 파일)만 잰다(안 잰 문이 남아 '섬'은 안 나옴).
++
++## 세 층
++| 층 | 쓰임 | 시간(4 코어) | 씨앗 |
++|---|---|---|---|
++| `fast` 빠른 층 | 후보를 추릴 때 | 13 ~ 16 분 | 새 씨앗(표준 6001 ~ · 그 밖 101 ~) |
++| `full` 온 층 | **본판에 올릴지 가를 때만** — 덩이 6 의 문 열여덟 | 2 시간 36 분(전체 시험과 관문까지) | 덩이 6 의 씨앗 그대로 |
++| `watch` 지켜보는 줄 | 밸런스 · 휘청임 — 판정에 안 들어감 | 어림 1 시간(안 잼) | 1 ~ · 13 ~ 120 |
++
++**빠른 층의 '섬'은 '크게 나쁘지 않다'까지만이다.** 지금 본판을 바탕으로 240 판은 넘어짐 + 30 % · 제풀에 + 51 % 를 넘어야 걸린다 — 온 층에서 떨어진 후보 둘을 둘 다 통과시켰다(12/30). 그래서 으뜸 후보는 이 차례로 가른다:
++1. `run --layer=full --only=std` (21 분 · 표준 1152 판) → `judge`. '안 섬'이면 여기서 접는다.
++2. 서면 같은 폴더에 `run --layer=full` 을 그대로 불러 나머지를 이어 잰다.
++
++**본판 3bdfa314 의 바탕 두 벌은 이미 있다**(다시 안 재도 됨 · 본판이나 목록이 바뀌면 못 씀): physics-2 가지에서 `tar xzf docs/strike/physics2_proto/r104/raw/base_3bdfa314.tar.gz -C <폴더>` → `base_3bdfa314/fast` · `base_3bdfa314/full`.
++
++**찾은 씨앗으로 가르지 않는다** — 빠른 층에서 으뜸이어도 온 층을 넘어야 한다. `tools/sim/scorecard.test.mjs` 가 씨앗이 안 겹치는지 지킨다.
++
++## 판정과 차례
++- 문의 **자**는 `rows.mjs` 머리에 있다. 값을 본 뒤 옮기지 않는다. 고칠 일이 생기면 새 바퀴를 열기 앞에 고치고 까닭을 적는다.
++- **안 섬**이 하나라도 있으면 접는다. **안 잼**이 있으면 '섬'이라 하지 않는다.
++- **기움** = 섰지만 나쁜 쪽으로 테두리까지의 절반을 넘게 간 줄. 판정은 안 바꾸고 차례와 적기에만 쓴다(후보마다 조금씩 나빠지며 흘러가는 것을 막으려고).
++- **차례** = 안 선 문의 수 → 기운 문의 수 → 자 밖으로 나아진 과녁의 수 → 과녁 바뀜의 합(자의 단위).
++- **바탕은 늘 못박은 본판 하나**(`rows.mjs` 의 `BASE`). 설정이 걸린 폴더 · 다른 목록으로 잰 폴더는 바탕으로 안 받는다. 본판이 바뀌면 `id` 로 새 지문을 보고 `BASE` 를 고친 뒤 바탕을 다시 잰다.
++- **닻(감사가 정함 · 12/30)**: 본판에 올릴 후보는 지금 본판과 닻(`e68509ea`) 둘에 견준다. 닻에 안 서면 '닻에서 벗어남'으로 적고 감사를 거쳐 사장님께 값과 함께 여쭌다(저절로 접지는 않음). 닻은 사장님 말씀으로만 옮긴다. 까닭: 자는 바탕 값에서 나와, 본판이 조금씩 나빠지면 테두리도 따라 느슨해진다(제풀에: 바탕 173 이면 212 까지 · 198 이면 239 까지). 닻의 온 층 원본은 physics-2 가지에서 `bash docs/strike/physics2_proto/r104/import_raw.sh <폴더>` → `<폴더>/base`, 견줄 때는 `judge --anybase`.
++
++## 줄을 더하는 법
++1. `rows.mjs` 의 층(fast · full · watch)에 **일** 하나: 도구 · 인자 · 씨앗 `[집안, 처음, 끝]` · 어림 코어 초. 있는 도구(`tools/sim/`)를 `sim`, 이 폴더의 탐침을 `probe` 로 부른다.
++2. `ROWS` 에 **줄** 하나: 읽는 함수(`read.mjs`)와 자(`rule`)나 과녁(`goal` · `unit`). 둘 다 없으면 적기만 한다.
++3. `node --test tools/sim/scorecard.test.mjs`. 일의 목록이 바뀌면 옛 폴더에는 이어 재지지 않는다(새 폴더로).
++사람 몸의 줄을 꼭 함께 볼 것 — 각본 한 판의 0.19 m 가 사람이 모는 몸에서는 0.06 ~ 0.11 m 였다(12/30).
++
++## 못 보는 것
++- **작은 나빠짐**: 빠른 층은 위에 적은 크기부터, 온 층은 넘어짐 + 13 % · 제풀에 + 21 % 부터 본다. 그 아래는 '못 가름'이지 '같음'이 아니다. 아무것도 안 바꿔도 표준 세 줄 가운데 하나가 걸릴 몫이 5 ~ 8 % 있다.
++- **넘어짐이 섞인 옆걸음 빠르기**(`circle_v`): 쓰러지며 미끄러진 움직임까지 빠르기로 친다 — 옆걸음 고침(좋은 고침)이 − 2 단위로 보였다. 과녁이 나빠졌으면 같은 무기의 넘어짐 줄을 함께 볼 것.
++- **움직이고 때리는 상대 앞의 사람 몸**: 돌기 · 탭 · 닿는 거리는 모두 가만히 선 상대. 싸우는 상대는 봇(적기만)뿐이다.
++- 비탈 · 진흙 같은 땅 · 휴대전화의 속도 · 눈에 보이는 모양 · 손맛.
++- **돌기 장면의 새 씨앗**은 넘어짐이 없는 몸에서는 거의 같은 값을 낸다(옛 씨앗과 0.01 m/s 안) — 새 표본의 힘이 약하다. 넘어지는 몸에서는 갈린다(5 / 16 ↔ 9 / 16).
++- 재는 도구(`tools/sim/`)가 바뀐 것은 지문에 안 잡힌다(지문은 `src/` 만) — 도구를 고쳤으면 바탕도 새 폴더로 다시 잰다.
++- 씨앗이 없는 장면(다가가기 · 뒤집기 · 파고들기 · 밀침 · 걷기의 밖 힘)은 늘 같은 한 장면이라, 찾은 값이 거기에만 맞는 것인지는 못 가른다.
++- `watch` 층은 끝까지 돌려 본 적이 없다(읽는 함수는 옛 원본으로만 봄).
++
++## 파일
++`rows.mjs` 줄의 목록(선언) · `card.mjs` 돌림 · 읽기 · 판정 · `read.mjs` 파일에서 값 읽기 · `search.mjs` 차례표 · `cfg.mjs` 설정을 도구에 거는 앞머리 · `probes/` 옮겨 온 탐침(까닭과 옛 값은 physics-2 가지의 `docs/strike/physics2_proto/`)
+diff --git a/tools/scorecard/card.mjs b/tools/scorecard/card.mjs
+new file mode 100644
+index 00000000..406999ef
+--- /dev/null
++++ b/tools/scorecard/card.mjs
+@@ -0,0 +1,162 @@
++// card.mjs — 한 부름으로 성적표 한 장을 내고, 바탕과 견줘 '섬 / 안 섬'을 말한다 (줄의 목록 = rows.mjs · 값을 읽는 함수 = read.mjs · 설정 = cfg.mjs)
++//  node tools/scorecard/card.mjs run   --layer=fast|full|watch --out=<폴더> [--root=<재는 칸 뿌리>] [--cfg=GAIT.goAccel=2,…] [--jobs=4] [--only=<묶음 또는 파일,…>] [--dry]   (끊기면 같은 부름으로 남은 일만)
++//  node tools/scorecard/card.mjs read  --out=<폴더>                                 → 성적표 한 장 (바탕 없이 값만)
++//  node tools/scorecard/card.mjs judge --base=<바탕 폴더> --out=<후보 폴더> [--anybase]   → 줄마다 바탕 → 후보 · 테두리 · 섬 / 안 섬 / 안 잼 · 끝에 판정 한 줄 (끝 코드 0 섬 · 1 안 섬 · 2 안 잰 문이 있음 · 3 견줄 수 없는 폴더)
++//  node tools/scorecard/card.mjs id    [--root=<칸>]                                 → 그 몸의 커밋과 src 지문
++import { spawn, execFileSync } from 'node:child_process';
++import { createHash } from 'node:crypto';
++import { existsSync, mkdirSync, openSync, closeSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync, appendFileSync, realpathSync } from 'node:fs';
++import { dirname, join, relative, resolve } from 'node:path';
++import { fileURLToPath, pathToFileURL } from 'node:url';
++import { BASE, JOBS, LEAN, ROWS } from './rows.mjs';
++import * as READ from './read.mjs';
++
++const HERE = dirname(fileURLToPath(import.meta.url));
++const sha = (s, n = 12) => createHash('sha256').update(s).digest('hex').slice(0, n);
++export const rowsPrint = () => sha(readFileSync(join(HERE, 'rows.mjs')));
++export const layerPrint = (layer) => sha(JSON.stringify(JOBS[layer]));
++
++/** 재는 몸: 커밋 + src/ 파일 모두의 지문 (커밋이 달라도 src 가 같으면 같은 몸 · 고친 채 안 올린 것도 지문이 잡음) */
++export function bodyId(root) {
++  const walk = (d) => readdirSync(d, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1)).flatMap((e) => (e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)]));
++  const src = join(root, 'src'), h = createHash('sha256');
++  for (const f of walk(src)) h.update(relative(src, f)).update('\0').update(readFileSync(f)).update('\0');
++  let commit = '모름'; try { commit = execFileSync('git', ['-C', root, 'rev-parse', '--short=8', 'HEAD'], { encoding: 'utf8' }).trim(); } catch { /* 깃 아님 */ }
++  return { commit, src: h.digest('hex').slice(0, 12) };
++}
++
++// ── 자 ──────────────────────────────────────────────────────────────────────
++export const upLimit = (a) => Math.floor(a + 2 + 2 * Math.sqrt(2 * a + 1) + 1e-9);
++export const downLimit = (a) => { let b = 0; while (upLimit(b) < a) b++; return b; };
++/** 자 → 테두리 [아래, 위] (없는 쪽은 null) */
++export function limits([kind, x], a) {
++  switch (kind) {
++    case 'up': return [null, upLimit(a)];
++    case 'down': return [downLimit(a), null];
++    case 'both': return [downLimit(a), upLimit(a)];
++    case 'zero': return [null, 0];
++    case 'absup': return [null, a + x];
++    case 'absdown': return [a - x, null];
++    case 'abs': return [a - x, a + x];
++    case 'pct': return [a * (1 - x), a * (1 + x)];
++    case 'pctdown': return [a * (1 - x), null];
++    default: throw new Error(`모르는 자 ${kind}`);
++  }
++}
++/** 한 줄의 판정: { state 섬|안 섬|안 잼|–, lean 기움, lim 테두리, gain 과녁이 나아진 크기(자의 단위) } */
++export function judgeRow(row, a, b) {
++  const out = { state: '–', lean: false, lim: null, gain: null };
++  if (Number.isNaN(a) || Number.isNaN(b)) return { ...out, state: row.rule ? '안 잼' : '–' }; // 셈이 안 된 값은 안 잰 것
++  if (row.rule) {
++    if (b == null || (a == null && row.rule[0] !== 'zero')) out.state = '안 잼';
++    else if (row.rule[0] === 'same') out.state = a === b ? '섬' : '안 섬';
++    else {
++      const [lo, hi] = limits(row.rule, a ?? 0); out.lim = [lo, hi];
++      out.state = (lo == null || b >= lo - 1e-9) && (hi == null || b <= hi + 1e-9) ? '섬' : '안 섬';
++      if (out.state === '섬' && row.rule[0] !== 'zero') out.lean = (hi != null && b - a > LEAN * (hi - a) + 1e-9) || (lo != null && a - b > LEAN * (a - lo) + 1e-9);
++    }
++  }
++  if (row.goal && a != null && b != null) {
++    const d = row.goal === 'more' ? b - a : a - b; let u = row.unit;
++    if (u == null) { const [lo, hi] = limits(row.rule, a); u = hi != null ? hi - a : a - lo; }
++    out.gain = d / u;
++  }
++  return out;
++}
++/** 성적표 둘 → 판정. 안 잰 문이 하나라도 있으면 '섬'이라 하지 않는다 (안 선 문이 있으면 그것만으로 '안 섬') */
++export function judge(layer, A, B) {
++  const rows = ROWS[layer].map((row) => ({ row, a: A[row.id], b: B[row.id], ...judgeRow(row, A[row.id], B[row.id]) }));
++  const n = (s) => rows.filter((x) => x.state === s).length, G = rows.filter((x) => x.gain != null);
++  const s = { fails: n('안 섬'), missing: n('안 잼'), pass: n('섬'), leans: rows.filter((x) => x.lean).length, better: G.filter((x) => x.gain > 1).length, gain: +G.reduce((q, x) => q + x.gain, 0).toFixed(2) };
++  return { rows, ...s, verdict: s.fails ? '안 섬' : s.missing ? '아직 모름(안 잰 문 있음)' : '섬' };
++}
++/** 차례의 열쇠: 안 선 문의 수 → 기운 문의 수 → 자 밖으로 나아진 과녁 줄의 수 → 과녁 바뀜의 합(자의 단위) */
++export const byRank = (p, q) => p.fails - q.fails || p.missing - q.missing || p.leans - q.leans || q.better - p.better || q.gain - p.gain;
++
++// ── 돌림 ─────────────────────────────────────────────────────────────────────
++const metaOf = (dir) => { try { return JSON.parse(readFileSync(join(dir, 'meta.json'), 'utf8')); } catch { return null; } };
++/** 한 층의 일을 나란히 돌림. 끝난 일(낼 파일이 있음)은 건너뜀 · 다른 몸 · 다른 설정 · 다른 목록으로 잰 폴더에는 이어 재지 않음 */
++export async function run({ layer, out, root, cfg = '', jobs = 4, only = null, dry = false, log = console.error }) {
++  root = realpathSync(resolve(root)); out = resolve(out);
++  const want = { layer, ...bodyId(root), cfg, jobs: layerPrint(layer) }, had = metaOf(out);
++  if (had) for (const k of ['layer', 'src', 'cfg', 'jobs']) if (had[k] !== want[k]) throw new Error(`${out}: 앞서 잰 것과 ${k} 가 다름 (${had[k]} ≠ ${want[k]}) — 새 폴더로`);
++  const todo = JOBS[layer].filter((j) => (!only || only.includes(j.g) || only.includes(j.f)) && !existsSync(join(out, j.f)));
++  const est = todo.reduce((s, j) => s + j.t, 0) / 60;
++  log(`# ${layer} 층 · 몸 ${want.commit} (src ${want.src}) · 설정 ${cfg || '없음'} · 남은 일 ${todo.length} / ${JOBS[layer].length} · 어림 ${(est / jobs).toFixed(0)} 분(코어 ${est.toFixed(0)} 분)`);
++  if (dry) { for (const j of todo) log(`${j.f}  ←  ${j.sh ?? `${j.sim ? `tools/sim/${j.sim}` : `probes/${j.probe}`}.mjs ${j.a.join(' ')}`}`); return true; }
++  mkdirSync(out, { recursive: true }); if (!had) writeFileSync(join(out, 'meta.json'), JSON.stringify(want));
++  const t0 = Date.now(), bad = [];
++  const one = (j) => new Promise((done) => {
++    const f = join(out, j.f), tmp = `${f}.tmp`, sub = (x) => String(x).replaceAll('{root}', root).replaceAll('{out}', tmp), set = [cfg, j.cfg].filter(Boolean).join(',');
++    mkdirSync(dirname(f), { recursive: true }); rmSync(tmp, { force: true });
++    const env = { ...process.env, ...j.env, ...(set ? { SCORE_ROOT: root, SCORE_CFG: set, NODE_OPTIONS: `--import ${pathToFileURL(join(HERE, 'cfg.mjs')).href}` } : {}) };
++    const err = openSync(`${f}.err`, 'w'), std = openSync(j.out ? `${f}.log` : tmp, 'w'), t1 = Date.now();
++    const p = j.sh ? spawn('bash', ['-c', j.sh], { cwd: root, env, stdio: ['ignore', std, err] })
++      : spawn(process.execPath, [j.sim ? join(root, 'tools/sim', `${j.sim}.mjs`) : join(HERE, 'probes', `${j.probe}.mjs`), ...j.a.map(sub)], { cwd: root, env, stdio: ['ignore', std, err] });
++    p.on('close', (code) => {
++      closeSync(err); closeSync(std);
++      const e = readFileSync(`${f}.err`, 'utf8'), why = !j.sh && code !== 0 ? `끝 코드 ${code}` : !existsSync(tmp) || !readFileSync(tmp).length ? '낸 것 없음' : set && !e.includes(`cfg: ${set}`) ? '설정이 안 걸림' : null; // (npm test 는 아는 깨짐 때문에 1 로 끝날 수 있어 글로 봄)
++      if (why) { bad.push(j.f); log(`안 끝남: ${j.f} — ${why} (${f}.err)`); } else { renameSync(tmp, f); rmSync(`${f}.err`); rmSync(`${f}.log`, { force: true }); appendFileSync(join(out, 'time.tsv'), `${j.f}\t${((Date.now() - t1) / 1000).toFixed(1)}\n`); }
++      done();
++    });
++  });
++  const pool = async (list) => { const q = [...list].sort((a, b) => b.t - a.t); await Promise.all(Array.from({ length: jobs }, async () => { while (q.length) await one(q.shift()); })); };
++  await pool(todo.filter((j) => !j.last)); await pool(todo.filter((j) => j.last)); // 시험 · 관문은 맨 뒤에
++  log(`# 끝 · ${((Date.now() - t0) / 60000).toFixed(1)} 분 · 못 끝낸 일 ${bad.length}`);
++  return bad.length === 0;
++}
++
++/** 바탕으로 쓸 수 있는 폴더인가: 못박은 본판의 src 이고 걸린 설정이 없음 (설정은 src 지문에 안 잡히므로 따로 봄) */
++export const pinned = (meta) => meta.src === BASE.src && !meta.cfg;
++/** 견줄 수 있는 짝인가 — 아니면 까닭 (층 · 일의 목록 · 바탕의 몸) */
++export function mismatch(a, b, anybase = false) {
++  if (a.layer !== b.layer) return `층이 다름(${a.layer} ≠ ${b.layer})`;
++  for (const [m, who] of [[a, '바탕'], [b, '후보']]) if (m.jobs !== layerPrint(m.layer)) return `${who} 폴더를 잰 일의 목록이 지금 rows.mjs 와 다름(${m.jobs} ≠ ${layerPrint(m.layer)}) — 다시 잴 것`;
++  return anybase || pinned(a) ? null : `바탕(src ${a.src} · 설정 ${a.cfg || '없음'})이 못박은 본판(${BASE.commit} · src ${BASE.src} · 설정 없음)이 아님 — 옛 판정을 다시 낼 때만 --anybase`;
++}
++
++/** 폴더 → { meta, vals: { 줄 id: 값 | null(안 잼) } }. 묶음의 파일이 하나라도 없으면 그 줄은 안 잰 것 */
++export function read(out) {
++  out = resolve(out); const meta = metaOf(out); if (!meta) throw new Error(`${out}: meta.json 없음`);
++  const vals = {};
++  for (const row of ROWS[meta.layer]) {
++    const F = JOBS[meta.layer].filter((j) => [row.g].flat().includes(j.g)).map((j) => join(out, j.f));
++    if (!F.length) throw new Error(`${row.id}: 묶음 ${row.g} 이 없음`);
++    if (!F.every((f) => existsSync(f))) { vals[row.id] = null; continue; }
++    const [fn, ...a] = row.read; vals[row.id] = READ[fn](F, ...a);
++  }
++  return { meta, vals };
++}
++
++// ── 찍기 ─────────────────────────────────────────────────────────────────────
++const KO = { fast: '빠른 층', full: '온 층', watch: '지켜보는 줄' };
++const show = (v) => (v == null ? '안 잼' : typeof v === 'number' ? String(+v.toFixed(3)) : v);
++const lim = (l) => (!l ? '' : l[0] == null ? `${show(l[1])} 이하` : l[1] == null ? `${show(l[0])} 이상` : `${show(l[0])} ~ ${show(l[1])}`);
++const body = (m) => `커밋 ${m.commit} · src 지문 ${m.src} · 걸린 설정 ${m.cfg || '없음'}${m.note ? ` · ${m.note}` : ''}`;
++export function cardText({ meta, vals }) {
++  const L = [`# 성적표 — ${KO[meta.layer]}`, `- 잰 몸: ${body(meta)}`, `- 줄의 목록 지문 ${rowsPrint()} (tools/scorecard/rows.mjs)`, '', '| 장 | 몸 | 줄 | 값 |', '|---|---|---|---|'];
++  for (const r of ROWS[meta.layer]) L.push(`| ${r.sheet} | ${r.body} | ${r.name} | ${show(vals[r.id])} |`);
++  return L.join('\n');
++}
++export function judgeText(A, B) {
++  const J = judge(B.meta.layer, A.vals, B.vals), off = !pinned(A.meta);
++  const L = [`# 판정 — ${KO[B.meta.layer]}`, `- 바탕: ${body(A.meta)}${off ? ` · **못박은 본판(${BASE.commit} · ${BASE.src})이 아님**` : ' · 못박은 본판'}`, `- 후보: ${body(B.meta)}`, `- 줄의 목록 지문 ${rowsPrint()} (tools/scorecard/rows.mjs)`, '', '| | 장 | 몸 | 줄 | 바탕 → 후보 | 테두리 | 과녁(자의 단위) |', '|---|---|---|---|---|---|---|'];
++  for (const x of J.rows) L.push(`| ${x.state === '안 섬' ? '**안 섬**' : x.state}${x.lean ? ' · 기움' : ''} | ${x.row.sheet} | ${x.row.body} | ${x.row.id} ${x.row.name} | ${show(x.a)} → ${show(x.b)} | ${x.row.rule?.[0] === 'same' ? '같음' : lim(x.lim)} | ${x.gain == null ? '' : (x.gain > 0 ? '+' : '') + x.gain.toFixed(2)} |`);
++  L.push('', `**판정: ${J.verdict}** — 선 문 ${J.pass} · 안 선 문 ${J.fails} · 안 잰 문 ${J.missing} · 기운 문 ${J.leans} · 자 밖으로 나아진 과녁 ${J.better} · 과녁 바뀜의 합 ${J.gain}`);
++  return { J, text: L.join('\n') };
++}
++
++// ── 부름 ─────────────────────────────────────────────────────────────────────
++export const parseArgs = (argv) => Object.fromEntries(argv.map((a) => { const m = a.match(/^--([^=]+)(?:=(.*))?$/s); return m ? [m[1], m[2] ?? true] : [a, true]; }));
++if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
++  const [mode, ...rest] = process.argv.slice(2), o = parseArgs(rest), root = o.root ?? join(HERE, '../..');
++  if (mode === 'id') { const b = bodyId(realpathSync(resolve(root))); console.log(`커밋 ${b.commit} · src 지문 ${b.src}${b.src === BASE.src ? ' · 못박은 본판' : ''}`); }
++  else if (mode === 'run' && JOBS[o.layer] && o.out) {
++    const ok = await run({ layer: o.layer, out: o.out, root, cfg: o.cfg ?? '', jobs: +(o.jobs ?? 4), only: o.only ? o.only.split(',') : null, dry: !!o.dry });
++    if (!o.dry) console.log(cardText(read(o.out))); process.exitCode = ok ? 0 : 1;
++  } else if (mode === 'read' && o.out) console.log(cardText(read(o.out)));
++  else if (mode === 'judge' && o.base && o.out) {
++    const A = read(o.base), B = read(o.out), no = mismatch(A.meta, B.meta, !!o.anybase); if (no) { console.error(no); process.exit(3); }
++    const { J, text } = judgeText(A, B); console.log(text); process.exitCode = J.fails ? 1 : J.missing ? 2 : 0;
++  } else { console.error(readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(0, 6).map((l) => l.replace(/^\/\/ ?/, '')).join('\n')); process.exitCode = 2; }
++}
+diff --git a/tools/scorecard/cfg.mjs b/tools/scorecard/cfg.mjs
+new file mode 100644
+index 00000000..4b5966b2
+--- /dev/null
++++ b/tools/scorecard/cfg.mjs
+@@ -0,0 +1,17 @@
++// cfg.mjs — 설정 앞머리 (재기 전용 · 게임 파일은 안 건드림): 어떤 재기 도구든 돌기 앞에 재는 칸의 src/config.js 값을 이 프로세스에서만 바꾼다.
++//  쓰기: NODE_OPTIONS='--import file:///…/tools/scorecard/cfg.mjs' SCORE_ROOT=<칸 뿌리> SCORE_CFG='GAIT.goAccel=2,GAIT.stopDecel=2' node <도구>   (card.mjs 가 이렇게 부른다)
++//  없는 열쇠면 멈춘다. 건 값은 표준 오류에 'cfg: …' 한 줄로 남긴다 (card.mjs 가 이 줄이 있는지 본다 — 안 걸린 채 잰 값을 막으려고).
++import { pathToFileURL } from 'node:url';
++import { join, resolve } from 'node:path';
++
++const want = process.env.SCORE_CFG ?? '';
++if (want) {
++  const C = await import(pathToFileURL(join(resolve(process.env.SCORE_ROOT), 'src/config.js')).href);
++  for (const kv of want.split(',').filter(Boolean)) {
++    const at = kv.indexOf('='), path = kv.slice(0, at), v = kv.slice(at + 1), [grp, ...keys] = path.split('.');
++    const o = keys.slice(0, -1).reduce((x, k) => x?.[k], C[grp]), k = keys.at(-1);
++    if (at < 0 || o == null || !(k in o)) { console.error(`cfg: ${path} 없음`); process.exit(3); }
++    o[k] = v === 'true' ? true : v === 'false' ? false : v === 'null' ? null : Number.isNaN(+v) ? v : +v;
++  }
++  console.error(`cfg: ${want}`);
++}
+diff --git a/tools/scorecard/probes/approach_bind.mjs b/tools/scorecard/probes/approach_bind.mjs
+new file mode 100644
+index 00000000..86120822
+--- /dev/null
++++ b/tools/scorecard/probes/approach_bind.mjs
+@@ -0,0 +1,31 @@
++// approach_bind.mjs — (재기만 · 12/16) 두 몸이 칼을 낮게 든 채 마주 걸어 들어갈 때 0.7 m 안에 드는지: stamina_clinch.test.mjs '실물리' 장면의 다가가는 구간을 씨앗 · 거리를 바꿔 돌림.
++//  node approach_bind.mjs <칸 뿌리> [씨앗 처음-끝=1-16] [gap m=1.6 또는 처음:끝:칸] [무기=longsword] [둘째 몸 늦게 누름 s=0] [human = 첫 몸을 사람 입력 몸으로]  → 판마다 0.7 m 에 든 때(누른 뒤 s · 9 s 안에 못 들면 없음) · 가장 가까운 거리 m, 끝에 JSON 한 줄
++//   (씨앗은 이 장면을 거의 안 바꿈 — AI 를 끈 두 몸이라. 출발 거리를 바꿔야 걸음 박자가 달라짐)
++import { pathToFileURL } from 'node:url'; import { join, resolve } from 'node:path';
++const ROOT = resolve(process.argv[2]);
++const [s0, s1] = String(process.argv[3] ?? '1-16').split('-').map(Number), weapon = process.argv[5] ?? 'longsword';
++const gs = String(process.argv[4] ?? '1.6').split(':').map(Number), gaps = []; if (gs.length === 3) for (let x = gs[0]; x <= gs[1] + 1e-9; x += gs[2]) gaps.push(+x.toFixed(3)); else gaps.push(gs[0]);
++const H = await import(pathToFileURL(join(ROOT, 'tools/sim/harness_m.mjs')).href);
++const { newRound, DT } = H;
++const HUMAN = process.argv[7] === 'human', digs = [];
++const LAG = +(process.argv[6] ?? 0); // 둘째 몸이 스틱을 늦게 누르는 s (0 = 같은 때 — 본판에서 두 몸이 거울처럼 같은 박자로 걷는 특별한 경우)
++const out = [];
++for (const gap of gaps) for (let seed = s0; seed <= s1; seed++) {
++  const g = newRound({ weapon, seed, gap, sameLook: true });
++  const fs = [g.player, g.enemy]; g.ai.update = () => {};
++  fs[0].canShove = true; fs[1].canShove = false;
++  if (HUMAN) { fs[0].humanInput = true; fs[0].skill.autoGuard = true; fs[0].skill.corr = H.CONFIG.SKILL.corr; } // 첫 몸을 사람 입력 몸으로(독일 긴칼이면 선 채 앞으로 누를 때 파고들기가 걸림)
++  let tIn = null, dMin = 9, stuck = 0;
++  g.before = (t) => { fs.forEach((f, fi) => { const v = t < 2 + (fi === 1 ? LAG : 0) ? 0 : 1; f.move.set(0, v); f.stickX = 0; f.stickY = v; const off = f.handOffset, dx = 0.18 - off.x, dy = -0.28 - off.y; const k = Math.min(1, DT / Math.max(Math.hypot(dx, dy), 1e-9)); off.x += dx * k; off.y += dy * k; }); };
++  for (let i = 0; i < 120 * 9 && fs.every((f) => f.alive) && tIn == null; i++) {
++    g.step(); const d = fs[0].foeDistance(); dMin = Math.min(dMin, d);
++    if (g.t > 2 && d < 0.7) tIn = +(g.t - 2).toFixed(2);
++    if (g.t > 3 && d > 1.0) stuck += DT;
++  }
++  digs.push(fs[0].gait?.digs ?? 0);
++  out.push({ seed, gap, tIn, dMin: +dMin.toFixed(2), down: fs.some((f) => f.state !== 'stand') ? 1 : 0 });
++  g.world.free?.();
++}
++const inN = out.filter((r) => r.tIn != null);
++const srt = inN.map((r) => r.tIn).sort((a, b) => a - b);
++console.log(JSON.stringify({ lag: LAG, human: HUMAN, digs: digs.reduce((a, b) => a + b, 0), gaps: gaps.length > 1 ? `${gaps[0]}~${gaps[gaps.length - 1]}` : gaps[0], weapon, n: out.length, reached: inN.length, tInMean: inN.length ? +(inN.reduce((a, r) => a + r.tIn, 0) / inN.length).toFixed(2) : null, tInMed: srt.length ? srt[srt.length >> 1] : null, tInMax: srt.length ? srt[srt.length - 1] : null, over2s: inN.filter((r) => r.tIn > 2).length, notReached: out.filter((r) => r.tIn == null).map((r) => `${r.gap}:${r.dMin}`).join(' '), rows: out.map((r) => [r.gap, r.tIn]) }));
+diff --git a/tools/scorecard/probes/circle.mjs b/tools/scorecard/probes/circle.mjs
+new file mode 100644
+index 00000000..03b5c7b2
+--- /dev/null
++++ b/tools/scorecard/probes/circle.mjs
+@@ -0,0 +1,15 @@
++// circle.mjs — 가만히 선 상대 곁을 옆으로만 걷기 (사람 몸 · 칼질 없음 · 스틱 0.5 · 0.7 · 1.0 × 좌우 × 거리 열여섯 = 96 판). 칸마다 '넘어진 판/판 v 평균 빠르기(m/s)'
++//  node circle.mjs <칸 뿌리> <유파> <무기> [첫 씨앗=1] [거리 더함 m=0] [secs=5]   (physics2_proto/r103/circle.mjs 를 옮김 · 걸음의 수는 밖에서 cfg.mjs 로)
++const [root, school, weapon] = process.argv.slice(2); const s0 = +(process.argv[5] ?? 1), dg = +(process.argv[6] ?? 0), secs = +(process.argv[7] ?? 5);
++const { newRound, CONFIG, DT } = await import(root + '/tools/sim/harness_m.mjs');
++const { allNodeIds, kitFromNodes } = await import(root + '/src/skill_tree_data.js');
++const K = CONFIG.TIME.k; CONFIG.ARENA.startHold = 0; const R = {};
++for (const mag of [0.5, 0.7, 1]) for (const s of [1, -1]) { let n = 0, f = 0, ts = [], sp = 0, m = 0;
++  for (let i = 0; i < 16; i++) { const gap = 1.5 + dg + 0.1 * i;
++    const G = newRound({ weapon, weapon2: 'longsword', seed: s0 + i, gap, walls: false, kit: kitFromNodes(school, allNodeIds(school)), onFighter(x) { if (x.index === 0) x.humanInput = true; } });
++    const P = G.player, E = G.enemy; G.ai.update = () => E.move.set(0, 0); P.skill.autoGuard = true; let fell = null, d = 0, prev = null, tt = 0;
++    for (let t = 0; t < K; t += DT) { P.move.set(0, 0); P.stickX = P.stickY = 0; G.step(); }
++    for (let t = 0; t < secs * K; t += DT) { P.move.set(mag * s, 0); P.stickX = mag * s; P.stickY = 0; G.step(); const c = P.bodies.pelvis.translation(); if (prev && t > K) { d += Math.hypot(c.x - prev.x, c.z - prev.z); tt += DT; } prev = { x: c.x, z: c.z }; if (P.state !== 'stand') { fell = t / K; break; } }
++    G.world.free(); n++; if (fell != null) { f++; ts.push(fell.toFixed(1)); } if (tt > 0) { sp += d / tt; m++; } }
++  R[`${mag}${s > 0 ? '+' : '-'}`] = `${f}/${n} v${(sp / (m || 1)).toFixed(2)}`; }
++console.log(`circle ${school} ${weapon} | ` + Object.entries(R).map(([k, v]) => `${k}: ${v}`).join(' · '));
+diff --git a/tools/scorecard/probes/close_cells.mjs b/tools/scorecard/probes/close_cells.mjs
+new file mode 100644
+index 00000000..af1adf46
+--- /dev/null
++++ b/tools/scorecard/probes/close_cells.mjs
+@@ -0,0 +1,81 @@
++// mord_chain.mjs — close_fight_hold.mjs 에 '누르기 → 창 → 비기(죽음의 일격)' 사슬의 끊기는 곳 세기를 더함 (재기만 · 감사 12/13 차례 4). 바탕: AI 끼리 실제 싸움에서 '붙은 거리'를 잰다: node close_fight.mjs <뿌리> <무기> <상대 무기> <씨앗 처음> <씨앗 끝> [초=40]  — 환경 변수 HOLD=<초> 이면 AI 의 앞으로 밀기를 적어도 그만큼 이어 가게 함(r78/hold_ai.mjs · 임시)
++//  환경 변수 P5=1 이면 두 AI 를 독일 숙련 5 로(폼멜 찍기를 쓰는 몸).
++//  판마다: 가슴 사이 0.8 m 안에 머문 시간 · 붙은 동안(0.8 안으로 든 때부터 나갈 때까지)의 수와 길이 · 그동안 두 몸이 서로를 잇는 줄에 수직(옆)으로 옮겨진 거리 ·
++//  밀치기(barge) 걸음 · 누르기가 시작된 수와 누른 시간 · 누르기 1.5 s(SECRET.mordPress)를 채운 수 · 비기(폼멜 찍기 — 독일)를 낸 수와 칼자루로 머리 · 목을 맞힌 수 · 넘어짐
++const MIX = !!process.env.MIX, FW = ['longsword', 'rapier', 'zweihander'];
++const [root, w1, w2, s0, s1, secs = MIX ? '30' : '40'] = process.argv.slice(2);
++const { newRound, DT, AI, CONFIG } = await import(`${root}/tools/sim/harness_m.mjs`);
++//  넘어짐 가르기 (12/14 감사 스무째 답 3): 붙은 사이(가슴 사이 0.8 m 안) 동안 fallsIn · 붙은 사이가 끝난 뒤 1.2 s 안 fallsAfter(밀쳐져 0.8 m 밖으로 나간 뒤 쓰러지는 몫 — 재는 쪽의 가름 값) · 그 밖 fallsOut. 붙은 사이 밖의 시간 outS = simS − closeS
++//  넘어짐의 뜻 (12/14 고침): 선 몸이 쓰러짐(down · getup)으로 바뀐 것만 — r68/duel_tally.mjs 와 같은 뜻. 앞 셈은 선 채 죽음(dead) · 무릎 꿇음(kneel)까지 넘어짐에 넣었음 → 따로 셈(deadStanding · kneels).
++//  fallsSelf = 넘어지기 앞 1.5 s 안에 받은 상처가 없는 넘어짐(fall_context 의 '스스로'와 같은 가름) · wStab / wCut / wBlunt = 상처 꼴(자루로 친 것은 hilt 셋에 따로) · atk / atkThrust = AI 가 공격 꼴로 든 수 · 그 가운데 찌르기
++//  환경 변수 MIX=1 이면 표준 묶음의 판(무기 돌림 긴칼 · 레이피어 · 츠바이핸더 · 기본 인물 — fall_context · duel_tally 와 같은 씨앗 꼴 · 무기 인자는 안 씀 · 초 기본 30)
++const T = { fallsSelf: 0, fallsSelfOut: 0, kneels: 0, deadStanding: 0, wStab: 0, wCut: 0, wBlunt: 0, atk: 0, atkThrust: 0, fallsIn: 0, fallsAfter: 0, fallsOut: 0, away: 0, endFall: 0, endShove: 0, endPlain: 0, fights: 0, time: 0, closeT: 0, eps: 0, epLong: 0, lat: 0, latN: 0, bargeStep: 0, press: 0, pressT: 0, pressFull: 0, mord: 0, hiltHead: 0, hiltNeck: 0, hiltOther: 0, falls: 0, deaths: 0, shoves: 0 };
++const need = CONFIG.SECRET?.mordPress ?? 1.5;
++const { mordHeadReach } = await import(`${root}/src/mordschlag.js`);
++const SEC = await import(`${root}/src/secret.js`);
++//  사슬: 누르기가 끝난 까닭(몸 쪽 fighter.bargeEnd) · 그 누르기 길이 / 창이 열린 수 · 창이 비기 없이 닫힌 까닭(창이 열려 있던 스텝에 가장 오래 막은 것) / 붙으러 간 까닭(ai.stats.mordGo)
++const CH = { pressEnd: {}, pressLen: { '<0.5': 0, '0.5-1': 0, '1-1.5': 0, '>=1.5': 0 }, wins: 0, winFired: 0, winLost: {}, go: {}, stepEnd: {} };
++const bump = (o, k, n = 1) => { o[k] = (o[k] ?? 0) + n; };
++const P5 = process.env.P5 ? { proficiency: { german: 5 } } : null; // P5=1: 두 AI 모두 독일 숙련 5(비기를 쓰는 몸) — 없으면 기본 인물
++for (let seed = +s0; seed <= +s1; seed++) {
++  if (MIX && process.env.PAIR != null && seed % 3 !== +process.env.PAIR) continue; // 표준 묶음을 무기 짝으로 가름: 씨앗 % 3 = 1 긴칼 대 레이피어 · 2 레이피어 대 츠바이핸더 · 0 츠바이핸더 대 긴칼
++  const g = MIX ? newRound({ walls: true, seed, weapon: FW[(seed - 1) % FW.length], weapon2: FW[seed % FW.length], AI2Class: AI }) : newRound({ weapon: w1, weapon2: w2, seed, walls: true, AIClass: AI, AI2Class: AI, ...(P5 ? { persona: P5, persona2: P5 } : {}) });
++  const win = [null, null];
++  const F = [g.player, g.enemy], ais = [g.ai2, g.ai];
++  const chest = (f) => f.bodies.chest.translation();
++  const gap = () => Math.hypot(chest(F[0]).x - chest(F[1]).x, chest(F[0]).z - chest(F[1]).z);
++  let ep = null, lastEpEnd = null; const lastW = [-9, -9], prevAtk = [false, false]; const prevB = [null, null], pressRun = [0, 0], prevMord = [false, false], prevState = ['stand', 'stand'];
++  g.combat.hooks.onWound = (att, vic, r, pt, pr) => { const vk = vic === F[0] ? 0 : 1; if (r && (r.severity || 0) > 0) lastW[vk] = i * DT; if (pr?.w?.part !== 'hilt' && r) { if (r.type === 'stab') T.wStab++; else if (r.type === 'blunt') T.wBlunt++; else T.wCut++; } if (pr?.w?.part === 'hilt') { if (r.zone === 'head') T.hiltHead++; else if (r.zone === 'neck') T.hiltNeck++; else T.hiltOther++; } };
++  const sh0 = (F[0].shoves ?? 0) + (F[1].shoves ?? 0);
++  const n = Math.round(+secs / DT);
++  let i = 0;
++  for (; i < n && F[0].alive && F[1].alive; i++) {
++    g.step();
++    const d = gap();
++    if (d < 0.8) {
++      T.closeT += DT;
++      if (!ep) { const a = chest(F[0]), b = chest(F[1]); const ux = (b.x - a.x) / d, uz = (b.z - a.z) / d; ep = { t: 0, px: -uz, pz: ux, ux, uz, a0: { x: a.x, z: a.z }, b0: { x: b.x, z: b.z }, sh: (F[0].shoves ?? 0) + (F[1].shoves ?? 0), fell: false }; T.eps++; }
++      if (F.some((f) => f.state !== 'stand')) ep.fell = true;
++      ep.t += DT;
++    } else if (ep) {
++      const a = chest(F[0]), b = chest(F[1]);
++      T.lat += Math.abs((a.x - ep.a0.x) * ep.px + (a.z - ep.a0.z) * ep.pz) + Math.abs((b.x - ep.b0.x) * ep.px + (b.z - ep.b0.z) * ep.pz); T.latN += 2;
++      if (ep.t >= need) T.epLong++;
++      // 서로를 잇는 줄을 따라 물러난 거리(두 몸 합 — 0.8 밖으로 나가게 한 몫) · 끝난 까닭: 그동안 넘어짐 / 밀침이 남 / 그냥 벌어짐
++      T.away += -((a.x - ep.a0.x) * ep.ux + (a.z - ep.a0.z) * ep.uz) + ((b.x - ep.b0.x) * ep.ux + (b.z - ep.b0.z) * ep.uz);
++      if (ep.fell || F.some((f) => f.state !== 'stand')) T.endFall++; else if ((F[0].shoves ?? 0) + (F[1].shoves ?? 0) > ep.sh) T.endShove++; else T.endPlain++;
++      ep = null; lastEpEnd = i * DT;
++    }
++    F.forEach((f, k) => {
++      const ph = f.barge?.phase ?? null;
++      if (ph === 'step' && prevB[k] !== 'step') T.bargeStep++;
++      if (ph === 'press') { if (prevB[k] !== 'press') { T.press++; pressRun[k] = 0; } pressRun[k] += DT; T.pressT += DT; if (pressRun[k] >= need && pressRun[k] - DT < need) T.pressFull++; }
++      if (prevB[k] === 'press' && ph !== 'press') { bump(CH.pressEnd, ph === 'step' ? 'restep' : f.bargeEnd ?? '?'); const L = pressRun[k]; bump(CH.pressLen, L < 0.5 ? '<0.5' : L < 1 ? '0.5-1' : L < need ? '1-1.5' : '>=1.5'); }
++      if (prevB[k] === 'step' && ph === null) bump(CH.stepEnd, f.bargeEnd ?? '?');
++      prevB[k] = ph;
++      const ai = ais[k], P = ai?.press;
++      if (P) {
++        const open = P.win > 0, firing = ai.secretRun?.stage === 'mord';
++        if (open && !win[k]) { win[k] = { why: {} }; CH.wins++; }
++        if (win[k]) {
++          if (firing) { CH.winFired++; win[k] = null; }
++          else if (!open) { const top = Object.entries(win[k].why).sort((a, b) => b[1] - a[1])[0]; bump(CH.winLost, top ? top[0] : 'none'); win[k] = null; }
++          else { const me = f, foe = f.foe; const why = ai.secretRun || ai.drillOut ? 'busy' : !ai.secretFree() ? 'notFree' : !foe.alive || foe.state !== 'stand' ? 'foeDown' : !me.armed || me.state !== 'stand' ? 'meDown' : !mordHeadReach(me) ? 'noReach' : me.stamina.exhausted || ai.staminaRest ? 'tired' : SEC.secretSpent?.(me) ? 'spent' : !me.stamina.secretReady ? 'noStamina' : 'skillRefused'; bump(win[k].why, why); }
++        }
++      }
++      const m = ais[k]?.secretRun?.stage === 'mord'; if (m && !prevMord[k]) T.mord++; prevMord[k] = m;
++      if (f.state !== 'stand' && prevState[k] === 'stand') {
++        if (f.state === 'down' || f.state === 'getup') { const self = i * DT - lastW[k] > 1.5; T.falls++; if (self) T.fallsSelf++; if (ep) T.fallsIn++; else if (lastEpEnd != null && i * DT - lastEpEnd <= 1.2) T.fallsAfter++; else { T.fallsOut++; if (self) T.fallsSelfOut++; } }
++        else if (f.state === 'kneel') T.kneels++; else if (f.state === 'dead') T.deadStanding++;
++      }
++      prevState[k] = f.state;
++      { const a = ais[k]?.mode === 'attack'; if (a && !prevAtk[k]) { T.atk++; if (ais[k].tech?.kind === 'thrust') T.atkThrust++; } prevAtk[k] = a; }
++    });
++  }
++  for (const ai of ais) for (const [w, n] of Object.entries(ai?.stats?.mordGo ?? {})) bump(CH.go, w, n);
++  for (const k of [0, 1]) if (win[k]) { bump(CH.winLost, 'roundEnd'); win[k] = null; }
++  T.fights++; T.time += i * DT; T.deaths += F.filter((f) => !f.alive).length; T.shoves += (F[0].shoves ?? 0) + (F[1].shoves ?? 0) - sh0;
++  g.world.free();
++}
++const r2 = (x) => +x.toFixed(2);
++console.log(JSON.stringify({ p5: !!process.env.P5, w1, w2, seeds: `${s0}-${s1}`, fights: T.fights, simS: r2(T.time), closeS: r2(T.closeT), closeShare: r2(T.closeT / T.time), eps: T.eps, epMeanS: r2(T.eps ? T.closeT / T.eps : 0), epLong: T.epLong, latMeanM: r2(T.latN ? T.lat / T.latN : 0), awaySumM: r2(T.away), endFall: T.endFall, endShove: T.endShove, endPlain: T.endPlain, bargeStep: T.bargeStep, press: T.press, pressS: r2(T.pressT), pressMeanS: r2(T.press ? T.pressT / T.press : 0), pressFull: T.pressFull, mord: T.mord, hiltHead: T.hiltHead, hiltNeck: T.hiltNeck, hiltOther: T.hiltOther, shoves: T.shoves, falls: T.falls, fallsIn: T.fallsIn, fallsAfter: T.fallsAfter, fallsOut: T.fallsOut, fallsSelf: T.fallsSelf, fallsSelfOut: T.fallsSelfOut, kneels: T.kneels, deadStanding: T.deadStanding, outS: r2(T.time - T.closeT), wStab: T.wStab, wCut: T.wCut, wBlunt: T.wBlunt, atk: T.atk, atkThrust: T.atkThrust, mix: MIX, deaths: T.deaths, chain: CH }));
+diff --git a/tools/scorecard/probes/duel_tally.mjs b/tools/scorecard/probes/duel_tally.mjs
+new file mode 100644
+index 00000000..f3957e81
+--- /dev/null
++++ b/tools/scorecard/probes/duel_tally.mjs
+@@ -0,0 +1,25 @@
++// 무기끼리 재기 — AI 대 AI 싸움(fall_context 와 같은 판: 벽 · 30 s · 무기 돌림 긴칼 · 레이피어 · 츠바이핸더 · 같은 씨앗)에서 판마다 두 몸의 무기 · 누가 죽었나 · 넘어짐 · 상처 (읽기만)
++//  node duel_tally.mjs <칸> <첫 씨앗> <끝 씨앗>     → 판마다 JSON 한 줄
++import { pathToFileURL } from 'node:url';
++import { join, resolve } from 'node:path';
++const root = resolve(process.argv[2]); const s0 = +process.argv[3], s1 = +process.argv[4];
++const H = await import(pathToFileURL(join(root, 'tools/sim/harness_m.mjs')).href);
++const DT = H.DT, FW = ['longsword', 'rapier', 'zweihander'];
++for (let seed = s0; seed <= s1; seed++) {
++  const wP = FW[(seed - 1) % FW.length], wE = FW[seed % FW.length];
++  const G = H.newRound({ walls: true, seed, weapon: wP, weapon2: wE, AI2Class: H.AI });
++  const P = G.player, E = G.enemy;
++  const w = { P: 0, E: 0 }, sev = { P: 0, E: 0 }; // 받은 상처 수 · 세기 합 (무딘 것 빼고)
++  G.onWound = (att, vic, r) => { if (r && r.type !== 'blunt' && (r.severity || 0) > 0) { w[vic.name]++; sev[vic.name] += r.severity; } };
++  const downs = { P: 0, E: 0 }, tDead = { P: null, E: null }; const prev = new Map();
++  for (let i = 0; i < 30 / DT; i++) {
++    G.step();
++    for (const f of [P, E]) {
++      if (prev.get(f) === 'stand' && (f.state === 'down' || f.state === 'getup')) downs[f.name]++;
++      prev.set(f, f.state);
++      if (tDead[f.name] == null && f.state === 'dead') tDead[f.name] = +G.t.toFixed(2);
++    }
++  }
++  console.log(JSON.stringify({ seed, wP, wE, deadP: tDead.P != null, deadE: tDead.E != null, tP: tDead.P, tE: tDead.E, downsP: downs.P, downsE: downs.E, woundsP: w.P, woundsE: w.E, sevP: +sev.P.toFixed(2), sevE: +sev.E.toFixed(2) }));
++  try { G.world.free(); } catch { /* */ }
++}
+diff --git a/tools/scorecard/probes/push.mjs b/tools/scorecard/probes/push.mjs
+new file mode 100644
+index 00000000..6fd089d5
+--- /dev/null
++++ b/tools/scorecard/probes/push.mjs
+@@ -0,0 +1,11 @@
++// push.mjs — 서 있다가 스틱을 앞 / 옆 / 뒤로 T 초(0.35 · 0.6 · 1.0) 민 거리 + 놓은 뒤 1.5 s 에 흘러간 거리 (사람 몸 · 여섯 판 평균 m)
++//  node push.mjs <칸 뿌리> <유파> <무기> [첫 씨앗=1] [거리 더함 m=0]   (physics2_proto/r103/push.mjs 를 옮김)
++const [root, school, weapon] = process.argv.slice(2); const s0 = +(process.argv[5] ?? 1), dg = +(process.argv[6] ?? 0);
++const { newRound, CONFIG, DT } = await import(root + '/tools/sim/harness_m.mjs'); const { allNodeIds, kitFromNodes } = await import(root + '/src/skill_tree_data.js');
++const K = CONFIG.TIME.k; CONFIG.ARENA.startHold = 0; const o = [];
++for (const [nm, mx, my, gap] of [['앞', 0, 1, 6], ['옆', 1, 0, 2.5], ['뒤', 0, -1, 2.5]]) for (const T of [0.35, 0.6, 1.0]) { let d = 0, stop = 0, f = 0; const N = 6;
++  for (let i = 0; i < N; i++) { const G = newRound({ weapon, weapon2: 'longsword', seed: s0 + i, gap: gap + dg + 0.05 * i, walls: false, kit: kitFromNodes(school, allNodeIds(school)), onFighter(x) { if (x.index === 0) x.humanInput = true; } });
++    const P = G.player; G.ai.update = () => G.enemy.move.set(0, 0); P.skill.autoGuard = true; const S = (x, y) => { P.move.set(x, y); P.stickX = x; P.stickY = y; };
++    for (let t = 0; t < (1 + 0.03 * i) * K; t += DT) { S(0, 0); G.step(); } const a = { ...P.bodies.pelvis.translation() }; for (let t = 0; t < T * K; t += DT) { S(mx, my); G.step(); } const b = { ...P.bodies.pelvis.translation() }; for (let t = 0; t < 1.5 * K; t += DT) { S(0, 0); G.step(); } const c = P.bodies.pelvis.translation(); d += Math.hypot(b.x - a.x, b.z - a.z) / N; stop += Math.hypot(c.x - b.x, c.z - b.z) / N; if (P.state !== 'stand') f++; G.world.free(); }
++  o.push(`${nm}${T} ${d.toFixed(3)}+${stop.toFixed(3)}${f ? ' 넘어짐' + f : ''}`); }
++console.log(`push ${school} ${weapon} | ${o.join(' · ')}`);
+diff --git a/tools/scorecard/probes/side_tap.mjs b/tools/scorecard/probes/side_tap.mjs
+new file mode 100644
+index 00000000..53e5498c
+--- /dev/null
++++ b/tools/scorecard/probes/side_tap.mjs
+@@ -0,0 +1,25 @@
++// side_tap.mjs — 옆으로 걷다 탭 찌르기를 냈을 때 몸이 멈칫한 장면 (사람 몸 · 좌우 × 걷는 길이 열둘 = 24 장면 · lunge_flow.test 의 sideTap 을 격자로)
++//  node side_tap.mjs <칸 뿌리> <유파> <무기> [씨앗=1] [걷는 길이 더함 s=0]   (physics2_proto/r103/side_tap.mjs 를 옮김)
++const [root, school, weapon] = process.argv.slice(2); const seed = +(process.argv[5] ?? 1), dw = +(process.argv[6] ?? 0);
++const { newRound, CONFIG, DT, THREE } = await import(root + '/tools/sim/harness_m.mjs');
++const { makeWatch } = await import(root + '/tools/sim/thrust_drive_check.mjs');
++const { allNodeIds, kitFromNodes } = await import(root + '/src/skill_tree_data.js');
++const K = CONFIG.TIME.k; CONFIG.ARENA.startHold = 0;
++const out = [];
++for (const dir of [0.7, -0.7]) for (let w = 4; w <= 15; w++) {
++  const walk = w / 10 + dw, after = 2.0;
++  const kit = kitFromNodes(school, allNodeIds(school));
++  const G0 = newRound({ weapon, weapon2: 'longsword', seed, kit }); const gap = G0.player.swordArt.measure.reach + 0.4; G0.world.free();
++  const G = newRound({ weapon, weapon2: 'longsword', seed, gap, walls: false, kit, onFighter(f) { if (f.index === 0) f.humanInput = true; } });
++  const P = G.player, E = G.enemy; G.ai.update = () => E.move.set(0, 0);
++  P.skill.corr = CONFIG.SKILL.corr; P.skill.autoGuard = true;
++  const W = makeWatch(P, G, THREE, K, DT);
++  for (let t = 0; t < 1.0 * K; t += DT) { P.move.set(0, 0); E.handOffset.set(0, -0.5); G.step(); }
++  for (let t = 0; t < walk * K; t += DT) { P.move.set(dir, 0); E.handOffset.set(0, -0.5); G.step(); }
++  const t0 = G.t; P.skill.thrust(); let fell = null;
++  for (let i = 0; i < (after * K) / DT; i++) { P.move.set(dir, 0); E.handOffset.set(0, -0.5); G.step(); W.step(); if (fell == null && P.state !== 'stand') fell = +((G.t - t0) / K).toFixed(2); }
++  const tap = W.done()[0]; G.world.free();
++  out.push({ dir, walk, freeze: tap?.freeze ?? null, fell, keys: tap });
++}
++const f = out.map((o) => o.freeze ?? 9);
++console.log(`side_tap ${school} ${weapon} | 0.3 s 넘게 머묾 ${f.filter((x) => x >= 0.3).length}/${f.length} · 넘어짐 ${out.filter((o) => o.fell != null).length} · 평균 ${(f.reduce((a, b) => a + b) / f.length).toFixed(3)} · ${out.map((o) => (o.dir < 0 ? '-' : '') + +o.walk.toFixed(2) + ':' + o.freeze + (o.fell != null ? 'F' : '')).join(' ')}`);
+diff --git a/tools/scorecard/probes/speed_table.mjs b/tools/scorecard/probes/speed_table.mjs
+new file mode 100644
+index 00000000..bc589d61
+--- /dev/null
++++ b/tools/scorecard/probes/speed_table.mjs
+@@ -0,0 +1,53 @@
++// speed_table.mjs — 덩이 5(느려짐 배율이 걷는 한도 뒤에도 듣게 · N-057)의 빠르기 표를 재는 탐침(재기만 · 12/16)
++//  서 있다가 스틱을 한쪽으로 다 민 채 6 s 걷는다. 걷기 시작 뒤 3 ~ 6 s 의 평균 빠르기 · 1 s 에 간 거리 · 넘어짐을 판마다 한 줄(JSON)로 낸다.
++//  node speed_table.mjs <칸 뿌리> <무기> [각본,각본 …] [판 수 = 8]
++//  지침은 그 칸의 STAMINA.moveTired · moveSevere 를 읽어 이 몸의 stamina.speed 읽기만 덮어쓰고, 판금은 이 몸의 wearsPlate 만 참으로 덮어쓴다(게임 코드는 안 건드림 · 옛 몸 칸에서도 같은 대본).
++const root = process.argv[2], w = process.argv[3] ?? 'longsword';
++const { newRound, AI } = await import(`${root}/tools/sim/harness_m.mjs`);
++const { STAMINA } = await import(`${root}/src/config.js`);
++const N = +(process.argv[5] ?? 8);
++const r3 = (x) => (x == null ? null : +x.toFixed(3));
++// y · x: 스틱(앞 + · 오른쪽 +) · tire: 1 지침 · 2 크게 지침 · plate: 판금
++const SC = {
++  fwd: { y: 1 },
++  back: { y: -1 },
++  side: { x: 1 },
++  tire1: { y: 1, tire: 1 },
++  tire2: { y: 1, tire: 2 },
++  plate: { y: 1, plate: true },
++  tire1Plate: { y: 1, tire: 1, plate: true },
++  tire1Back: { y: -1, tire: 1 },
++  tire2Back: { y: -1, tire: 2 },
++  plateBack: { y: -1, plate: true },
++};
++const only = process.argv[4] && process.argv[4] !== 'all' ? process.argv[4].split(',') : Object.keys(SC);
++for (const name of only) {
++  const s = SC[name];
++  for (let i = 0; i < N; i++) {
++    const G = newRound({ walls: false, seed: i + 1, weapon: w, weapon2: 'longsword', gap: 14, AIClass: AI, persona: { proficiency: 4 } });
++    G.ai.update = () => {};
++    const P = G.player;
++    const T0 = 2.5 + i * 0.05, sp = s.tire === 1 ? STAMINA.moveTired : s.tire === 2 ? STAMINA.moveSevere : 1;
++    if (s.tire) Object.defineProperty(P.stamina, 'speed', { get: () => sp, configurable: true });
++    if (s.plate) P.wearsPlate = () => true;
++    const y = s.y ?? 0, x = s.x ?? 0;
++    G.before = () => {
++      const on = G.t >= T0;
++      P.move.set(on ? x : 0, on ? y : 0); P.stickX = on ? x : 0; P.stickY = on ? y : 0;
++    };
++    let p0 = null, u = null, fell = false, fellAt = null, d1 = null, d3 = null, d6 = null;
++    while (G.t < T0 + 6.0) {
++      G.step();
++      if (P.state !== 'stand') { fell = true; fellAt = G.t - T0; break; }
++      if (G.t < T0) continue;
++      const c = P.bodies.pelvis.translation();
++      if (!p0) { p0 = { x: c.x, z: c.z }; const f = P.forward(), r = P.right(); const m = Math.hypot(x, y); u = { x: (f.x * y + r.x * x) / m, z: (f.z * y + r.z * x) / m }; }
++      const d = (c.x - p0.x) * u.x + (c.z - p0.z) * u.z, t = G.t - T0;
++      if (d1 == null && t >= 1 - 1e-9) d1 = d;
++      if (d3 == null && t >= 3 - 1e-9) d3 = d;
++      if (t >= 6 - 1e-6) d6 = d;
++    }
++    console.log(JSON.stringify({ cell: root.split('/').pop(), w, name, i, sp, fell, fellAt: r3(fellAt), d1: r3(d1), v36: r3(d3 != null && d6 != null ? (d6 - d3) / 3 : null) }));
++    G.world.free();
++  }
++}
+diff --git a/tools/scorecard/probes/stop_table.mjs b/tools/scorecard/probes/stop_table.mjs
+new file mode 100644
+index 00000000..b8fbf7d7
+--- /dev/null
++++ b/tools/scorecard/probes/stop_table.mjs
+@@ -0,0 +1,56 @@
++// stop_table.mjs — 덩이 5(N-057): 걷다가 스틱을 놓은 뒤 서기까지를 재는 탐침(재기만 · 12/17 · speed_table.mjs 의 짝)
++//  스틱을 다 민 채 3.5 s 걷다가 놓는다. 놓은 뒤 간 거리 · 서는 때(그 쪽 빠르기가 0.1 m/s 아래로 0.1 s 머문 첫 때) · 놓은 뒤 3 s 안 넘어짐을 판마다 한 줄(JSON)로 낸다.
++//  node stop_table.mjs <칸 뿌리> <무기> [각본,각본 …] [판 수 = 8]
++//  지침은 그 칸의 STAMINA.moveTired · moveSevere 를 읽어 이 몸의 stamina.speed 읽기만 덮어쓰고, 판금은 이 몸의 wearsPlate 만 참으로 덮어쓴다(게임 코드는 안 건드림 · 옛 몸 칸에서도 같은 대본).
++const root = process.argv[2], w = process.argv[3] ?? 'longsword';
++const { newRound, AI } = await import(`${root}/tools/sim/harness_m.mjs`);
++const { STAMINA } = await import(`${root}/src/config.js`);
++const N = +(process.argv[5] ?? 8);
++const r3 = (x) => (x == null ? null : +x.toFixed(3));
++// y · x: 스틱(앞 + · 오른쪽 +) · tire: 1 지침 · 2 크게 지침 · plate: 판금
++const SC = {
++  fwd: { y: 1 },
++  back: { y: -1 },
++  side: { x: 1 },
++  tire1: { y: 1, tire: 1 },
++  tire2: { y: 1, tire: 2 },
++  plate: { y: 1, plate: true },
++  tire1Plate: { y: 1, tire: 1, plate: true },
++  tire1Back: { y: -1, tire: 1 },
++  tire2Back: { y: -1, tire: 2 },
++  plateBack: { y: -1, plate: true },
++};
++const only = process.argv[4] && process.argv[4] !== 'all' ? process.argv[4].split(',') : Object.keys(SC);
++for (const name of only) {
++  const s = SC[name];
++  for (let i = 0; i < N; i++) {
++    const G = newRound({ walls: false, seed: i + 1, weapon: w, weapon2: 'longsword', gap: 14, AIClass: AI, persona: { proficiency: 4 } });
++    G.ai.update = () => {};
++    const P = G.player;
++    const T0 = 2.5 + i * 0.05, sp = s.tire === 1 ? STAMINA.moveTired : s.tire === 2 ? STAMINA.moveSevere : 1;
++    if (s.tire) Object.defineProperty(P.stamina, 'speed', { get: () => sp, configurable: true });
++    if (s.plate) P.wearsPlate = () => true;
++    const y = s.y ?? 0, x = s.x ?? 0;
++    const T1 = T0 + 3.5;
++    G.before = () => {
++      const on = G.t >= T0 && G.t < T1;
++      P.move.set(on ? x : 0, on ? y : 0); P.stickX = on ? x : 0; P.stickY = on ? y : 0;
++    };
++    let u = null, p1 = null, fell = false, fellAt = null, v0 = null, dStop = null, tStop = null, slow = 0, dEnd = null;
++    while (G.t < T1 + 3.0) {
++      G.step();
++      if (P.state !== 'stand') { fell = true; fellAt = G.t - T1; break; }
++      if (G.t < T0) continue;
++      const c = P.bodies.pelvis.translation(), v = P.bodies.pelvis.linvel();
++      if (!u) { const f = P.forward(), r = P.right(); const m = Math.hypot(x, y); u = { x: (f.x * y + r.x * x) / m, z: (f.z * y + r.z * x) / m }; }
++      if (G.t < T1) continue;
++      const va = v.x * u.x + v.z * u.z;
++      if (!p1) { p1 = { x: c.x, z: c.z }; v0 = va; }
++      const d = (c.x - p1.x) * u.x + (c.z - p1.z) * u.z;
++      dEnd = d;
++      if (tStop == null) { slow = Math.abs(va) < 0.1 ? slow + 1 : 0; if (slow >= 12) { tStop = G.t - T1 - 0.1; dStop = d; } }
++    }
++    console.log(JSON.stringify({ cell: root.split('/').pop(), w, name, i, sp, fell, fellAt: r3(fellAt), v0: r3(v0), tStop: r3(tStop), dStop: r3(dStop), dEnd: r3(dEnd) }));
++    G.world.free();
++  }
++}
+diff --git a/tools/scorecard/probes/walk_act.mjs b/tools/scorecard/probes/walk_act.mjs
+new file mode 100644
+index 00000000..4d751802
+--- /dev/null
++++ b/tools/scorecard/probes/walk_act.mjs
+@@ -0,0 +1,272 @@
++// walk_act.mjs — 걷다가 내는 동작 탐침 (재기만 · r67/probe4.mjs 를 넓힘). 사람 몸(P.humanInput)이 스틱을 민 채(기본 앞으로 · 걷기) 걷다가 period 마다 동작 하나를 낸다.
++//  node walk_act.mjs --root=<칸> --weapon=longsword|rapier|zweihander --act=<이름> [--variants=0-15] [--secs=10] [--period=1.6] [--stick=0,1] [--rows]
++//    [--hold=0.6 누름 · 놓음 길이 s] [--gap=3 앞 허수아비 거리 m] [--cutv=4 긋는 손 빠르기 패드 m/s] [--dir=over|side|under 베기 방향 고정] [--runT=1.2 뛰는 길이 s] [--reach=0 걷는 동안 스틱 길 몫]
++//    [--keep=1.8 turn 에서 허수아비를 다시 물리는 거리] [--p4 probe4 차림] [--far=25 먼 허수아비 자리 m] [--autoGuard=0|1] [--mortal 앞 허수아비도 다침]
++//  끝에 JSON 한 줄: { act, weapon, setup, far, autoGuard, falls, n, fallsAt('흔듦@넘어진 때(+마지막 동작 뒤 s)'), vMean, vTop, asked(낸 수 평균), done(정말 난 수 평균), … 동작별 셈, note }. --rows 면 흔듦마다 한 줄 먼저.
++//  넘어짐 판정 · 판 만들기(칸의 tools/sim/harness_m.mjs newRound) · 흔듦(seed 100 + v · 첫 동작 때 1.2 ~ 1.8 s) · 상대(가만히 선 허수아비 Dummy)는 probe4 와 같음. 차림 둘:
++//   기본(game) = 먼 허수아비를 땅 위 +25 m 에 · P.skill.autoGuard 켬(main.js:692). --p4 = probe4 그대로(+60 m · autoGuard 끔) — thrust 값이 probe4 와 같음 [잰].
++//   probe4 의 +60 m 는 harness 땅(±30 m · harness_m.mjs:38) 밖이라 허수아비가 끝없이 떨어지고(골반 높이 5.5 s 에 −57 m), 탭 찌르기는 상대 가슴을 겨누므로(skill.js thrustTarget) 아래를 겨눈 찌르기가 됨 [잰 · 읽은].
++//  입력 = main.js playerInputFrame 이 사람 몸에 두는 칸 · 부르는 함수 그대로 (AI 길 없음 · 줄 번호는 본판 main 7a2ef714):
++//   스틱 P.move · P.stickX · P.stickY (main.js:3207-3209 ← input.js:204) · 뛰기 P.runReach (3211 ← input.js:226 스틱 길 몫 · 0.95 넘게 실제 2 s 버티면 뜀 run.js:107-110) · 공격 · 막기 입력이면 P.runBreak (3212)
++//   찌르기 탭 = P.skill.thrust() (3200) · 베기 = 손가락 끌기 몫을 P.handOffset 에 더함 (3191-3192) + P.handHeld · inputActive · handGrip (3195-3199) — 검술 층이 손 목표 빠르기 > SKILL.swingSpeed 를 휘두르기로 읽음 (skill.js:1688)
++//   막기 = PlayerParryGuard(main.js:663-664) 의 held (3171) + 스텝마다 guard.step (3314) · 붙은 거리 문 closeInputGate · closeInputApply (3128 · 3159 — 1 m 안 공격 입력은 손잡이 찍기 · 묶인 동안 버림) · 밀치기 P.canShove (693 — fighter.js:1638 closeStep 이 스틱을 읽음)
++//   몸 돌림 = 조종 입력 없음: 스텝마다 P.faceTarget = 상대 골반 (main.js:3305 → fighter.js:1163 updateHeading 초당 BODY.turnSpeed 까지 · 뛰는 동안만 스틱 쪽) — turn 은 허수아비를 옆으로 옮겨 낸다.
++//  입력 프레임: 끌기 동작(cut*)은 2 스텝마다(재기 손가락 봇 tools/sim/special_balance.mjs:193 fingerBot 꼴 — 시작 자리로 1.2 패드 m/s · 4 프레임 멈춤 · 획 cutv · 6 프레임 쉼), 그 밖은 스텝마다(값이 한결같아 같음 · 탭은 probe4 와 같은 스텝).
++//  동작(--act) · 세는 값(done — 낸 번마다 증거가 있으면 1):
++//   thrust     찌르기 탭 — 탭 뒤 P.skill.tap 이 새로 선 번 (thr · ok = thrust() 가 참인 수)
++//   cut        베기 한 번(방향 = 흔듦 % 3: over 위에서 · side 옆에서 · under 아래에서) — 획 프레임 동안 P.skill.swinging 이고 손 목표 빠르기의 획 쪽 몫 > swingSpeed 인 스텝이 있는 번 (swings = skill.swings · stamMin 가장 낮은 기력)
++//   cutcombo   베기 둘(같은 길을 멈춤 없이 되돌아 그음) — 두 획 모두 위 증거가 있는 번
++//   block      막기 단추 hold s — guard.active 인 스텝이 있는 번
++//   stop       스틱 hold s 놓음 — 앞 빠르기(0.5 s 평균)가 놓기 전보다 0.2 m/s 넘게 준 번 (vLow = 가장 낮은 0.5 s 평균). 몸은 입력보다 0.6 s 쯤 늦게 따라와 hold 0.6 으로는 거의 안 줆 → --hold=1.2 --period=2.4 [잰]
++//   reverse    스틱 뒤로 hold s — stop 과 같은 증거 (back = 0.5 s 평균이 −0.1 m/s 밑으로 간 번 — 정말 뒤로 감)
++//   side       스틱 옆(오른 · 왼 번갈아)으로 hold s — 그 쪽 옆 빠르기(0.5 s 평균)가 0.2 m/s 넘은 번 (latTop)
++//   turn       허수아비를 옆 90° · gap m 로 옮김(오른 · 왼 번갈아 · keep 안으로 다가서면 같은 쪽으로 gap 까지 다시 물림) — 몸 방향이 60° 넘게 돈 번
++//   runwalk    스틱 끝(runReach 1)을 뛸 때까지 + runT s 민 뒤 걷기(runReach 0)로 period s — 뛰기가 켜졌다 꺼진 번 (period 는 걷는 사이 · 한 바퀴 ≈ 2.2 + runT + period s 라 --secs=14 쯤 권함)
++//   bump       앞 gap m 허수아비로 걸어 들어감(동작 없음 · period 무시) — 부딪힌 판 1: 밀치기가 남(shoves) 또는 민 채 0.3 s 넘게 못 나아감(stuckT) 또는 칼이 맞닿음(clashes)
++//   thrustnear 앞 gap m 허수아비로 걸어 들어가며 탭 — 찌르기(thr) 또는 손잡이 찍기(pom)가 선 번 (lockDrop = 묶여 버려진 공격 입력 closeLog.lockAtk)
++//   cutnear    같은 꼴로 베기 — 휘두르기 증거 또는 손잡이 찍기가 선 번
++//    (앞 허수아비는 다치지 않음 — 첫 칼에 죽어 눕지 않게 · 밀려 넘어지는 것은 물리대로. 10 s 내내 밀고 들어가 붙은 거리 씨름이 길다 — 걸어 들어가는 몫만 보려면 --secs=5)
++//   더한 것: dig(서서 앞으로 밀어 독일 파고들기 gait.js:930-932 — gait.digs 가 는 번) · backburst(서서 뒤로 hold s — 독일 뒤 박차기 gait.js:923 · 박찬 걸음 fastK > 1 이 선 번) ·
++//    runthrust(뛰다 탭 — 뛰기를 끊고 찌르기가 선 번) · runstop(뛰다 스틱 hold s 놓음 — 앞 빠르기가 0.2 m/s 넘게 준 번). 이베리아(zweihander) 옆 박차기(gait.js:937-946)는 side 의 bursts 로 셈.
++//  동작이 한 번도 안 난 꼴(done 0)은 falls 가 0 이어도 '못 잼' — note 에 적음.
++import { pathToFileURL } from 'node:url';
++import { join, resolve } from 'node:path';
++const args = Object.fromEntries(process.argv.slice(2).map((a) => { const m = a.match(/^--([^=]+)(?:=(.*))?$/); return m ? [m[1], m[2] ?? true] : [a, true]; }));
++const ACTS = ['thrust', 'cut', 'cutcombo', 'block', 'stop', 'reverse', 'side', 'turn', 'runwalk', 'bump', 'thrustnear', 'cutnear', 'dig', 'backburst', 'runthrust', 'runstop'];
++const act = String(args.act ?? '');
++if (!args.root || !ACTS.includes(act)) { console.error(`쓰는 법: node walk_act.mjs --root=<칸> --weapon=longsword|rapier|zweihander --act=${ACTS.join('|')} [--variants=0-15] [--secs=10] [--period=1.6] [--stick=0,1] [--rows]`); process.exit(2); }
++const ROOT = resolve(String(args.root));
++const imp = (p) => import(pathToFileURL(join(ROOT, p)).href);
++const H = await imp('tools/sim/harness_m.mjs');
++const { closeInputGate, closeInputApply } = await imp('src/close_hold.js');
++const { PlayerParryGuard } = await imp('src/parry_button.js');
++const DT = H.DT, { SKILL, RUN } = H.CONFIG;
++const weapon = String(args.weapon ?? 'longsword'), secs = +(args.secs ?? 10), period = +(args.period ?? 1.6), hold = +(args.hold ?? 0.6), gap = +(args.gap ?? 3);
++const SLOW = 0.2; // stop · reverse · runstop: 앞 빠르기(0.5 s 평균)가 이만큼(m/s) 넘게 줄면 '바뀜'
++const cutv = +(args.cutv ?? 4), runT = +(args.runT ?? 1.2), reach0 = +(args.reach ?? 0), keep = +(args.keep ?? 1.8);
++const P4 = !!args.p4, far = +(args.far ?? (P4 ? 60 : 25)), autoGuard = args.autoGuard != null ? args.autoGuard !== '0' : !P4; // --p4 = probe4 차림 그대로
++const [sx, sy] = String(args.stick ?? '0,1').split(',').map(Number);
++const [v0, v1] = String(args.variants ?? '0-15').split('-').map(Number);
++const NEAR = act === 'bump' || act === 'thrustnear' || act === 'cutnear', DRAG = act.startsWith('cut'), RUNACT = act.startsWith('run'), STAND = act === 'dig' || act === 'backburst';
++const FR = DRAG ? 2 : 1; // 입력 프레임(스텝 수)
++// 베기 길 (패드 자리 [옆, 위] — 어깨 지붕 → 왼 아래 · 오른 옆 → 왼 옆 · 오른 아래 → 왼 위 · src/ai_techniques.js 자세표의 자리 값)
++const DIRS = { over: { from: [0.42, 0.42], path: [[0.12, 0.14], [-0.4, -0.42]] }, side: { from: [0.52, 0.06], path: [[0.0, 0.1], [-0.52, 0.06]] }, under: { from: [0.38, -0.44], path: [[0.04, -0.08], [-0.22, 0.26]] } };
++const DIRN = Object.keys(DIRS);
++class Dummy { constructor(me) { this.me = me; this.stats = {}; } update() { this.me.move.set(0, 0); this.me.stickX = 0; this.me.stickY = 0; } }
++const rng = (seed) => { let a = (seed * 2654435761) >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
++const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
++const r2 = (x) => (x == null || !Number.isFinite(x) ? null : +x.toFixed(2));
++
++/** 사람 입력 한 프레임 (main.js playerInputFrame 의 손 · 탭 · 붙은 거리 문 · 막기 단추 · 걸음 차례 그대로 — 비기 · 고유 동작 · 뽑기 · 감정은 이 판에 없음). I = { d, taps, parry, touch, mx, my, reach } */
++function inputFrame(P, guard, I, frameS) {
++  const d = I.d, sk = P.skill;
++  const exhausted = P.stamina.exhausted, autoPick = !!P.autoPick;
++  if (exhausted || autoPick) { d.x = 0; d.y = 0; }
++  let taps = exhausted || autoPick ? 0 : I.taps;
++  const tapsIn = taps;
++  const swipe = Math.hypot(d.x, d.y) / Math.max(frameS, 1e-3) >= SKILL.swingSpeed;
++  const gate = closeInputGate(P, null);
++  const secBusy = exhausted || !!sk.secretPhase || gate.lock;
++  const out = { ok: false };
++  if (P.alive && (gate.lock || !secBusy) && closeInputApply(P, gate, d, taps, swipe, frameS, false)) taps = 0;
++  if (secBusy) taps = 0;
++  const parryDown = !!I.parry && !autoPick;
++  let guardHold = false;
++  if (guard) {
++    guard.held = !!I.parry && !P.iaiDraw && !autoPick;
++    if (guard.broken && (!guard.held || (!sk.swinging && !sk.tap && !swipe && taps === 0))) guard.broken = false;
++    if (guard.held && (swipe || taps > 0)) guard.broken = true;
++    guardHold = guard.held && !guard.broken && !secBusy;
++  }
++  sk.uniq?.feed(d.x, d.y, frameS, guardHold || !!guard?.held, guardHold);
++  if (P.alive && !P.weapon?.gun && !secBusy && !guardHold) { P.handOffset.x += d.x; P.handOffset.y += d.y; }
++  P.handHeld = !!I.touch;
++  P.inputActive = !secBusy && Math.abs(d.x) + Math.abs(d.y) > 1e-5;
++  P.handGrip = I.touch ? true : P.inputActive;
++  if (taps > 0 && P.alive) out.ok = !!sk.thrust();
++  const feet = P.alive && !exhausted && !autoPick && sk.secretPhase !== 'stiff';
++  const emv = P.emoMods?.move ?? 1;
++  P.move.set(feet ? I.mx * emv : 0, feet ? I.my * emv : 0);
++  P.stickX = feet ? I.mx : 0;
++  P.stickY = feet ? I.my : 0;
++  P.runReach = feet ? I.reach : 0;
++  if (tapsIn > 0 || swipe || parryDown) P.runBreak = true;
++  return out;
++}
++
++/** 손가락 획 → 프레임 [dx, dy, 닿음, 획 번호(0 = 획 아님), 획 쪽 ux, uy] (fingerBot.make 꼴 · 흔들림 없음) */
++function strokeFrames(P, strokes) {
++  const FRAME = FR * DT, fr = [];
++  let x = P.handOffset.x, y = P.handOffset.y;
++  const to = (p, vel, held, tag) => {
++    for (let q = 0; q < 400; q++) {
++      const dx = p[0] - x, dy = p[1] - y, dd = Math.hypot(dx, dy);
++      if (dd < 1e-6) break;
++      const st = Math.min(dd, vel * FRAME);
++      x += (dx / dd) * st; y += (dy / dd) * st;
++      fr.push([(dx / dd) * st, (dy / dd) * st, held, tag, dx / dd, dy / dd]);
++    }
++  };
++  strokes.forEach((s, i) => {
++    if (i === 0) { to(s.from, SKILL.recoverSpeed, false, 0); for (let q = 0; q < 4; q++) fr.push([0, 0, false, 0, 0, 0]); }
++    for (const p of s.path) to(p, cutv, true, i + 1);
++  });
++  for (let q = 0; q < 6; q++) fr.push([0, 0, false, 0, 0, 0]);
++  return fr;
++}
++function placeFoe(E, x, z) {
++  const p = E.bodies.pelvis.translation(), dx = x - p.x, dz = z - p.z;
++  for (const { rb } of E.meshes) { const t = rb.translation(); rb.setTranslation({ x: t.x + dx, y: t.y, z: t.z + dz }, true); }
++}
++
++const out = [];
++for (let v = v0; v <= v1; v++) {
++  const G = H.newRound({ walls: false, weapon, seed: 100 + v, AIClass: Dummy, gap: NEAR ? gap : 3 });
++  const P = G.player, E = G.enemy, R = rng(1000 + v * 7919), sk = P.skill, g = P.gait;
++  if (!NEAR) for (const { rb } of E.meshes) { const t = rb.translation(); rb.setTranslation({ x: t.x + far, y: t.y, z: t.z }, true); }
++  if (NEAR && !args.mortal) { E.applyWound = () => {}; E.knockDown = () => {}; E.dropSword = () => {}; } // 허수아비는 다치지 않음 (tools/sim/finger_cut.mjs drillOne 꼴 — 밀려 넘어지는 것은 물리대로 · --mortal 이면 끔)
++  P.humanInput = true;
++  P.canShove = true; sk.autoGuard = autoGuard; sk.corr = SKILL.corr; // main.js newRound 가 사람 몸에 두는 것 (693 · 692 · 691)
++  const guard = args.noguard ? null : new PlayerParryGuard(P, E);
++  if (guard) { P.stamina.controller = guard; G.before = () => guard.step(DT); }
++  const zero = () => ({ mx: 0, my: 0, reach: 0, taps: 0, parry: false, touch: false, d: { x: 0, y: 0 } });
++  const settle = Math.round((2.0 + 0.11 * v) / DT);
++  for (let i = 0; i < settle; i++) { inputFrame(P, guard, zero(), DT); G.step(); }
++  if (P.stamina) P.stamina.value = 100;
++  const ph = 1.2 + 0.6 * R(), n = Math.round(secs / DT);
++  const dirName = DIRS[args.dir] ? String(args.dir) : DIRN[v % 3];
++  let fell = false, tFall = null, lowFor = 0, tiltFor = 0, asked = 0, done = 0, vTop = 0, vs = 0, vn = 0, k = -1, tAsk = null, lab = '';
++  let cur = null, Q = [], last = null, tapPrev = false, pomPrev = false, fastPrev = false, I = zero();
++  const X = { ok: 0, thr: 0, pom: 0, swings0: sk.swings, digs0: g.digs, shoves0: P.shoves, bursts: 0, gapMin: Infinity, foeDown: null, keeps: 0, runs: 0, stamMin: 100, stuckT: 0, lowS: 0, lowN: 0, back: 0, latS: 0, latN: 0, d06S: 0, d06N: 0, d12S: 0, d12N: 0, lagS: 0, lagN: 0, lagMax: 0 };
++  let rph = 'walk0', rt = 0; // 뛰기 동작 차례: walk0 → press → run → (halt) → walk → press …
++  let sph = null, st0 = 0; // 서기 동작 차례: stand → go
++  const open = (t) => ({ t0: t, pre: mF(), low: Infinity, lat: -Infinity, h0: P.heading, turn: 0, sw: [0, 0, 0], guardN: 0, thr: 0, pom: 0, digs0: g.digs, fast: 0, ran: false, ranOff: false, exitT: null, side: 0, p0: null, r0: null, d06: null, d12: null });
++  const judge = (c) => {
++    if (!c) return;
++    const cutOk = c.sw[1] > 0;
++    const ok = act === 'thrust' ? c.thr > 0 : act === 'cut' ? cutOk : act === 'cutcombo' ? cutOk && c.sw[2] > 0 : act === 'block' ? c.guardN > 0
++      : act === 'stop' || act === 'reverse' ? c.low <= c.pre - SLOW : act === 'side' ? c.lat >= 0.2 : act === 'turn' ? c.turn >= Math.PI / 3
++      : act === 'thrustnear' ? c.thr + c.pom > 0 : act === 'cutnear' ? cutOk || c.pom > 0 : act === 'dig' ? g.digs > c.digs0 : act === 'backburst' ? c.fast > 0
++      : act === 'runwalk' ? c.ran && c.ranOff : act === 'runthrust' ? c.ran && c.thr > 0 : act === 'runstop' ? c.ran && c.exitT != null && c.low <= c.pre - SLOW : false;
++    if (ok) done++;
++    if (Number.isFinite(c.low)) { X.lowS += c.low; X.lowN++; if (c.low < -0.1) X.back++; }
++    if (Number.isFinite(c.lat)) { X.latS += c.lat; X.latN++; }
++    if (c.d06 != null) { X.d06S += c.d06; X.d06N++; }
++    if (c.d12 != null) { X.d12S += c.d12; X.d12N++; }
++  };
++  const bufF = [], bufL = [], WIN = Math.round(0.5 / DT), mean = (a) => (a.length ? a.reduce((q, x) => q + x, 0) / a.length : 0), mF = () => mean(bufF), mL = () => mean(bufL); // 지난 0.5 s 평균 (걸음 한 번의 출렁임을 고름)
++  const vfNow = () => { const cv = P.comVel ?? P.bodies.pelvis.linvel(), fw = P.forward(); return cv.x * fw.x + cv.z * fw.z; };
++  for (let i = 0; i < n && !fell; i++) {
++    const t = i * DT;
++    const frameNow = i % FR === 0;
++    if (FR === 1) I = zero();
++    I.mx = sx; I.my = sy; I.reach = reach0;
++    I.taps = 0;
++    // ── 동작 대본 ──
++    if (RUNACT) {
++      if (rph === 'walk0' && t >= ph) rph = 'walk', (rt = t - period);
++      if (rph === 'walk' && t >= rt + period) { judge(cur); cur = open(t); asked++; tAsk = t; lab = 'press'; rph = 'press'; rt = t; }
++      if (rph === 'press') {
++        I.reach = 1;
++        if (P.run?.on) { X.lagS += t - rt; X.lagN++; X.lagMax = Math.max(X.lagMax, t - rt); rph = 'run'; rt = t; cur.ran = true; X.runs++; tAsk = t; lab = 'run'; } // (runLag = 스틱을 끝까지 민 때부터 뛰기가 켜질 때까지 s — 12/03 덧붙임)
++        else if (t - rt > RUN.hold + 1.0) { rph = 'walk'; rt = t; lab = 'norun'; }
++      } else if (rph === 'run') {
++        I.reach = 1;
++        if (t >= rt + runT) {
++          cur.exitT = t; cur.pre = mF(); cur.low = Infinity; tAsk = t; lab = 'exit';
++          if (act === 'runthrust') I.taps = 1;
++          if (act === 'runstop') { rph = 'halt'; rt = t; } else { rph = 'walk'; rt = t; }
++          I.reach = act === 'runthrust' ? 1 : 0;
++        }
++      }
++      if (rph === 'halt') { I.mx = 0; I.my = 0; I.reach = 0; if (t >= rt + hold) { rph = 'walk'; rt = t; } }
++    } else if (act !== 'bump' && t >= ph && Math.floor((t - ph) / period) > k) {
++      k = Math.floor((t - ph) / period); judge(cur); cur = open(t); asked++; tAsk = t;
++      cur.side = (k + v) % 2 ? -1 : 1;
++      if (act === 'thrust' || act === 'thrustnear') I.taps = 1;
++      if (DRAG) { const D = DIRS[dirName]; Q = strokeFrames(P, act === 'cutcombo' ? [D, { path: [D.path[0], D.from] }] : [D]); }
++      if (act === 'turn') {
++        const p = P.bodies.pelvis.translation(), h = P.heading, s = cur.side; // 오른쪽 = (sin h, cos h) [x, z] (fighter.right · run.js 와 같은 틀)
++        placeFoe(E, p.x + Math.sin(h) * s * gap, p.z + Math.cos(h) * s * gap);
++      }
++      if (STAND) { sph = 'stand'; st0 = t; }
++    }
++    if (cur && !RUNACT) {
++      const inHold = t < cur.t0 + hold;
++      if (act === 'block') I.parry = inHold;
++      if (act === 'stop' && inHold) { I.mx = 0; I.my = 0; }
++      if (act === 'reverse' && inHold) { I.mx = -sx; I.my = -sy; }
++      if (act === 'side' && inHold) { I.mx = cur.side; I.my = 0; }
++      if (STAND) {
++        if (sph === 'stand') {
++          I.mx = 0; I.my = 0;
++          if ((Math.hypot(g.vf.x, g.vf.z) < 0.25 && !g.walking) || t - st0 > 1.5) { sph = 'go'; st0 = t; cur.t0 = t; }
++        }
++        if (sph === 'go' && act === 'backburst' && t < st0 + hold) { I.mx = 0; I.my = -1; }
++      }
++    }
++    // ── 입력 프레임 → 한 스텝 ──
++    if (frameNow) {
++      if (DRAG) { last = Q.shift() ?? null; I.d = { x: last ? last[0] : 0, y: last ? last[1] : 0 }; I.touch = !!last?.[2]; }
++      const o = inputFrame(P, guard, I, FR * DT);
++      if (I.taps > 0 && o.ok) X.ok++;
++    }
++    G.step();
++    // ── 재기 ──
++    const vf = vfNow(), fw = P.forward(), cv = P.comVel ?? P.bodies.pelvis.linvel(), pp = P.bodies.pelvis.translation();
++    const vlat = cv.x * -fw.z + cv.z * fw.x; // 오른쪽 +
++    bufF.push(vf); bufL.push(vlat); if (bufF.length > WIN) { bufF.shift(); bufL.shift(); }
++    vTop = Math.max(vTop, vf); if (t > 1) { vs += vf; vn++; }
++    const tapNow = !!sk.tap, pomNow = !!sk.pom, fastNow = g.fastK > 1;
++    if (tapNow && !tapPrev) { X.thr++; if (cur) cur.thr++; }
++    if (pomNow && !pomPrev) { X.pom++; if (cur) cur.pom++; }
++    if (fastNow && !fastPrev) { X.bursts++; if (cur) cur.fast++; }
++    tapPrev = tapNow; pomPrev = pomNow; fastPrev = fastNow;
++    if (cur) {
++      const w0 = RUNACT ? cur.exitT : cur.t0; // 바뀐 입력만 든 0.5 s 평균: 입력 뒤 0.5 s 부터 hold + 0.8 s 까지 (몸은 입력보다 0.5 s 쯤 늦게 따라옴 [잰])
++      if (w0 != null && t >= w0 + 0.5 && t < w0 + hold + 0.8) { cur.low = Math.min(cur.low, mF()); if (cur.side) cur.lat = Math.max(cur.lat, mL() * cur.side); }
++      if (act === 'side') { // 옆으로 간 거리: 옆을 누른 때의 골반 자리 · 오른쪽 틀에서 누른 쪽으로 0.6 s · 1.2 s 뒤 (lat06 · lat12 — 12/03 덧붙임)
++        if (!cur.p0) { cur.p0 = { x: pp.x, z: pp.z }; cur.r0 = { x: -fw.z, z: fw.x }; }
++        const dl = ((pp.x - cur.p0.x) * cur.r0.x + (pp.z - cur.p0.z) * cur.r0.z) * cur.side, dt = t - cur.t0;
++        if (cur.d06 == null && dt >= 0.6) cur.d06 = dl;
++        if (cur.d12 == null && dt >= 1.2) cur.d12 = dl;
++      }
++      cur.turn = Math.max(cur.turn, Math.abs(wrap(P.heading - cur.h0)));
++      if (guard?.active) cur.guardN++;
++      if (last && last[3] > 0 && sk.swinging && sk.vel.x * last[4] + sk.vel.y * last[5] > SKILL.swingSpeed) cur.sw[last[3]]++;
++      if (RUNACT && cur.ran && !P.run?.on) cur.ranOff = true;
++    }
++    if (act === 'bump' && t > 1 && bufF.length >= WIN && mF() < 0.3) X.stuckT += DT; // 민 채 못 나아감 (0.5 s 평균 앞 빠르기 < 0.3 m/s)
++    const dF = P.foeDistance();
++    X.gapMin = Math.min(X.gapMin, dF);
++    if (X.foeDown == null && E.state !== 'stand') X.foeDown = r2(t);
++    if (P.stamina) X.stamMin = Math.min(X.stamMin, P.stamina.value);
++    if (act === 'turn' && asked > 0 && keep > 0) {
++      const e = E.bodies.pelvis.translation(), ex = e.x - pp.x, ez = e.z - pp.z, dd = Math.hypot(ex, ez);
++      if (dd < keep && dd > 1e-3) { placeFoe(E, pp.x + (ex / dd) * gap, pp.z + (ez / dd) * gap); X.keeps++; }
++    }
++    lowFor = pp.y < 0.5 ? lowFor + DT : 0; tiltFor = P.tiltDeg() > 60 ? tiltFor + DT : 0;
++    if (P.state !== 'stand' || lowFor > 0.25 || tiltFor > 0.25) { fell = true; tFall = +t.toFixed(2); }
++  }
++  judge(cur);
++  if (act === 'bump') { asked = 1; done = P.shoves - X.shoves0 > 0 || X.stuckT > 0.3 || G.clashes > 0 ? 1 : 0; }
++  out.push({ v, fell, tFall, sinceAsk: fell && tAsk != null ? +(tFall - tAsk).toFixed(2) : null, lab, asked, done, vTop: +vTop.toFixed(2), vMean: +(vs / (vn || 1)).toFixed(2), ...(DRAG ? { dir: dirName } : {}),
++    ok: X.ok, thr: X.thr, pom: X.pom, lockDrop: P.closeLog?.lockAtk ?? 0, swings: sk.swings - X.swings0, shoves: P.shoves - X.shoves0, digs: g.digs - X.digs0, bursts: X.bursts, runs: X.runs, keeps: X.keeps, gapMin: r2(X.gapMin), stuckT: r2(X.stuckT), clashes: G.clashes, foeDown: X.foeDown, stamMin: r2(X.stamMin), vLow: X.lowN ? r2(X.lowS / X.lowN) : null, back: X.back, latTop: X.latN ? r2(X.latS / X.latN) : null, lat06: X.d06N ? r2(X.d06S / X.d06N) : null, lat12: X.d12N ? r2(X.d12S / X.d12N) : null, runLag: X.lagN ? +(X.lagS / X.lagN).toFixed(3) : null, runLagMax: X.lagN ? r2(X.lagMax) : null });
++  if (args.rows) console.log(JSON.stringify(out[out.length - 1]));
++  try { G.world.free(); } catch { /* */ }
++}
++const okr = out.filter((r) => !r.fell), avg = (q, rows = out) => (rows.length ? +(rows.reduce((a, r) => a + (r[q] ?? 0), 0) / rows.length).toFixed(2) : null);
++const note = [];
++const none = out.filter((r) => r.done === 0).length, pre = out.filter((r) => r.fell && r.asked === 0).length;
++if (out.every((r) => r.done === 0)) note.push('못 잼: 동작이 한 번도 안 남');
++else if (none) note.push(`done 0 인 흔듦 ${none} / ${out.length}`);
++if (pre) note.push(`동작 앞에 넘어진 흔듦 ${pre}`);
++const fd = out.filter((r) => r.foeDown != null).length;
++if (fd) note.push(!NEAR && 1.5 + far > 29.5 ? `허수아비가 땅(±30 m) 밖 — 끝없이 떨어짐(probe4 꼴 · 찌르기가 아래를 겨눔)` : `허수아비가 선 자세를 잃은 흔듦 ${fd}`);
++if (RUNACT && avg('runs') < 1) note.push('뛰기가 흔듦마다 한 번 밑 — --secs 를 늘릴 것');
++const EXTRA = { thrust: ['ok', 'thr'], thrustnear: ['ok', 'thr', 'pom', 'lockDrop', 'shoves', 'gapMin'], cut: ['swings', 'stamMin'], cutcombo: ['swings', 'stamMin'], cutnear: ['swings', 'pom', 'lockDrop', 'shoves', 'gapMin'], bump: ['shoves', 'stuckT', 'clashes', 'gapMin'], stop: ['vLow', 'digs', 'bursts'], reverse: ['vLow', 'back', 'bursts'], side: ['latTop', 'lat06', 'lat12', 'bursts'],
++  turn: ['keeps', 'gapMin'], dig: ['digs', 'bursts'], backburst: ['bursts'], runwalk: ['runs', 'stamMin', 'runLag', 'runLagMax'], runthrust: ['runs', 'thr', 'stamMin', 'runLag', 'runLagMax'], runstop: ['runs', 'vLow', 'stamMin', 'runLag', 'runLagMax'], block: [] };
++const ex = Object.fromEntries((EXTRA[act] ?? []).map((q) => [q, avg(q)]));
++const byDir = DRAG ? Object.fromEntries(DIRN.map((d) => { const rs = out.filter((r) => r.dir === d); return [d, `${rs.filter((r) => r.fell).length}/${rs.length}`]; })) : undefined;
++console.log(JSON.stringify({ act, weapon, stick: [sx, sy], period, setup: P4 ? 'p4' : 'game', far: NEAR ? null : far, autoGuard, falls: out.length - okr.length, n: out.length, fallsAt: out.filter((r) => r.fell).map((r) => `${r.v}@${r.tFall}(+${r.sinceAsk}${r.lab ? ' ' + r.lab : ''})`).join(' '),
++  vMean: avg('vMean', okr), vTop: avg('vTop'), asked: avg('asked'), done: avg('done'), ...ex, ...(byDir ? { byDir } : {}), note: note.join(' · ') }));
+diff --git a/tools/scorecard/probes/walk_near.mjs b/tools/scorecard/probes/walk_near.mjs
+new file mode 100644
+index 00000000..c9ae56e4
+--- /dev/null
++++ b/tools/scorecard/probes/walk_near.mjs
+@@ -0,0 +1,292 @@
++// walk_act_y.mjs — (r69/walk_act.mjs 에 넘어진 판의 까닭 · 쪽 · 상처 · 밀치기 단계 기록과 환경 변수 NOSHOVE · NOFOESWORD · NOMYSWORD 를 더한 재기 전용 판 · 12/04) 걷다가 내는 동작 탐침 (재기만 · r67/probe4.mjs 를 넓힘). 사람 몸(P.humanInput)이 스틱을 민 채(기본 앞으로 · 걷기) 걷다가 period 마다 동작 하나를 낸다.
++//  node walk_act.mjs --root=<칸> --weapon=longsword|rapier|zweihander --act=<이름> [--variants=0-15] [--secs=10] [--period=1.6] [--stick=0,1] [--rows]
++//    [--hold=0.6 누름 · 놓음 길이 s] [--gap=3 앞 허수아비 거리 m] [--cutv=4 긋는 손 빠르기 패드 m/s] [--dir=over|side|under 베기 방향 고정] [--runT=1.2 뛰는 길이 s] [--reach=0 걷는 동안 스틱 길 몫]
++//    [--keep=1.8 turn 에서 허수아비를 다시 물리는 거리] [--p4 probe4 차림] [--far=25 먼 허수아비 자리 m] [--autoGuard=0|1] [--mortal 앞 허수아비도 다침]
++//  끝에 JSON 한 줄: { act, weapon, setup, far, autoGuard, falls, n, fallsAt('흔듦@넘어진 때(+마지막 동작 뒤 s)'), vMean, vTop, asked(낸 수 평균), done(정말 난 수 평균), … 동작별 셈, note }. --rows 면 흔듦마다 한 줄 먼저.
++//  넘어짐 판정 · 판 만들기(칸의 tools/sim/harness_m.mjs newRound) · 흔듦(seed 100 + v · 첫 동작 때 1.2 ~ 1.8 s) · 상대(가만히 선 허수아비 Dummy)는 probe4 와 같음. 차림 둘:
++//   기본(game) = 먼 허수아비를 땅 위 +25 m 에 · P.skill.autoGuard 켬(main.js:692). --p4 = probe4 그대로(+60 m · autoGuard 끔) — thrust 값이 probe4 와 같음 [잰].
++//   probe4 의 +60 m 는 harness 땅(±30 m · harness_m.mjs:38) 밖이라 허수아비가 끝없이 떨어지고(골반 높이 5.5 s 에 −57 m), 탭 찌르기는 상대 가슴을 겨누므로(skill.js thrustTarget) 아래를 겨눈 찌르기가 됨 [잰 · 읽은].
++//  입력 = main.js playerInputFrame 이 사람 몸에 두는 칸 · 부르는 함수 그대로 (AI 길 없음 · 줄 번호는 본판 main 7a2ef714):
++//   스틱 P.move · P.stickX · P.stickY (main.js:3207-3209 ← input.js:204) · 뛰기 P.runReach (3211 ← input.js:226 스틱 길 몫 · 0.95 넘게 실제 2 s 버티면 뜀 run.js:107-110) · 공격 · 막기 입력이면 P.runBreak (3212)
++//   찌르기 탭 = P.skill.thrust() (3200) · 베기 = 손가락 끌기 몫을 P.handOffset 에 더함 (3191-3192) + P.handHeld · inputActive · handGrip (3195-3199) — 검술 층이 손 목표 빠르기 > SKILL.swingSpeed 를 휘두르기로 읽음 (skill.js:1688)
++//   막기 = PlayerParryGuard(main.js:663-664) 의 held (3171) + 스텝마다 guard.step (3314) · 붙은 거리 문 closeInputGate · closeInputApply (3128 · 3159 — 1 m 안 공격 입력은 손잡이 찍기 · 묶인 동안 버림) · 밀치기 P.canShove (693 — fighter.js:1638 closeStep 이 스틱을 읽음)
++//   몸 돌림 = 조종 입력 없음: 스텝마다 P.faceTarget = 상대 골반 (main.js:3305 → fighter.js:1163 updateHeading 초당 BODY.turnSpeed 까지 · 뛰는 동안만 스틱 쪽) — turn 은 허수아비를 옆으로 옮겨 낸다.
++//  입력 프레임: 끌기 동작(cut*)은 2 스텝마다(재기 손가락 봇 tools/sim/special_balance.mjs:193 fingerBot 꼴 — 시작 자리로 1.2 패드 m/s · 4 프레임 멈춤 · 획 cutv · 6 프레임 쉼), 그 밖은 스텝마다(값이 한결같아 같음 · 탭은 probe4 와 같은 스텝).
++//  동작(--act) · 세는 값(done — 낸 번마다 증거가 있으면 1):
++//   thrust     찌르기 탭 — 탭 뒤 P.skill.tap 이 새로 선 번 (thr · ok = thrust() 가 참인 수)
++//   cut        베기 한 번(방향 = 흔듦 % 3: over 위에서 · side 옆에서 · under 아래에서) — 획 프레임 동안 P.skill.swinging 이고 손 목표 빠르기의 획 쪽 몫 > swingSpeed 인 스텝이 있는 번 (swings = skill.swings · stamMin 가장 낮은 기력)
++//   cutcombo   베기 둘(같은 길을 멈춤 없이 되돌아 그음) — 두 획 모두 위 증거가 있는 번
++//   block      막기 단추 hold s — guard.active 인 스텝이 있는 번
++//   stop       스틱 hold s 놓음 — 앞 빠르기(0.5 s 평균)가 놓기 전보다 0.2 m/s 넘게 준 번 (vLow = 가장 낮은 0.5 s 평균). 몸은 입력보다 0.6 s 쯤 늦게 따라와 hold 0.6 으로는 거의 안 줆 → --hold=1.2 --period=2.4 [잰]
++//   reverse    스틱 뒤로 hold s — stop 과 같은 증거 (back = 0.5 s 평균이 −0.1 m/s 밑으로 간 번 — 정말 뒤로 감)
++//   side       스틱 옆(오른 · 왼 번갈아)으로 hold s — 그 쪽 옆 빠르기(0.5 s 평균)가 0.2 m/s 넘은 번 (latTop)
++//   turn       허수아비를 옆 90° · gap m 로 옮김(오른 · 왼 번갈아 · keep 안으로 다가서면 같은 쪽으로 gap 까지 다시 물림) — 몸 방향이 60° 넘게 돈 번
++//   runwalk    스틱 끝(runReach 1)을 뛸 때까지 + runT s 민 뒤 걷기(runReach 0)로 period s — 뛰기가 켜졌다 꺼진 번 (period 는 걷는 사이 · 한 바퀴 ≈ 2.2 + runT + period s 라 --secs=14 쯤 권함)
++//   bump       앞 gap m 허수아비로 걸어 들어감(동작 없음 · period 무시) — 부딪힌 판 1: 밀치기가 남(shoves) 또는 민 채 0.3 s 넘게 못 나아감(stuckT) 또는 칼이 맞닿음(clashes)
++//   thrustnear 앞 gap m 허수아비로 걸어 들어가며 탭 — 찌르기(thr) 또는 손잡이 찍기(pom)가 선 번 (lockDrop = 묶여 버려진 공격 입력 closeLog.lockAtk)
++//   cutnear    같은 꼴로 베기 — 휘두르기 증거 또는 손잡이 찍기가 선 번
++//    (앞 허수아비는 다치지 않음 — 첫 칼에 죽어 눕지 않게 · 밀려 넘어지는 것은 물리대로. 10 s 내내 밀고 들어가 붙은 거리 씨름이 길다 — 걸어 들어가는 몫만 보려면 --secs=5)
++//   더한 것: dig(서서 앞으로 밀어 독일 파고들기 gait.js:930-932 — gait.digs 가 는 번) · backburst(서서 뒤로 hold s — 독일 뒤 박차기 gait.js:923 · 박찬 걸음 fastK > 1 이 선 번) ·
++//    runthrust(뛰다 탭 — 뛰기를 끊고 찌르기가 선 번) · runstop(뛰다 스틱 hold s 놓음 — 앞 빠르기가 0.2 m/s 넘게 준 번). 이베리아(zweihander) 옆 박차기(gait.js:937-946)는 side 의 bursts 로 셈.
++//  동작이 한 번도 안 난 꼴(done 0)은 falls 가 0 이어도 '못 잼' — note 에 적음.
++import { pathToFileURL } from 'node:url';
++import { join, resolve } from 'node:path';
++const args = Object.fromEntries(process.argv.slice(2).map((a) => { const m = a.match(/^--([^=]+)(?:=(.*))?$/); return m ? [m[1], m[2] ?? true] : [a, true]; }));
++const ACTS = ['thrust', 'cut', 'cutcombo', 'block', 'stop', 'reverse', 'side', 'turn', 'runwalk', 'bump', 'thrustnear', 'cutnear', 'dig', 'backburst', 'runthrust', 'runstop'];
++const act = String(args.act ?? '');
++if (!args.root || !ACTS.includes(act)) { console.error(`쓰는 법: node walk_act.mjs --root=<칸> --weapon=longsword|rapier|zweihander --act=${ACTS.join('|')} [--variants=0-15] [--secs=10] [--period=1.6] [--stick=0,1] [--rows]`); process.exit(2); }
++const ROOT = resolve(String(args.root));
++const imp = (p) => import(pathToFileURL(join(ROOT, p)).href);
++const H = await imp('tools/sim/harness_m.mjs');
++const { closeInputGate, closeInputApply } = await imp('src/close_hold.js');
++const { PlayerParryGuard } = await imp('src/parry_button.js');
++const DT = H.DT, { SKILL, RUN } = H.CONFIG;
++const weapon = String(args.weapon ?? 'longsword'), secs = +(args.secs ?? 10), period = +(args.period ?? 1.6), hold = +(args.hold ?? 0.6), gap = +(args.gap ?? 3);
++const SLOW = 0.2; // stop · reverse · runstop: 앞 빠르기(0.5 s 평균)가 이만큼(m/s) 넘게 줄면 '바뀜'
++const cutv = +(args.cutv ?? 4), runT = +(args.runT ?? 1.2), reach0 = +(args.reach ?? 0), keep = +(args.keep ?? 1.8);
++const P4 = !!args.p4, far = +(args.far ?? (P4 ? 60 : 25)), autoGuard = args.autoGuard != null ? args.autoGuard !== '0' : !P4; // --p4 = probe4 차림 그대로
++const [sx, sy] = String(args.stick ?? '0,1').split(',').map(Number);
++const [v0, v1] = String(args.variants ?? '0-15').split('-').map(Number);
++const NEAR = act === 'bump' || act === 'thrustnear' || act === 'cutnear', DRAG = act.startsWith('cut'), RUNACT = act.startsWith('run'), STAND = act === 'dig' || act === 'backburst';
++const FR = DRAG ? 2 : 1; // 입력 프레임(스텝 수)
++// 베기 길 (패드 자리 [옆, 위] — 어깨 지붕 → 왼 아래 · 오른 옆 → 왼 옆 · 오른 아래 → 왼 위 · src/ai_techniques.js 자세표의 자리 값)
++const DIRS = { over: { from: [0.42, 0.42], path: [[0.12, 0.14], [-0.4, -0.42]] }, side: { from: [0.52, 0.06], path: [[0.0, 0.1], [-0.52, 0.06]] }, under: { from: [0.38, -0.44], path: [[0.04, -0.08], [-0.22, 0.26]] } };
++const DIRN = Object.keys(DIRS);
++class Dummy { constructor(me) { this.me = me; this.stats = {}; } update() { this.me.move.set(0, 0); this.me.stickX = 0; this.me.stickY = 0; } }
++const rng = (seed) => { let a = (seed * 2654435761) >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
++const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
++const r2 = (x) => (x == null || !Number.isFinite(x) ? null : +x.toFixed(2));
++
++/** 사람 입력 한 프레임 (main.js playerInputFrame 의 손 · 탭 · 붙은 거리 문 · 막기 단추 · 걸음 차례 그대로 — 비기 · 고유 동작 · 뽑기 · 감정은 이 판에 없음). I = { d, taps, parry, touch, mx, my, reach } */
++function inputFrame(P, guard, I, frameS) {
++  const d = I.d, sk = P.skill;
++  const exhausted = P.stamina.exhausted, autoPick = !!P.autoPick;
++  if (exhausted || autoPick) { d.x = 0; d.y = 0; }
++  let taps = exhausted || autoPick ? 0 : I.taps;
++  const tapsIn = taps;
++  const swipe = Math.hypot(d.x, d.y) / Math.max(frameS, 1e-3) >= SKILL.swingSpeed;
++  const gate = closeInputGate(P, null);
++  const secBusy = exhausted || !!sk.secretPhase || gate.lock;
++  const out = { ok: false };
++  if (P.alive && (gate.lock || !secBusy) && closeInputApply(P, gate, d, taps, swipe, frameS, false)) taps = 0;
++  if (secBusy) taps = 0;
++  const parryDown = !!I.parry && !autoPick;
++  let guardHold = false;
++  if (guard) {
++    guard.held = !!I.parry && !P.iaiDraw && !autoPick;
++    if (guard.broken && (!guard.held || (!sk.swinging && !sk.tap && !swipe && taps === 0))) guard.broken = false;
++    if (guard.held && (swipe || taps > 0)) guard.broken = true;
++    guardHold = guard.held && !guard.broken && !secBusy;
++  }
++  sk.uniq?.feed(d.x, d.y, frameS, guardHold || !!guard?.held, guardHold);
++  if (P.alive && !P.weapon?.gun && !secBusy && !guardHold) { P.handOffset.x += d.x; P.handOffset.y += d.y; }
++  P.handHeld = !!I.touch;
++  P.inputActive = !secBusy && Math.abs(d.x) + Math.abs(d.y) > 1e-5;
++  P.handGrip = I.touch ? true : P.inputActive;
++  if (taps > 0 && P.alive) out.ok = !!sk.thrust();
++  const feet = P.alive && !exhausted && !autoPick && sk.secretPhase !== 'stiff';
++  const emv = P.emoMods?.move ?? 1;
++  P.move.set(feet ? I.mx * emv : 0, feet ? I.my * emv : 0);
++  P.stickX = feet ? I.mx : 0;
++  P.stickY = feet ? I.my : 0;
++  P.runReach = feet ? I.reach : 0;
++  if (tapsIn > 0 || swipe || parryDown) P.runBreak = true;
++  return out;
++}
++
++/** 손가락 획 → 프레임 [dx, dy, 닿음, 획 번호(0 = 획 아님), 획 쪽 ux, uy] (fingerBot.make 꼴 · 흔들림 없음) */
++function strokeFrames(P, strokes) {
++  const FRAME = FR * DT, fr = [];
++  let x = P.handOffset.x, y = P.handOffset.y;
++  const to = (p, vel, held, tag) => {
++    for (let q = 0; q < 400; q++) {
++      const dx = p[0] - x, dy = p[1] - y, dd = Math.hypot(dx, dy);
++      if (dd < 1e-6) break;
++      const st = Math.min(dd, vel * FRAME);
++      x += (dx / dd) * st; y += (dy / dd) * st;
++      fr.push([(dx / dd) * st, (dy / dd) * st, held, tag, dx / dd, dy / dd]);
++    }
++  };
++  strokes.forEach((s, i) => {
++    if (i === 0) { to(s.from, SKILL.recoverSpeed, false, 0); for (let q = 0; q < 4; q++) fr.push([0, 0, false, 0, 0, 0]); }
++    for (const p of s.path) to(p, cutv, true, i + 1);
++  });
++  for (let q = 0; q < 6; q++) fr.push([0, 0, false, 0, 0, 0]);
++  return fr;
++}
++function placeFoe(E, x, z) {
++  const p = E.bodies.pelvis.translation(), dx = x - p.x, dz = z - p.z;
++  for (const { rb } of E.meshes) { const t = rb.translation(); rb.setTranslation({ x: t.x + dx, y: t.y, z: t.z + dz }, true); }
++}
++
++const out = [];
++for (let v = v0; v <= v1; v++) {
++  const G = H.newRound({ walls: false, weapon, seed: 100 + v, AIClass: Dummy, gap: NEAR ? gap : 3 });
++  const P = G.player, E = G.enemy, R = rng(1000 + v * 7919), sk = P.skill, g = P.gait;
++  if (!NEAR) for (const { rb } of E.meshes) { const t = rb.translation(); rb.setTranslation({ x: t.x + far, y: t.y, z: t.z }, true); }
++  if (NEAR && !args.mortal) { E.applyWound = () => {}; E.knockDown = () => {}; E.dropSword = () => {}; } // 허수아비는 다치지 않음 (tools/sim/finger_cut.mjs drillOne 꼴 — 밀려 넘어지는 것은 물리대로 · --mortal 이면 끔)
++  P.humanInput = true;
++  P.canShove = !process.env.NOSHOVE;
++  if (process.env.NOFOESWORD) for (const c of E.swordColliders) c.setCollisionGroups(0);
++  if (process.env.NOMYSWORD) for (const c of P.swordColliders) c.setCollisionGroups(0);
++  const ZW = { why: null, wl: [], jolt: 0, tNow: 0, bal: null };
++  { const { BODY, BALANCE } = H.CONFIG, oK = P.knockDown, oJ = P.takeJolt;
++    P.knockDown = function (heavy) { if (this.state === 'stand') { const tilt = this.tiltDeg() - (this.hunch || 0) * 180 / Math.PI; ZW.why = tilt > BODY.fallTiltDeg ? 'tilt' : this.balance <= 0 ? 'balance0' : this.offBalanceTime > BALANCE.fallDelay ? 'footing' : this.sitTime > (BALANCE.sitDelay ?? 9) ? 'sit' : this.legsCannotSupport ? 'legs' : 'other'; ZW.bal = +(+this.balance).toFixed(2); ZW.tilt = Math.round(tilt); ZW.off = +(+this.offBalanceTime).toFixed(2); } return oK.call(this, heavy); };
++    P.takeJolt = function (J) { ZW.jolt = Math.max(ZW.jolt, J); return oJ.call(this, J); };
++    const oW = G.onWound; G.onWound = (att, vic, r) => { if (vic === P) ZW.wl.push({ t: ZW.tNow, by: att === E ? 'foe' : att === P ? 'self' : '?', zone: r?.zone ?? '-', type: r?.type ?? '-', e: Math.round(r?.energy ?? 0), sev: +(+(r?.severity ?? 0)).toFixed(2) }); return oW?.(att, vic, r); }; } sk.autoGuard = autoGuard; sk.corr = SKILL.corr; // main.js newRound 가 사람 몸에 두는 것 (693 · 692 · 691)
++  const guard = args.noguard ? null : new PlayerParryGuard(P, E);
++  if (guard) { P.stamina.controller = guard; G.before = () => guard.step(DT); }
++  const zero = () => ({ mx: 0, my: 0, reach: 0, taps: 0, parry: false, touch: false, d: { x: 0, y: 0 } });
++  const settle = Math.round((2.0 + 0.11 * v) / DT);
++  for (let i = 0; i < settle; i++) { inputFrame(P, guard, zero(), DT); G.step(); }
++  if (P.stamina) P.stamina.value = 100;
++  const ph = 1.2 + 0.6 * R(), n = Math.round(secs / DT);
++  const dirName = DIRS[args.dir] ? String(args.dir) : DIRN[v % 3];
++  let fell = false, tFall = null, lowFor = 0, tiltFor = 0, asked = 0, done = 0, vTop = 0, vs = 0, vn = 0, k = -1, tAsk = null, lab = '';
++  let cur = null, Q = [], last = null, tapPrev = false, pomPrev = false, fastPrev = false, I = zero();
++  const X = { ok: 0, thr: 0, pom: 0, swings0: sk.swings, digs0: g.digs, shoves0: P.shoves, bursts: 0, gapMin: Infinity, foeDown: null, keeps: 0, runs: 0, stamMin: 100, stuckT: 0, lowS: 0, lowN: 0, back: 0, latS: 0, latN: 0, d06S: 0, d06N: 0, d12S: 0, d12N: 0, lagS: 0, lagN: 0, lagMax: 0 };
++  let rph = 'walk0', rt = 0; // 뛰기 동작 차례: walk0 → press → run → (halt) → walk → press …
++  let sph = null, st0 = 0; // 서기 동작 차례: stand → go
++  const open = (t) => ({ t0: t, pre: mF(), low: Infinity, lat: -Infinity, h0: P.heading, turn: 0, sw: [0, 0, 0], guardN: 0, thr: 0, pom: 0, digs0: g.digs, fast: 0, ran: false, ranOff: false, exitT: null, side: 0, p0: null, r0: null, d06: null, d12: null });
++  const judge = (c) => {
++    if (!c) return;
++    const cutOk = c.sw[1] > 0;
++    const ok = act === 'thrust' ? c.thr > 0 : act === 'cut' ? cutOk : act === 'cutcombo' ? cutOk && c.sw[2] > 0 : act === 'block' ? c.guardN > 0
++      : act === 'stop' || act === 'reverse' ? c.low <= c.pre - SLOW : act === 'side' ? c.lat >= 0.2 : act === 'turn' ? c.turn >= Math.PI / 3
++      : act === 'thrustnear' ? c.thr + c.pom > 0 : act === 'cutnear' ? cutOk || c.pom > 0 : act === 'dig' ? g.digs > c.digs0 : act === 'backburst' ? c.fast > 0
++      : act === 'runwalk' ? c.ran && c.ranOff : act === 'runthrust' ? c.ran && c.thr > 0 : act === 'runstop' ? c.ran && c.exitT != null && c.low <= c.pre - SLOW : false;
++    if (ok) done++;
++    if (Number.isFinite(c.low)) { X.lowS += c.low; X.lowN++; if (c.low < -0.1) X.back++; }
++    if (Number.isFinite(c.lat)) { X.latS += c.lat; X.latN++; }
++    if (c.d06 != null) { X.d06S += c.d06; X.d06N++; }
++    if (c.d12 != null) { X.d12S += c.d12; X.d12N++; }
++  };
++  const bufF = [], bufL = [], WIN = Math.round(0.5 / DT), mean = (a) => (a.length ? a.reduce((q, x) => q + x, 0) / a.length : 0), mF = () => mean(bufF), mL = () => mean(bufL); // 지난 0.5 s 평균 (걸음 한 번의 출렁임을 고름)
++  const ZT = { sh: P.shoves, buf: [], holds: 0, tShove: null, tHeld: null, tPom: null, tTap: null, tSw: null, tReq: null, reqKind: null }; let ZF = {};
++  const vfNow = () => { const cv = P.comVel ?? P.bodies.pelvis.linvel(), fw = P.forward(); return cv.x * fw.x + cv.z * fw.z; };
++  for (let i = 0; i < n && !fell; i++) {
++    const t = i * DT;
++    const frameNow = i % FR === 0;
++    if (FR === 1) I = zero();
++    I.mx = sx; I.my = sy; I.reach = reach0;
++    I.taps = 0;
++    // ── 동작 대본 ──
++    if (RUNACT) {
++      if (rph === 'walk0' && t >= ph) rph = 'walk', (rt = t - period);
++      if (rph === 'walk' && t >= rt + period) { judge(cur); cur = open(t); asked++; tAsk = t; lab = 'press'; rph = 'press'; rt = t; }
++      if (rph === 'press') {
++        I.reach = 1;
++        if (P.run?.on) { X.lagS += t - rt; X.lagN++; X.lagMax = Math.max(X.lagMax, t - rt); rph = 'run'; rt = t; cur.ran = true; X.runs++; tAsk = t; lab = 'run'; } // (runLag = 스틱을 끝까지 민 때부터 뛰기가 켜질 때까지 s — 12/03 덧붙임)
++        else if (t - rt > RUN.hold + 1.0) { rph = 'walk'; rt = t; lab = 'norun'; }
++      } else if (rph === 'run') {
++        I.reach = 1;
++        if (t >= rt + runT) {
++          cur.exitT = t; cur.pre = mF(); cur.low = Infinity; tAsk = t; lab = 'exit';
++          if (act === 'runthrust') I.taps = 1;
++          if (act === 'runstop') { rph = 'halt'; rt = t; } else { rph = 'walk'; rt = t; }
++          I.reach = act === 'runthrust' ? 1 : 0;
++        }
++      }
++      if (rph === 'halt') { I.mx = 0; I.my = 0; I.reach = 0; if (t >= rt + hold) { rph = 'walk'; rt = t; } }
++    } else if (act !== 'bump' && t >= ph && Math.floor((t - ph) / period) > k) {
++      k = Math.floor((t - ph) / period); judge(cur); cur = open(t); asked++; tAsk = t;
++      cur.side = (k + v) % 2 ? -1 : 1;
++      if (act === 'thrust' || act === 'thrustnear') I.taps = 1;
++      if (DRAG) { const D = DIRS[dirName]; Q = strokeFrames(P, act === 'cutcombo' ? [D, { path: [D.path[0], D.from] }] : [D]); }
++      if (act === 'turn') {
++        const p = P.bodies.pelvis.translation(), h = P.heading, s = cur.side; // 오른쪽 = (sin h, cos h) [x, z] (fighter.right · run.js 와 같은 틀)
++        placeFoe(E, p.x + Math.sin(h) * s * gap, p.z + Math.cos(h) * s * gap);
++      }
++      if (STAND) { sph = 'stand'; st0 = t; }
++    }
++    if (cur && !RUNACT) {
++      const inHold = t < cur.t0 + hold;
++      if (act === 'block') I.parry = inHold;
++      if (act === 'stop' && inHold) { I.mx = 0; I.my = 0; }
++      if (act === 'reverse' && inHold) { I.mx = -sx; I.my = -sy; }
++      if (act === 'side' && inHold) { I.mx = cur.side; I.my = 0; }
++      if (STAND) {
++        if (sph === 'stand') {
++          I.mx = 0; I.my = 0;
++          if ((Math.hypot(g.vf.x, g.vf.z) < 0.25 && !g.walking) || t - st0 > 1.5) { sph = 'go'; st0 = t; cur.t0 = t; }
++        }
++        if (sph === 'go' && act === 'backburst' && t < st0 + hold) { I.mx = 0; I.my = -1; }
++      }
++    }
++    // ── 입력 프레임 → 한 스텝 ──
++    if (frameNow) {
++      if (DRAG) { last = Q.shift() ?? null; I.d = { x: last ? last[0] : 0, y: last ? last[1] : 0 }; I.touch = !!last?.[2]; }
++      const o = inputFrame(P, guard, I, FR * DT);
++      if (I.taps > 0 && o.ok) X.ok++;
++    }
++    G.step();
++    // ── 재기 ──
++    const vf = vfNow(), fw = P.forward(), cv = P.comVel ?? P.bodies.pelvis.linvel(), pp = P.bodies.pelvis.translation();
++    const vlat = cv.x * -fw.z + cv.z * fw.x; // 오른쪽 +
++    bufF.push(vf); bufL.push(vlat); if (bufF.length > WIN) { bufF.shift(); bufL.shift(); }
++    vTop = Math.max(vTop, vf); if (t > 1) { vs += vf; vn++; }
++    const tapNow = !!sk.tap, pomNow = !!sk.pom, fastNow = g.fastK > 1;
++    if (tapNow && !tapPrev) { X.thr++; if (cur) cur.thr++; }
++    if (pomNow && !pomPrev) { X.pom++; if (cur) cur.pom++; }
++    if (fastNow && !fastPrev) { X.bursts++; if (cur) cur.fast++; }
++    tapPrev = tapNow; pomPrev = pomNow; fastPrev = fastNow;
++    if (cur) {
++      const w0 = RUNACT ? cur.exitT : cur.t0; // 바뀐 입력만 든 0.5 s 평균: 입력 뒤 0.5 s 부터 hold + 0.8 s 까지 (몸은 입력보다 0.5 s 쯤 늦게 따라옴 [잰])
++      if (w0 != null && t >= w0 + 0.5 && t < w0 + hold + 0.8) { cur.low = Math.min(cur.low, mF()); if (cur.side) cur.lat = Math.max(cur.lat, mL() * cur.side); }
++      if (act === 'side') { // 옆으로 간 거리: 옆을 누른 때의 골반 자리 · 오른쪽 틀에서 누른 쪽으로 0.6 s · 1.2 s 뒤 (lat06 · lat12 — 12/03 덧붙임)
++        if (!cur.p0) { cur.p0 = { x: pp.x, z: pp.z }; cur.r0 = { x: -fw.z, z: fw.x }; }
++        const dl = ((pp.x - cur.p0.x) * cur.r0.x + (pp.z - cur.p0.z) * cur.r0.z) * cur.side, dt = t - cur.t0;
++        if (cur.d06 == null && dt >= 0.6) cur.d06 = dl;
++        if (cur.d12 == null && dt >= 1.2) cur.d12 = dl;
++      }
++      cur.turn = Math.max(cur.turn, Math.abs(wrap(P.heading - cur.h0)));
++      if (guard?.active) cur.guardN++;
++      if (last && last[3] > 0 && sk.swinging && sk.vel.x * last[4] + sk.vel.y * last[5] > SKILL.swingSpeed) cur.sw[last[3]]++;
++      if (RUNACT && cur.ran && !P.run?.on) cur.ranOff = true;
++    }
++    if (act === 'bump' && t > 1 && bufF.length >= WIN && mF() < 0.3) X.stuckT += DT; // 민 채 못 나아감 (0.5 s 평균 앞 빠르기 < 0.3 m/s)
++    const dF = P.foeDistance();
++    X.gapMin = Math.min(X.gapMin, dF);
++    if (X.foeDown == null && E.state !== 'stand') X.foeDown = r2(t);
++    if (P.stamina) X.stamMin = Math.min(X.stamMin, P.stamina.value);
++    if (act === 'turn' && asked > 0 && keep > 0) {
++      const e = E.bodies.pelvis.translation(), ex = e.x - pp.x, ez = e.z - pp.z, dd = Math.hypot(ex, ez);
++      if (dd < keep && dd > 1e-3) { placeFoe(E, pp.x + (ex / dd) * gap, pp.z + (ez / dd) * gap); X.keeps++; }
++    }
++    { const b = P.barge, held = !!b && b.phase === 'press' && b.hold > 0 && b.holdT < b.hold;
++      ZW.tNow = t; if (P.shoves > ZT.sh) { ZT.sh = P.shoves; ZT.tShove = t; }
++      if (held) { ZT.tHeld = t; if (!ZT.heldPrev) ZT.holds++; } ZT.heldPrev = held;
++      if (sk.pom && !ZT.pomPrev) ZT.tPom = t; ZT.pomPrev = !!sk.pom;
++      if (sk.tap && !ZT.tapPrev) ZT.tTap = t; ZT.tapPrev = !!sk.tap;
++      if (sk.swinging) ZT.tSw = t;
++      if (g.req) { ZT.tReq = t; ZT.reqKind = g.req.kind; }
++      const e = E.bodies.pelvis.translation(), ux = e.x - pp.x, uz = e.z - pp.z, un = Math.hypot(ux, uz) || 1;
++      const lv = P.bodies.pelvis.linvel(), c = P.bodies.chest.translation();
++      ZT.buf.push([(lv.x * ux + lv.z * uz) / un, ((c.x - pp.x) * ux + (c.z - pp.z) * uz) / un, dF, held ? 1 : 0, b ? b.phase : '', pp.y, +P.balance]); if (ZT.buf.length > 60) ZT.buf.shift(); }
++    lowFor = pp.y < 0.5 ? lowFor + DT : 0; tiltFor = P.tiltDeg() > 60 ? tiltFor + DT : 0;
++    if (P.state !== 'stand' || lowFor > 0.25 || tiltFor > 0.25) { fell = true; tFall = +t.toFixed(2);
++      const B = ZT.buf, a = B.slice(-30), m = (i) => a.reduce((q, x) => q + x[i], 0) / a.length, s = (x) => (x == null ? null : +(t - x).toFixed(2)), L = B[B.length - 1];
++      ZF = { fd: +dF.toFixed(2), fv: +m(0).toFixed(2), fv05: +B[0][0].toFixed(2), flean: +L[1].toFixed(2), flean05: +B[0][1].toFixed(2), fy05: +B[0][5].toFixed(2), fstate: P.state, ftrig: P.state !== 'stand' ? 'state' : lowFor > 0.25 ? 'low' : 'tilt', fheld: L[3], fheld05: B[0][3], fphase: L[4], fphase05: B[0][4], sShove: s(ZT.tShove), sHeld: s(ZT.tHeld), sPom: s(ZT.tPom), sTap: s(ZT.tTap), sSw: s(ZT.tSw), sReq: s(ZT.tReq), reqKind: ZT.reqKind, exh: !!P.stamina.exhausted, stam: Math.round(P.stamina.value), why: ZW.why, kbal: ZW.bal, ktilt: ZW.tilt, koff: ZW.off, bal05: +(+B[0][6]).toFixed(2), balMin: +Math.min(...B.map((x) => x[6])).toFixed(2), jolt: +ZW.jolt.toFixed(1), wn: ZW.wl.filter((w) => t - w.t <= 1.5).length, wAll: ZW.wl.length, wLast: ZW.wl.length ? ZW.wl[ZW.wl.length - 1] : null, wSince: ZW.wl.length ? +(t - ZW.wl[ZW.wl.length - 1].t).toFixed(2) : null }; }
++  }
++  judge(cur);
++  if (act === 'bump') { asked = 1; done = P.shoves - X.shoves0 > 0 || X.stuckT > 0.3 || G.clashes > 0 ? 1 : 0; }
++  out.push({ v, fell, tFall, sinceAsk: fell && tAsk != null ? +(tFall - tAsk).toFixed(2) : null, lab, asked, done, vTop: +vTop.toFixed(2), vMean: +(vs / (vn || 1)).toFixed(2), ...(DRAG ? { dir: dirName } : {}),
++    ok: X.ok, thr: X.thr, pom: X.pom, lockDrop: P.closeLog?.lockAtk ?? 0, swings: sk.swings - X.swings0, shoves: P.shoves - X.shoves0, digs: g.digs - X.digs0, bursts: X.bursts, runs: X.runs, keeps: X.keeps, gapMin: r2(X.gapMin), stuckT: r2(X.stuckT), clashes: G.clashes, foeDown: X.foeDown, stamMin: r2(X.stamMin), vLow: X.lowN ? r2(X.lowS / X.lowN) : null, back: X.back, latTop: X.latN ? r2(X.latS / X.latN) : null, lat06: X.d06N ? r2(X.d06S / X.d06N) : null, lat12: X.d12N ? r2(X.d12S / X.d12N) : null, runLag: X.lagN ? +(X.lagS / X.lagN).toFixed(3) : null, runLagMax: X.lagN ? r2(X.lagMax) : null, holds: ZT.holds, wTot: ZW.wl.length, joltAll: +ZW.jolt.toFixed(1), ...ZF });
++  if (args.rows) console.log(JSON.stringify(out[out.length - 1]));
++  try { G.world.free(); } catch { /* */ }
++}
++const okr = out.filter((r) => !r.fell), avg = (q, rows = out) => (rows.length ? +(rows.reduce((a, r) => a + (r[q] ?? 0), 0) / rows.length).toFixed(2) : null);
++const note = [];
++const none = out.filter((r) => r.done === 0).length, pre = out.filter((r) => r.fell && r.asked === 0).length;
++if (out.every((r) => r.done === 0)) note.push('못 잼: 동작이 한 번도 안 남');
++else if (none) note.push(`done 0 인 흔듦 ${none} / ${out.length}`);
++if (pre) note.push(`동작 앞에 넘어진 흔듦 ${pre}`);
++const fd = out.filter((r) => r.foeDown != null).length;
++if (fd) note.push(!NEAR && 1.5 + far > 29.5 ? `허수아비가 땅(±30 m) 밖 — 끝없이 떨어짐(probe4 꼴 · 찌르기가 아래를 겨눔)` : `허수아비가 선 자세를 잃은 흔듦 ${fd}`);
++if (RUNACT && avg('runs') < 1) note.push('뛰기가 흔듦마다 한 번 밑 — --secs 를 늘릴 것');
++const EXTRA = { thrust: ['ok', 'thr'], thrustnear: ['ok', 'thr', 'pom', 'lockDrop', 'shoves', 'gapMin'], cut: ['swings', 'stamMin'], cutcombo: ['swings', 'stamMin'], cutnear: ['swings', 'pom', 'lockDrop', 'shoves', 'gapMin'], bump: ['shoves', 'stuckT', 'clashes', 'gapMin'], stop: ['vLow', 'digs', 'bursts'], reverse: ['vLow', 'back', 'bursts'], side: ['latTop', 'lat06', 'lat12', 'bursts'],
++  turn: ['keeps', 'gapMin'], dig: ['digs', 'bursts'], backburst: ['bursts'], runwalk: ['runs', 'stamMin', 'runLag', 'runLagMax'], runthrust: ['runs', 'thr', 'stamMin', 'runLag', 'runLagMax'], runstop: ['runs', 'vLow', 'stamMin', 'runLag', 'runLagMax'], block: [] };
++const ex = Object.fromEntries((EXTRA[act] ?? []).map((q) => [q, avg(q)]));
++const byDir = DRAG ? Object.fromEntries(DIRN.map((d) => { const rs = out.filter((r) => r.dir === d); return [d, `${rs.filter((r) => r.fell).length}/${rs.length}`]; })) : undefined;
++console.log(JSON.stringify({ act, weapon, stick: [sx, sy], period, setup: P4 ? 'p4' : 'game', far: NEAR ? null : far, autoGuard, falls: out.length - okr.length, n: out.length, fallsAt: out.filter((r) => r.fell).map((r) => `${r.v}@${r.tFall}(+${r.sinceAsk}${r.lab ? ' ' + r.lab : ''})`).join(' '),
++  vMean: avg('vMean', okr), vTop: avg('vTop'), asked: avg('asked'), done: avg('done'), ...ex, ...(byDir ? { byDir } : {}), note: note.join(' · ') }));
+diff --git a/tools/scorecard/probes/walk_tap.mjs b/tools/scorecard/probes/walk_tap.mjs
+new file mode 100644
+index 00000000..b736f4d2
+--- /dev/null
++++ b/tools/scorecard/probes/walk_tap.mjs
+@@ -0,0 +1,132 @@
++// wt.mjs — 걷다 낸 찌르기 자취 (재기만 · probe4 와 같은 판에 탭마다 걸음 꼴 · 칼끝 자취 · 발 앞뒤 · 상처를 더 적는다)
++//  node wt.mjs --root=<칸> --weapon=rapier --variants=a-b [--secs=10] [--period=1.6] [--stick=0,1] [--ai] [--run] [--leg=0.5] [--stam=5]
++//     [--game 게임 차림(저절로 막기 · 밀치기 켬)] [--foe=3] [--mode=thrust|req] [--req=json] [--stop=T] [--taps=N] [--rows] [--hash]
++import { pathToFileURL } from 'node:url';
++import { join, resolve } from 'node:path';
++import { createHash } from 'node:crypto';
++const args = Object.fromEntries(process.argv.slice(2).map((a) => { const m = a.match(/^--([^=]+)(?:=(.*))?$/); return m ? [m[1], m[2] ?? true] : [a, true]; }));
++const ROOT = resolve(String(args.root));
++const H = await import(pathToFileURL(join(ROOT, 'tools/sim/harness_m.mjs')).href);
++const THREE = H.THREE;
++const CFG = await import(pathToFileURL(join(ROOT, 'src/config.js')).href);
++const DT = H.DT, weapon = String(args.weapon ?? 'rapier'), secs = +(args.secs ?? 10), mode = String(args.mode ?? 'thrust'), period = +(args.period ?? 1.6);
++const [sx, sy] = String(args.stick ?? '0,1').split(',').map(Number);
++const [v0, v1] = String(args.variants ?? '0-15').split('-').map(Number);
++const REQ = args.req ? JSON.parse(String(args.req)) : { kind: 'lunge', fwd: 0.45, duration: 0.3 };
++const foeD = args.foe != null ? +args.foe : null;
++const stopT = args.stop != null ? +args.stop : Infinity; // 스틱을 놓는 때(s)
++const maxTaps = args.taps != null ? +args.taps : Infinity;
++class Dummy { constructor(me) { this.me = me; this.stats = {}; } update() { this.me.move.set(0, 0); this.me.stickX = 0; this.me.stickY = 0; } }
++const rng = (seed) => { let a = (seed * 2654435761) >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
++const med = (a) => { const s = a.filter((x) => x != null && Number.isFinite(x)).sort((x, y) => x - y); return s.length ? +((s[(s.length - 1) >> 1] + s[s.length >> 1]) / 2).toFixed(3) : null; };
++const mean = (a) => { const s = a.filter((x) => x != null && Number.isFinite(x)); return s.length ? +(s.reduce((p, q) => p + q, 0) / s.length).toFixed(3) : null; };
++const tip = new THREE.Vector3();
++const plates = [], taps = [];
++for (let v = v0; v <= v1; v++) {
++  const G = H.newRound({ walls: false, weapon, seed: 100 + v, AIClass: Dummy, gap: foeD ?? 3 });
++  const P = G.player, E = G.enemy, R = rng(1000 + v * 7919);
++  if (foeD == null) for (const { rb } of E.meshes) { const t = rb.translation(); rb.setTranslation({ x: t.x + 60, y: t.y, z: t.z }, true); }
++  if (args.ai) P.aiControlled = true; else P.humanInput = true;
++  if (args.game) { P.canShove = true; P.skill.autoGuard = true; P.skill.corr = CFG.SKILL.corr; } // 게임 차림: main.js 가 사람 몸에 두는 것 (--game · r69/walk_act.mjs 와 같음)
++  const [sa, sb, sc] = String(args.settle ?? '2.0,0.11,0').split(',').map(Number);
++  const settle = Math.round((sa + sb * (v - (sc || 0))) / DT);
++  for (let i = 0; i < settle; i++) { P.move.set(0, 0); P.stickX = 0; P.stickY = 0; G.step(); }
++  if (P.stamina) P.stamina.value = args.stam != null ? +args.stam : 100;
++  if (args.leg != null) P.limbs.legF = +args.leg;
++  if (args.legB != null) P.limbs.legB = +args.legB;
++  const ph = (args.ph != null ? +args.ph : 1.2 + 0.6 * R()), n = Math.round(secs / DT);
++  const L = P.gait.legs;
++  const hsh = args.hash ? createHash('sha1') : null;
++  let fell = false, tFall = null, lowFor = 0, tiltFor = 0, k = -1, cur = null, nF = 0, nAll = 0, ranSteps = 0, eDown = false;
++  const e0 = E.bodies.pelvis.translation(); const ex0 = e0.x, ez0 = e0.z;
++  const was = { F: true, B: true }, mine = [];
++  let tBackF = null, tStop = null, tLastB = null;
++  for (let i = 0; i < n && !fell; i++) {
++    const t = i * DT;
++    const on = t < stopT && !(args.stopAfter != null && mine.length && t >= mine[0].t0 + +args.stopAfter);
++    const mx = on ? sx : 0, my = on ? sy : 0;
++    P.move.set(mx, my); P.stickX = mx; P.stickY = my; P.runReach = args.run && on ? 1 : 0;
++    if (!on && tStop == null) tStop = t;
++    if (args.stam != null && P.stamina && args.stamHold) P.stamina.value = +args.stam;
++    if (t >= ph && Math.floor((t - ph) / period) > k && mine.length < maxTaps) {
++      k = Math.floor((t - ph) / period);
++      if (cur) cur.done = true;
++      const pp = P.bodies.pelvis.translation(), fw = P.forward(), cv = P.comVel ?? P.bodies.pelvis.linvel();
++      const front = P.gait.frontLeg(fw);
++      cur = { v, k, t0: t, px: pp.x, pz: pp.z, fx: fw.x, fz: fw.z, vf: cv.x * fw.x + cv.z * fw.z, frontF: front === 'F', run: !!P.run?.on, steps: [], lift: null, liftLeg: null, swap: null, land: null, tExt: null, reach: null,
++        peak: -9, tPeak: null, extMax: -9, tExtMax: null, t12: null, t15: null, t18: null, done: false, dfoe: foeD != null ? P.foeDistance() : null, w0: G.wounds.length, dMin: 99, tDMin: null, tHit: null, sevTap: 0, wSeen: G.wounds.length };
++      cur.ok = mode === 'thrust' ? !!P.skill.thrust() : !!P.gait.requestStep({ ...REQ });
++      mine.push(cur);
++    }
++    const fw0 = P.forward(), front0 = P.gait.frontLeg(fw0);
++    was.F = L.F.stance; was.B = L.B.stance;
++    G.step();
++    if (hsh) { const b = Buffer.alloc(8 * 7); for (const key of Object.keys(P.bodies)) { const tr = P.bodies[key].translation(), q = P.bodies[key].rotation(); [tr.x, tr.y, tr.z, q.x, q.y, q.z, q.w].forEach((x, j) => b.writeDoubleLE(x, j * 8)); hsh.update(b); } }
++    const pp = P.bodies.pelvis.translation();
++    if (P.run?.on) ranSteps++;
++    if (cur && !cur.done) {
++      const dt = t + DT - cur.t0;
++      P.bladePoint(1, tip);
++      const a = (tip.x - cur.px) * cur.fx + (tip.z - cur.pz) * cur.fz, e = (tip.x - pp.x) * cur.fx + (tip.z - pp.z) * cur.fz;
++      if (dt <= Math.min(period, 1.5)) {
++        if (a > cur.peak) { cur.peak = a; cur.tPeak = dt; }
++        if (e > cur.extMax) { cur.extMax = e; cur.tExtMax = dt; }
++        if (cur.t12 == null && a >= 1.2) cur.t12 = dt;
++        if (cur.t15 == null && a >= 1.5) cur.t15 = dt;
++        if (cur.t18 == null && a >= 1.8) cur.t18 = dt;
++      }
++      if (foeD != null) {
++        const ec = E.bodies.chest.translation(); const dd = Math.hypot(tip.x - ec.x, tip.y - ec.y, tip.z - ec.z);
++        if (dd < cur.dMin) { cur.dMin = dd; cur.tDMin = dt; }
++        for (let j = cur.wSeen; j < G.wounds.length; j++) { const w = G.wounds[j]; if (w.att === P) { if (cur.tHit == null) cur.tHit = dt; cur.sevTap += w.severity || 0; cur.nHit = (cur.nHit || 0) + 1; } }
++        cur.wSeen = G.wounds.length;
++      }
++      const tp = P.skill.tap;
++      if (cur.tExt == null && tp && tp.K && tp.t >= tp.K.aim + tp.K.extend) { cur.tExt = dt; cur.reach = a; }
++      for (const key of ['F', 'B']) {
++        const l = L[key];
++        if (was[key] && !l.stance && cur.lift == null) {
++          cur.steps.push(`${l.kind}:${key === front0 ? 'front' : 'rear'}${P.gait.req?.swap && l.kind === 'req' ? ':swap' : ''}@${dt.toFixed(2)}`);
++          if (l.kind === 'req') { cur.lift = dt; cur.liftLeg = key === front0 ? 'front' : 'rear'; cur.swap = !!P.gait.req?.swap; cur.liftKey = key; }
++        }
++        if (cur.lift != null && cur.land == null && key === cur.liftKey && !was[key] && l.stance) cur.land = dt;
++      }
++      if (dt >= period) cur.done = true;
++    }
++    if (mine.length) { nAll++; if (P.gait.frontLeg(P.forward()) === 'F') nF++; }
++    if (tStop != null && P.gait.frontLeg(P.forward()) !== 'F') tLastB = t - tStop;
++    if (tStop != null && tBackF == null && L.F.stance && L.B.stance && P.gait.frontLeg(P.forward()) === 'F') tBackF = t - tStop;
++    lowFor = pp.y < 0.5 ? lowFor + DT : 0; tiltFor = P.tiltDeg() > 60 ? tiltFor + DT : 0;
++    if (P.state !== 'stand' || lowFor > 0.25 || tiltFor > 0.25) { fell = true; tFall = +t.toFixed(2); }
++    if (foeD != null && E.state !== 'stand') eDown = true;
++  }
++  const ep = E.bodies.pelvis.translation();
++  const ws = G.wounds.filter((w) => w.att === P), wsE = G.wounds.filter((w) => w.att === E);
++  const pl = { v, fell, tFall, fracF: nAll ? +(nF / nAll).toFixed(3) : null, ran: +(ranSteps * DT).toFixed(2), wounds: ws.length, sev: +ws.reduce((s, w) => s + (w.severity || 0), 0).toFixed(3), en: +ws.reduce((s, w) => s + (w.energy || 0), 0).toFixed(1), tW1: ws.length ? +(ws[0].t).toFixed(2) : null, hurtMe: wsE.length,
++    eMoved: foeD != null ? +Math.hypot(ep.x - ex0, ep.z - ez0).toFixed(2) : null, eDown, eState: foeD != null ? E.state : null, tBackF: tBackF == null ? null : +tBackF.toFixed(2), tLastB: tStop == null ? null : tLastB == null ? 0 : +tLastB.toFixed(2), endFrontF: P.gait.frontLeg(P.forward()) === 'F', hash: hsh ? hsh.digest('hex').slice(0, 12) : undefined };
++  plates.push(pl);
++  for (const r of mine) { r.fellIn = fell && r === cur; r.wn = (mine[mine.indexOf(r) + 1]?.w0 ?? G.wounds.length) - r.w0; taps.push(r); }
++  if (args.rows) {
++    console.log('#P ' + JSON.stringify(pl));
++    for (const r of mine) console.log(['#T', r.v, r.k, 'vf=' + r.vf.toFixed(2), r.frontF ? 'Ffront' : 'Bfront', r.ok ? 'ok' : 'NO', r.steps.join(' '), 'lift=' + (r.lift?.toFixed(2) ?? '-'), 'land=' + (r.land?.toFixed(2) ?? '-'), 'tExt=' + (r.tExt?.toFixed(2) ?? '-'), 'reach=' + (r.reach?.toFixed(2) ?? '-'), 'peak=' + r.peak.toFixed(2) + '@' + (r.tPeak?.toFixed(2) ?? '-'), 't15=' + (r.t15?.toFixed(2) ?? '-'), 'ext=' + r.extMax.toFixed(2) + '@' + (r.tExtMax?.toFixed(2) ?? '-'), r.dfoe != null ? 'dfoe=' + r.dfoe.toFixed(2) + ' dMin=' + r.dMin.toFixed(2) + '@' + (r.tDMin?.toFixed(2) ?? '-') + ' hit=' + (r.tHit?.toFixed(2) ?? '-') + ' sev=' + r.sevTap.toFixed(2) : '', r.fellIn ? 'FELL' : ''].join(' '));
++  }
++  try { G.world.free(); } catch { /* */ }
++}
++const good = taps.filter((r) => r.ok && !r.fellIn && r.t0 + period <= secs);
++const frac = (rows, f) => (rows.length ? +(rows.filter(f).length / rows.length).toFixed(3) : null);
++console.log(JSON.stringify({
++  weapon, mode, stick: [sx, sy], period, ai: !!args.ai, run: !!args.run, leg: args.leg ?? null, stam: args.stam ?? null, foe: foeD, n: plates.length, falls: plates.filter((p) => p.fell).length,
++  fallsAt: plates.filter((p) => p.fell).map((p) => `${p.v}@${p.tFall}`).join(' '),
++  taps: taps.length, okTaps: taps.filter((r) => r.ok).length, good: good.length,
++  vfMed: med(good.map((r) => r.vf)), stepped: frac(good, (r) => r.lift != null), swap: frac(good, (r) => r.swap), gather: frac(good, (r) => r.steps.some((s) => s.startsWith('gather'))), rearLift: frac(good, (r) => r.liftLeg === 'rear'),
++  liftMed: med(good.map((r) => r.lift)), landMed: med(good.map((r) => r.land)), tExtMed: med(good.map((r) => r.tExt)), reachMed: med(good.map((r) => r.reach)),
++  peakMed: med(good.map((r) => r.peak)), tPeakMed: med(good.map((r) => r.tPeak)), extMaxMed: med(good.map((r) => r.extMax)), tExtMaxMed: med(good.map((r) => r.tExtMax)),
++  t12Med: med(good.map((r) => r.t12)), t12n: good.filter((r) => r.t12 != null).length, t15Med: med(good.map((r) => r.t15)), t15n: good.filter((r) => r.t15 != null).length, t18Med: med(good.map((r) => r.t18)), t18n: good.filter((r) => r.t18 != null).length,
++  frontFAtTap: frac(good, (r) => r.frontF), fracF: mean(plates.map((p) => p.fracF)), endFrontF: frac(plates, (p) => p.endFrontF), tBackFMed: med(plates.map((p) => p.tBackF)), tBackFn: plates.filter((p) => p.tBackF != null).length, tLastBMed: med(plates.filter((p) => !p.fell).map((p) => p.tLastB)), tLastBMax: Math.max(...plates.filter((p) => !p.fell && p.tLastB != null).map((p) => p.tLastB), -1), swappedAtStop: plates.filter((p) => !p.fell && p.tLastB > 0).length, neverBack: plates.filter((p) => !p.fell && p.tLastB != null && !p.endFrontF).length,
++  ranMean: mean(plates.map((p) => p.ran)),
++  wounds: plates.reduce((s, p) => s + p.wounds, 0), sev: +plates.reduce((s, p) => s + p.sev, 0).toFixed(2), en: +plates.reduce((s, p) => s + p.en, 0).toFixed(0), platesHit: plates.filter((p) => p.wounds > 0).length, tW1Med: med(plates.map((p) => p.tW1)), hurtMe: plates.reduce((s, p) => s + p.hurtMe, 0),
++  tap0: foeD != null ? (() => { const a = taps.filter((r) => r.k === 0 && r.ok); return { n: a.length, dfoeMed: med(a.map((r) => r.dfoe)), hit: a.filter((r) => r.tHit != null).length, tHitMed: med(a.map((r) => r.tHit)), sev: +a.reduce((q, r) => q + r.sevTap, 0).toFixed(2), dMinMed: med(a.map((r) => r.dMin)), tDMinMed: med(a.map((r) => r.tDMin)) }; })() : undefined,
++  tapsHit: foeD != null ? taps.filter((r) => r.tHit != null).length : undefined, tHitMedAll: foeD != null ? med(taps.map((r) => r.tHit)) : undefined,
++  eMovedMed: med(plates.map((p) => p.eMoved)), eDown: plates.filter((p) => p.eDown).length,
++  hashes: args.hash ? createHash('sha1').update(plates.map((p) => p.hash).join(',')).digest('hex').slice(0, 12) : undefined,
++}));
+diff --git a/tools/scorecard/read.mjs b/tools/scorecard/read.mjs
+new file mode 100644
+index 00000000..51b853ab
+--- /dev/null
++++ b/tools/scorecard/read.mjs
+@@ -0,0 +1,93 @@
++// read.mjs — 잰 파일에서 줄의 값을 읽는 함수들 (rows.mjs 의 read 가 이름으로 부름). 인자 = (그 묶음의 파일들, …read 의 나머지). 못 읽으면 던진다 — card.mjs 가 '안 잼'으로 적는다.
++import { readFileSync } from 'node:fs';
++import { basename } from 'node:path';
++
++const txt = (f) => readFileSync(f, 'utf8');
++const json = (f) => JSON.parse(txt(f));
++const lines = (f, re) => txt(f).split('\n').filter((l) => re.test(l));
++const sum = (a) => a.reduce((x, y) => x + y, 0);
++const mean = (a) => { if (!a.length) throw new Error('빈 값'); return sum(a) / a.length; };
++const med = (a) => { if (!a.length) throw new Error('빈 값'); const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
++const r = (x, n = 2) => +x.toFixed(n);
++const hit = (m, what) => { if (!m) throw new Error(`${what} 못 읽음`); return m; };
++const memo = new Map(); // 같은 파일을 여러 줄이 읽음
++const all = (F, key, fn) => { const k = key + F[0] + F.length; if (!memo.has(k)) memo.set(k, F.map(fn)); return memo.get(k); };
++
++/** fall_context.mjs --json : 넘어짐 (what = all · self 제풀에 · getupSit 일어선 직후 주저앉음 / 무기) */
++export function falls(F, what = 'all', weapon = null) {
++  return sum(all(F, 'fall', json).map((j) => j.falls.filter((x) => (!weapon || x.weapon === weapon) && (what === 'all' || (what === 'self' ? x.self : x.afterGetup && x.why === 'sit'))).length));
++}
++/** walk_act · walk_near · walk_tap 의 끝 JSON 줄 */
++const actEnd = (f) => JSON.parse(hit(lines(f, /^\{"(act|weapon)"/).at(-1), f));
++export const actFalls = (F) => sum(F.map((f) => actEnd(f).falls));
++/** walk_tap.mjs --rows : 상처 낸 탭(판) · 세기 합 */
++export function tap(F, what) {
++  const T = all(F, 'tap', (f) => { const e = actEnd(f), P = lines(f, /^#P /).map((l) => JSON.parse(l.slice(3))); if (P.length !== e.n) throw new Error(`${f}: 판 ${P.length} ≠ ${e.n}`); return { hurt: P.filter((p) => p.wounds > 0).length, sev: e.sev }; });
++  return r(sum(T.map((t) => t[what])), 1);
++}
++/** circle.mjs : '0.5+: 0/16 v0.26 · …' */
++const circ = (f) => [...hit(lines(f, /\d+\/16 v/).at(-1), f).matchAll(/([\d.]+)([+-]): (\d+)\/16 v([\d.]+)/g)].map((m) => ({ mag: m[1], side: m[2], n: +m[3], v: +m[4] }));
++export const circleFalls = (F) => { const c = F.flatMap(circ); if (c.length !== 6 * F.length) throw new Error('돌기 칸 수'); return sum(c.map((x) => x.n)); };
++export const circleSpeed = (F, mag) => r(mean(F.flatMap(circ).filter((x) => x.mag === mag).map((x) => x.v)), 3);
++/** push.mjs : '앞1 0.940+0.810' (which 0 = 민 거리 · 1 = 놓은 뒤 흐른 거리) */
++export const push = (F, key, which) => r(mean(F.map((f) => +hit(txt(f).match(new RegExp(`(?:\\| |· )${key.replace('.', '\\.')} ([\\d.]+)\\+([\\d.]+)`)), f)[1 + which])), 3);
++/** player_gait_feel.mjs 의 표('켬' 줄): 무기 | 켬 | 다가가기 | 뒤 | 앞 | 왼 | 오른 | … */
++export function feel(F, what) {
++  const T = lines(F[0], /\| 켬 \|/).map((l) => l.split('|').map((x) => x.trim())); if (T.length !== 6) throw new Error('무기 여섯이 아님');
++  if (what === 'approach') return r(mean(T.map((c) => +c[3])), 3);
++  return r(mean(T.flatMap((c) => [c[5], c[7]].map((x) => +x.split('·')[1]))), 3); // 뒤집은 두 칸(앞 · 오른)의 0.8 s 거리
++}
++export const dig = (F) => +hit(hit(lines(F[0], /^dig /)[0], '파고들기 줄').match(/· 1\.0 s ([\d.-]+) m/), '1.0 s')[1];
++export const slip = (F) => r(JSON.parse(hit(lines(F[0], /^\{"scene"/).at(-1), F[0])).slipPerStep * 1000, 1);
++/** thrust_motion.mjs 의 표: | 유파:무기 | 획 · 거리 | 수 | 칼끝 | 손 | 빠름 | 그때 | 몸 닿음까지 s(– = 안 닿음) | … — 씨앗 하나짜리로만 부름(수 = 1) */
++const reach = (F) => all(F, 'reach', (f) => lines(f, /^\| \w+:\w+ \| (cut|tap|stich) · /).map((l) => { const c = l.split('|').map((x) => x.trim()), [kind, gap] = c[2].split(' · '); if (c[3] !== '1') throw new Error(`${f}: 씨앗이 하나가 아님`); return { cell: c[1], kind, gap: +gap, hit: c[8] !== '–' }; })).flat();
++export const reachHit = (F, kind) => { const a = reach(F).filter((x) => x.kind === kind); if (a.length !== 5 * F.length) throw new Error(`획 수 ${a.length}`); return a.filter((x) => x.hit).length; };
++export function reachFar(F, kind, cell = null) {
++  const a = reach(F).filter((x) => x.kind === kind), S = cell ? [cell] : [...new Set(a.map((x) => x.cell))];
++  return r(mean(S.map((s) => Math.max(0, ...a.filter((x) => x.cell === s && x.hit).map((x) => x.gap)))), 3);
++}
++export const sidetapHold = (F) => sum(F.map((f) => +hit(txt(f).match(/머묾 (\d+)\/24/), f)[1]));
++export const approachMiss = (F) => sum(F.map((f) => { const j = JSON.parse(hit(lines(f, /^\{"lag"/).at(-1), f)); return j.n - j.reached; }));
++/** duel_tally.mjs : 판마다 JSON 한 줄 (무기마다 죽인 · 죽은 · 넘어짐 / 죽음이 난 판 · 첫 죽음 · 세기 합) */
++export function duel(F, what, w = null) {
++  const D = all(F, 'duel', (f) => { const L = lines(f, /^\{/).map((l) => JSON.parse(l)), n = +basename(f).match(/\d+/)[0]; if (L.length !== 48 || L[0].seed !== n) throw new Error(`${f}: 판 ${L.length}`); return L; }).flat();
++  if (what === 'kills') return sum(D.map((d) => (d.wP === w && d.deadE ? 1 : 0) + (d.wE === w && d.deadP ? 1 : 0)));
++  if (what === 'deaths') return sum(D.map((d) => (d.wP === w && d.deadP ? 1 : 0) + (d.wE === w && d.deadE ? 1 : 0)));
++  if (what === 'downs') return sum(D.map((d) => (d.wP === w ? d.downsP : 0) + (d.wE === w ? d.downsE : 0)));
++  const dead = D.filter((d) => d.deadP || d.deadE);
++  if (what === 'fatal') return dead.length;
++  if (what === 'firstDeath') return r(med(dead.map((d) => Math.min(d.tP ?? 99, d.tE ?? 99))), 1);
++  return Math.round(sum(D.map((d) => d.sevP + d.sevE)));
++}
++/** close_cells.mjs : 칸마다 JSON 한 줄 */
++const cellJ = (F) => all(F, 'cell', (f) => JSON.parse(hit(lines(f, /^\{/).at(-1), f)));
++export const cell = (F, key) => sum(cellJ(F).map((j) => j[key]));
++export const cellShare = (F) => r(100 * sum(cellJ(F).map((j) => j.closeS)) / sum(cellJ(F).map((j) => j.simS)));
++/** speed_table · stop_table : 판마다 JSON 한 줄 */
++const jl = (F) => all(F, 'jl', (f) => lines(f, /^\{/).map((l) => JSON.parse(l))).flat();
++export const speed = (F, name, w) => r(mean(jl(F).filter((x) => x.name === name && x.w === w).map((x) => x.v36)), 3);
++export const speedFalls = (F) => jl(F).filter((x) => x.fell).length;
++export const stop = (F, name) => r(mean(jl(F).filter((x) => x.name === name && x.w !== 'uchigatana' && x.tStop != null).map((x) => x.tStop)));
++/** honesty.mjs : 몸마다 '선 힘 몫(밖 …) N %' */
++const honV = (F) => F.flatMap((f) => { const a = [...txt(f).matchAll(/선 힘 몫\([^)]*\)\s+([\d.]+) %/g)].map((m) => +m[1]); if (!a.length) throw new Error(f); return a; });
++export const honMax = (F) => Math.max(...honV(F));
++export const honMean = (F) => r(mean(honV(F)));
++/** cut_parity.mjs run --json : 판마다 한 줄 */
++export function bot(F, what) {
++  const G = all(F, 'bot', (f) => lines(f, /^\{/).map((l) => JSON.parse(l))).flat(); if (G.length !== 11 * F.length) throw new Error(`판 ${G.length}`);
++  if (what === 'falls') return r(mean(G.map((g) => g.falls.P)));
++  if (what === 'score') return r(100 * mean(G.map((g) => (g.win && !g.lose ? 1 : g.win === g.lose ? 0.5 : 0))), 1);
++  return `${mean(G.map((g) => g.dealt)).toFixed(2)} · ${mean(G.map((g) => g.recv)).toFixed(2)}`;
++}
++export const shake = (F) => { const L = lines(F[0], /^push-chest/).map((l) => hit(l.match(/push-chest\s+(\d+) (de|jp)\s+넘어짐 (\d+)\/8/), l)); return ['de', 'jp'].map((w) => L.filter((m) => m[2] === w).map((m) => m[3]).join(' · ')).join(' / '); };
++export function bind(F, key) { const A = F.map((f) => JSON.parse(hit(lines(f, /"pair":"ALL"/).at(-1), f))); return r(sum(A.map((a) => a[key] * a.n)) / sum(A.map((a) => a.n))); }
++export function leth(F, what) { const G = F.flatMap(json); return what === 'draws' ? G.filter((g) => g.loser == null || g.loser < 0).length : r(med(G.filter((g) => g.loser != null && g.loser >= 0).map((g) => g.endT)), 1); }
++/** 시험 · 관문 */
++export const suite = (F) => +hit(txt(F[0]).match(/새로 깨짐 (\d+)/), '아는 깨짐 대조')[1];
++export const gate = (F, key) => { const v = hit(txt(F[0]).match(new RegExp(`^${key} (.+)$`, 'm')), key)[1].trim(); return Number.isNaN(+v) ? v : +v; };
++export const gateKeys = (F) => txt(F[0]).split('\n').filter((l) => /^\w+ [0-9a-f]{8}$/.test(l)).sort().join(' · ');
++/** 밸런스 (ai_ring_measure · prof_gap_measure 의 --json = 판 줄의 배열) */
++const table = (S) => Object.entries(S).sort().map(([k, a]) => `${k} ${Math.round(100 * mean(a))}`).join(' · ');
++const pt = (g) => (g.win ? 1 : g.lose ? 0 : 0.5);
++export function ring(F) { const S = {}; for (const g of F.flatMap(json)) { (S[g.a] ??= []).push(pt(g)); (S[g.b] ??= []).push(1 - pt(g)); } return table(S); }
++export function gap(F) { const S = {}; for (const g of F.flatMap(json)) (S[`${g.lo}:${g.hi}`] ??= []).push(g.result === 'hi' ? 1 : g.result === 'draw' ? 0.5 : 0); return table(S); }
+diff --git a/tools/scorecard/rows.mjs b/tools/scorecard/rows.mjs
+new file mode 100644
+index 00000000..24b7cf9b
+--- /dev/null
++++ b/tools/scorecard/rows.mjs
+@@ -0,0 +1,180 @@
++// rows.mjs — 성적표의 '줄의 목록' 하나 (선언만 · 셈은 read.mjs · 판정은 card.mjs)
++//  여기 적힌 자(rule)와 씨앗은 값을 보기 앞에 정한 것이다. 값을 본 뒤 옮기지 않는다 — 고칠 일이 생기면 새 바퀴를 열기 앞에 고치고 까닭을 적는다.
++//
++//  자 (a = 바탕 값 · b = 후보 값)
++//   up        늘면 나쁜 셈      : b ≤ ⌊a + 2 + 2√(2a + 1)⌋   (|a − b| ≤ 2√(a + b) 와 같은 것 — 덩이 6 의 자)
++//   down      줄면 나쁜 셈      : 위 식을 거꾸로 (up(b) ≥ a 인 가장 작은 b 이상)
++//   both      두 쪽 다          : down ≤ b ≤ up
++//   zero      0 이어야 함
++//   absup x · absdown x · abs x : b ≤ a + x · b ≥ a − x · 둘 다        pct x · pctdown x : ± x 몫 · −x 몫까지만
++//   same      글자까지 같음
++//  기움: 섰어도 나쁜 쪽으로 테두리까지의 절반을 넘게 갔으면(|b − a| > |테두리 − a| × LEAN) '기움' — 판정은 안 바꾸고 차례와 적기에만 쓴다.
++//  과녁(goal more|less): 나아진 크기를 자의 단위로 잰다 = 좋은 쪽 바뀜 ÷ unit (unit 이 없으면 테두리까지의 거리). 1 을 넘으면 '자 밖으로 나아짐'.
++export const LEAN = 0.5;
++/** 못박은 본판 — 판정과 차례의 바탕은 늘 이 몸 하나 (src = src/ 파일 모두의 지문 앞 12 자 · card.mjs id 로 봄). 본판이 바뀌면 여기를 고치고 바탕을 다시 잰다. */
++export const BASE = { commit: '3bdfa314', src: '07a0267a7b25' };
++
++const seq = (a, n, step = 1) => Array.from({ length: n }, (_, i) => +(a + i * step).toFixed(3));
++const FW = ['longsword', 'rapier', 'zweihander'];
++const WALK4 = [['german', 'longsword'], ['italian', 'rapier'], ['iberian', 'zweihander'], ['japanese', 'uchigatana']];
++const TIRED = 'STAMINA.max=10,STAMINA.aiRestAt=-65,STAMINA.aiAggressiveRestAt=-65,STAMINA.aiResumeAt=-30';
++
++// ── 일 (부르는 도구 · 인자 · 씨앗) ────────────────────────────────────────────
++//  { g 묶음, f 낼 파일, sim|probe|sh 도구(sim = 재는 칸의 tools/sim · probe = 이 폴더의 probes/), a 인자, out 인자로 파일을 받는 도구, seeds [집안, 처음, 끝], cfg 이 일에만 거는 설정, env, t 코어 초 어림 }
++//  {root} = 재는 칸 뿌리 · {out} = 낼 파일. 씨앗의 집안이 같은 일끼리는 빠른 층과 온 층에서 겹치지 않는다(tools/sim/scorecard.test.mjs 가 지킴).
++const fall = (g, dir, name, off, n, cfg, t = 4.6) => ({ g, f: `${dir}/${name}_${off}.json`, sim: 'fall_context', a: [`--fights=${n}`, `--offset=${off}`, '--rows', '--all', '--json={out}'], out: true, seeds: ['ai30', off + 1, off + n], cfg, t: n * t });
++const cells = (g, f, w, a, n, env, t) => ({ g, f: `cells/${f}_h0_${a}.json`, probe: 'close_cells', a: ['{root}', w, w, a, a + n - 1], env, seeds: [w === 'x' ? 'ai30' : `ai40-${w}${env?.P5 ? '-p5' : ''}`, a, a + n - 1], t: n * t });
++const act = (g, f, w, name, v0, n, more = [], near = false, t = 8) => ({ g, f, probe: near ? 'walk_near' : 'walk_act', a: ['--root={root}', `--weapon=${w}`, `--act=${name}`, ...more, `--variants=${v0}-${v0 + n - 1}`], seeds: ['walk', v0, v0 + n - 1], t: n * t });
++const tap = (g, f, w, foe, v0, n) => ({ g, f, probe: 'walk_tap', a: ['--root={root}', `--weapon=${w}`, `--variants=${v0}-${v0 + n - 1}`, `--foe=${foe}`, '--taps=1', '--stopAfter=1.0', '--secs=6', '--settle=3.0,0.013,576', '--game', '--rows'], seeds: ['walk', v0, v0 + n - 1], t: n * 3.5 });
++const hon = (g, f, scene, seed, cfg) => ({ g, f: `hon/${f}.txt`, sim: 'honesty', a: [`--scene=${scene}`, '--aids', ...(seed ? [`--seed=${seed}`] : [])], ...(seed ? { seeds: ['hon', seed, seed] } : {}), cfg, t: 12 });
++
++/** 빠른 층 — 찾을 때 후보마다 (4 나란히 15 분 안 · 새 씨앗만) */
++const fast = [
++  ...seq(6000, 12, 20).map((o) => fall('std', 'std', 'fall', o, 20)),
++  ...seq(832, 8, 8).map((v) => act('zwside', `pr/side_zw_${v}.txt`, 'zweihander', 'side', v, 8, ['--rows'], false, 8.9)),
++  ...[['japanese', 'uchigatana'], ['italian', 'rapier'], ['chinese', 'qinggang']].map(([s, w]) => ({ g: `circle_${w}`, f: `pr/circle_${w}.txt`, probe: 'circle', a: ['{root}', s, w, 101, 0.05], seeds: ['circle', 101, 116], t: 75 })),
++  ...WALK4.map(([s, w]) => ({ g: 'push', f: `pr/push_${w}.txt`, probe: 'push', a: ['{root}', s, w, 101, 0.02], seeds: ['push', 101, 106], t: 25 })),
++  { g: 'feel', f: 'pr/feel.txt', sim: 'player_gait_feel', a: [], t: 60 },
++  { g: 'dig', f: 'pr/dig.txt', sim: 'de_dig_feel', a: ['--dur=1.5'], t: 4 },
++  ...['walk', 'back'].map((s) => ({ g: `slip_${s}`, f: `pr/slip_${s}.txt`, sim: 'foot_slip', a: [`--scene=${s}`, '--variants=16-23'], seeds: ['slip', 16, 23], t: 14 })),
++  ...seq(1.45, 7, 0.2).map((m) => ({ g: 'reach', f: `pr/reach_${m.toFixed(2)}.txt`, sim: 'thrust_motion', a: ['--kinds=cut,tap', '--seeds=101', `--gap=${m}`], seeds: ['reach', 101, 101], t: 6 })),
++  ...[['german', 'longsword'], ['german', 'zweihander'], ['iberian', 'zweihander'], ['iberian', 'rapier'], ['italian', 'rapier'], ['japanese', 'uchigatana']].map(([s, w]) => ({ g: 'sidetap', f: `pr/sidetap_${s}_${w}.txt`, probe: 'side_tap', a: ['{root}', s, w, 101, 0.05], seeds: ['sidetap', 101, 101], t: 14 })),
++  ...seq(101, 4).map((s) => ({ g: 'bot', f: `bot/p4_${s}.jsonl`, sim: 'cut_parity', a: ['run', `--seeds=${s}`, '--json={out}'], out: true, env: { SB_FOE_PROF: '4' }, seeds: ['bot', s, s], t: 55 })),
++  { g: 'shake', f: 'pr/shake.txt', sim: 'steady_check', a: ['shake', '--who=de,jp', '--kinds=push-chest', '--push=120,160'], t: 17 },
++  ...seq(101, 2, 2).map((s) => ({ g: 'bind', f: `bind/${s}.txt`, sim: 'bind_on_measure', a: ['ai', '--pairs=longsword:longsword,rapier:rapier,zweihander:zweihander', `--seeds=${s}-${s + 1}`, '--dur=40'], seeds: ['bind', s, s + 1], t: 31 })),
++  ...seq(101, 2).map((s) => ({ g: 'leth', f: `leth/${s}.json`, sim: 'lethality_study', a: ['run', '--prof=4', `--seeds=${s}`, '--json={out}'], out: true, seeds: ['leth', s, s], t: 107 })),
++  ...seq(1001, 6, 8).map((s) => cells('ls5', 'ls5', 'longsword', s, 8, { P5: '1' }, 5)),
++  hon('honwalk', 'walk', 'walk'), hon('honwalk', 'walkstop', 'walkstop'),
++];
++
++/** 온 층 — 덩이 6 의 문 열여덟 그대로 (가름에만 · 파일 이름도 그때의 원본과 같아 옛 원본을 그대로 읽는다) + 사람 몸의 줄(적기만) */
++const STD = [...seq(7000, 20, 50), ...seq(8600, 4, 50)];
++const SCR = [['standside', 'side', ['--stick=0,0', '--rows']], ['side', 'side', ['--rows']], ['backburst', 'backburst', ['--period=3.2']], ['runwalk', 'runwalk', ['--secs=14']], ['runstop', 'runstop', ['--hold=1.2', '--secs=14']], ['runthrust', 'runthrust', ['--secs=14']], ['turn', 'runstop', ['--stick=1,0', '--hold=1.2', '--secs=14']], ['stop', 'stop', ['--hold=1.2', '--period=2.4']], ['reverse', 'reverse', ['--hold=1.8', '--period=4.5']], ['dig', 'dig', ['--period=3.2']], ['thrust', 'thrust', []], ['cut', 'cut', []], ['cutcombo', 'cutcombo', []], ['block', 'block', []], ['thrustnear', 'thrustnear', ['--secs=5', '--rows'], true], ['cutnear', 'cutnear', ['--secs=5', '--rows'], true], ['bump', 'bump', ['--secs=5', '--rows'], true]];
++const full = [
++  ...STD.map((o) => fall('std', 'std', 'fall_aid', o, 48)),
++  ...[...seq(9581, 8, 48), ...seq(10001, 28, 48)].map((s) => ({ g: 'duel', f: `std/dt_aid_${s}.txt`, probe: 'duel_tally', a: ['{root}', s, s + 47], seeds: ['ai30', s, s + 47], t: 48 * 5.7 })),
++  ...seq(7000, 4, 50).map((o) => fall('tired1', 'ti1', 'f', o, 48, TIRED, 6.2)),
++  ...seq(7000, 4, 50).map((o) => fall('tired2', 'ti2', 'f', o, 48, `${TIRED},STAMINA.severeAt=0`, 6.2)),
++  ...seq(576, 4, 64).map((v) => act('zwside', `pr/side_zw_${v}.txt`, 'zweihander', 'side', v, 64, ['--rows'], false, 8.9)),
++  act('runwalk', 'pr/runwalk_rap.txt', 'rapier', 'runwalk', 576, 64, ['--secs=14'], false, 9.6),
++  act('runstop', 'pr/runstop_rap.txt', 'rapier', 'runstop', 576, 64, ['--hold=1.2', '--secs=14'], false, 9.6),
++  ...[['japanese', 'uchigatana'], ['japanese', 'monohoshizao'], ['italian', 'rapier'], ['chinese', 'qinggang']].map(([s, w]) => ({ g: `circle_${w}`, f: `pr/circle_${w}.txt`, probe: 'circle', a: ['{root}', s, w], seeds: ['circle', 1, 16], t: 75 })),
++  ...[['longsword', 2.9, 576], ['longsword', 2.9, 640], ['zweihander', 2.9, 576], ['zweihander', 2.9, 640], ...['3.0', 3.3, 3.5, 3.7, '4.0'].map((d) => ['rapier', d, 576])].map(([w, d, v]) => tap('tap', `pr/tap_${w}_${d}_${v}.txt`, w, d, v, 64)),
++  ...[['german', 'longsword'], ['german', 'zweihander'], ['iberian', 'zweihander'], ['iberian', 'rapier'], ['italian', 'rapier'], ['japanese', 'uchigatana']].map(([s, w]) => ({ g: 'sidetap', f: `pr/sidetap_${s}_${w}.txt`, probe: 'side_tap', a: ['{root}', s, w], seeds: ['sidetap', 1, 1], t: 14 })),
++  ...['longsword', 'rapier', 'zweihander', 'uchigatana'].flatMap((w) => ['0', '0.2'].map((lag) => ({ g: 'approach', f: `ab/${w}_${lag}.txt`, probe: 'approach_bind', a: ['{root}', '7-7', '1.3:3.0:0.05', w, lag], seeds: ['approach', 7, 7], t: 36 }))),
++  ...seq(1.4, 13, 0.1).map((m) => ({ g: 'reach', f: `pr/reach_${m.toFixed(1)}.txt`, sim: 'thrust_motion', a: ['--kinds=cut,tap', '--seeds=1', `--gap=${m.toFixed(1)}`], seeds: ['reach', 1, 1], t: 6 })),
++  ...['longsword', 'rapier', 'zweihander', 'uchigatana'].flatMap((w) => [{ g: 'speed', f: `sp/${w}.jsonl`, probe: 'speed_table', a: ['{root}', w, 'all', 6], t: 51 }, { g: 'stop', f: `stp/${w}.jsonl`, probe: 'stop_table', a: ['{root}', w, 'fwd,back,tire1,tire2,plate', 6], t: 30 }]),
++  ...[['ls5', 'longsword', { P5: '1' }], ['lsd', 'longsword'], ['rap', 'rapier'], ['zw', 'zweihander'], ['uch', 'uchigatana']].flatMap(([f, w, env]) => seq(1, 12, 16).map((s) => cells(f, f, w, s, 16, env, 4))),
++  ...[...seq(7001, 20, 50), ...seq(8601, 4, 50)].map((s) => cells('mix', 'mix', 'x', s, 48, { MIX: '1' }, 3)),
++  ...FW.flatMap((w) => SCR.map(([f, a, more, near]) => act('scr', `scr/${f}_aid_${w}.txt`, w, a, 576, 8, more, near, 5))),
++  ...['longsword', 'zweihander'].map((w) => tap('scr', `scr/wt_aid_${w}_2.9.txt`, w, 2.9, 576, 8)),
++  ...['3.0', 3.3, 3.5, 3.7, '4.0', 4.5].map((d) => tap('scr', `scr/wt_aid_rapier_${d}.txt`, 'rapier', d, 576, 8)),
++  ...['fight', 'walk', 'walkstop', 'back', 'school'].flatMap((s) => [hon('hontable', s, s), hon('hontable', `${s}_tire`, s, null, 'STAMINA.max=-5')]),
++  ...seq(101, 16).map((s) => hon('hon16', `f16_${s}`, 'fight', s)),
++  ...WALK4.map(([s, w]) => ({ g: 'push', f: `pr/push_${w}.txt`, probe: 'push', a: ['{root}', s, w], seeds: ['push', 1, 6], t: 25 })),
++  ...seq(1, 8).map((s) => ({ g: 'bot', f: `bot/p4_${s}.jsonl`, sim: 'cut_parity', a: ['run', `--seeds=${s}`, '--json={out}'], out: true, env: { SB_FOE_PROF: '4' }, seeds: ['bot', s, s], t: 55 })),
++  { g: 'suite', f: 'gate/suite.txt', sh: 'npm test', last: true, t: 460 },
++  { g: 'gate', f: 'gate/got.txt', sh: 'bash tools/gate/measure.sh', last: true, t: 700 },
++];
++
++/** 지켜보는 줄 — 따로 부름. 판정 · 차례에 안 들어간다 */
++const shard4 = [1, 2, 3, 4];
++const watch = [
++  ...[2, 4, 6].flatMap((p) => seq(1, 4, 3).map((s) => ({ g: `ring${p}`, f: `bal/ring_p${p}_${s}.json`, sim: 'ai_ring_measure', a: [`--prof=${p}`, `--seeds=${s}-${s + 2}`, '--json={out}'], out: true, seeds: ['ring', s, s + 2], t: 600 }))),
++  ...shard4.map((i) => ({ g: 'gap', f: `bal/gap_${i}.json`, sim: 'prof_gap_measure', a: ['--pairs=2:4,4:6,2:6', '--seeds=1-12', `--shard=${i}/4`, '--json={out}'], out: true, seeds: ['gap', 1, 12], t: 1000 })),
++  ...shard4.map((i) => ({ g: 'cn26', f: `bal/cn26_${i}.json`, sim: 'prof_gap_measure', a: ['--schools=chinese', '--pairs=2:6', '--seeds=13-120', `--shard=${i}/4`, '--json={out}'], out: true, seeds: ['gap', 13, 120], t: 700 })),
++  { g: 'bind', f: 'bind/1.txt', sim: 'bind_on_measure', a: ['ai', '--pairs=longsword:longsword,rapier:rapier,zweihander:zweihander', '--seeds=1-8', '--dur=40'], seeds: ['bind', 1, 8], t: 125 },
++  ...seq(1, 2).map((s) => ({ g: 'leth', f: `leth/${s}.json`, sim: 'lethality_study', a: ['run', '--prof=4', `--seeds=${s}`, '--json={out}'], out: true, seeds: ['leth', s, s], t: 107 })),
++  { g: 'shake', f: 'pr/shake.txt', sim: 'steady_check', a: ['shake', '--who=de,jp', '--kinds=push-chest', '--push=80,120,160,200'], t: 34 },
++];
++export const JOBS = { fast, full, watch };
++
++// ── 줄 ───────────────────────────────────────────────────────────────────────
++//  { id, sheet 운동|타격|정직|시험, body 사람|AI|각본, name, g 읽는 묶음, read [read.mjs 의 함수, 인자 …], rule 문의 자(없으면 문 아님), goal more|less · unit 과녁, 문 = 덩이 6 의 문 이름 }
++const R = (id, sheet, body, name, g, read, o = {}) => ({ id, sheet, body, name, g, read, ...o });
++const up = { rule: ['up'] }, down = { rule: ['down'] };
++export const ROWS = {
++  fast: [
++    R('falls', '운동', 'AI', '표준 싸움 240 판 넘어짐', 'std', ['falls'], { ...up }),
++    R('self', '운동', 'AI', '그중 제풀에', 'std', ['falls', 'self'], { ...up }),
++    R('getup', '운동', 'AI', '그중 일어선 직후 주저앉음', 'std', ['falls', 'getupSit'], { ...up }),
++    R('zwside', '운동', '각본', '츠바이핸더 걷다 옆 누름 64 판 넘어짐', 'zwside', ['actFalls'], { ...up }),
++    ...['uchigatana', 'rapier', 'qinggang'].map((w) => R(`circle_${w}`, '운동', '사람', `상대 곁 옆으로 돌기 96 판 넘어짐 — ${w}`, `circle_${w}`, ['circleFalls'], { rule: ['zero'] })),
++    R('circle_v', '운동', '사람', '상대 곁 옆걸음 빠르기 m/s(스틱 끝까지 · 세 무기 좌우 평균)', ['circle_uchigatana', 'circle_rapier', 'circle_qinggang'], ['circleSpeed', '1'], { goal: 'more', unit: 0.05 }),
++    R('go1', '운동', '사람', '서서 앞 1 s 간 거리 m(네 무기 평균)', 'push', ['push', '앞1', 0], { goal: 'more', unit: 0.05 }),
++    R('drift', '운동', '사람', '톡 밀고(0.35 s) 놓은 뒤 흘러간 거리 m(네 무기 평균)', 'push', ['push', '앞0.35', 1], { rule: ['absup', 0.1] }),
++    R('approach', '운동', '사람', '5.6 m 에서 다가가기 s(여섯 무기 평균)', 'feel', ['feel', 'approach'], { goal: 'less', unit: 0.2 }),
++    R('flip', '운동', '사람', '뒤집고 0.8 s 뒤 간 거리 m(앞 · 오른 열두 칸 평균)', 'feel', ['feel', 'flip'], { goal: 'more', unit: 0.05 }),
++    R('dig1', '운동', '사람', '독일 파고들기 1.0 s 거리 m', 'dig', ['dig'], { goal: 'more', unit: 0.05 }),
++    R('slip_walk', '운동', '사람', '앞걸음 미끄럼 mm / 걸음', 'slip_walk', ['slip'], {}),
++    R('slip_back', '운동', '사람', '뒷걸음 미끄럼 mm / 걸음', 'slip_back', ['slip'], {}),
++    R('reach_cut', '타격', '사람', '몸에 닿은 베기 / 35 획', 'reach', ['reachHit', 'cut'], { ...down }),
++    R('reach_tap', '타격', '사람', '몸에 닿은 탭 / 35 획', 'reach', ['reachHit', 'tap'], { ...down }),
++    R('far_cut', '타격', '사람', '베기가 닿는 가장 먼 거리 m(다섯 유파 평균)', 'reach', ['reachFar', 'cut'], { goal: 'more', unit: 0.1 }),
++    R('far_tap', '타격', '사람', '탭이 닿는 가장 먼 거리 m(다섯 유파 평균)', 'reach', ['reachFar', 'tap'], { goal: 'more', unit: 0.1 }),
++    R('sidetap', '타격', '사람', '옆걸음 뒤 탭이 0.3 s 넘게 머문 장면 / 144', 'sidetap', ['sidetapHold'], { ...up }),
++    R('bot_fall', '운동', '사람 봇', '봇이 넘어진 횟수(판마다 · AI 숙련 4 · 44 판)', 'bot', ['bot', 'falls'], {}),
++    R('bot_win', '타격', '사람 봇', '봇 점수 %(이김 + 비김 ½)', 'bot', ['bot', 'score'], {}),
++    R('bot_sev', '타격', '사람 봇', '봇이 준 · 받은 심각도(판마다)', 'bot', ['bot', 'sev'], {}),
++    R('shake', '타격', '선 몸', '가슴 밀침에 넘어짐 / 8 (독일 120 · 160 / 일본 120 · 160 N·s)', 'shake', ['shake'], {}),
++    R('stagger', '타격', 'AI', '휘청임(판마다 · 거울 12 판)', 'bind', ['bind', 'staggers'], {}),
++    R('bindT', '타격', 'AI', '칼이 붙어 있던 시간 s(판마다)', 'bind', ['bind', 'touch'], {}),
++    R('leth_draw', '타격', 'AI', '60 s 에 안 끝난 판 / 40', 'leth', ['leth', 'draws'], {}),
++    R('leth_t', '타격', 'AI', '끝난 판의 끝 시각 가운데 s', 'leth', ['leth', 'median'], {}),
++    R('press', '타격', 'AI', '누르기 수(긴칼 숙련 5 끼리 48 판)', 'ls5', ['cell', 'press'], {}),
++    R('honwalk', '정직', '사람', '밖 힘 몫 %(걷기 · 걷다 서기 가운데 큰 것)', 'honwalk', ['honMax'], { rule: ['absup', 0.5] }),
++  ],
++  full: [
++    R('가1', '운동', 'AI', '표준 1152 판 넘어짐', 'std', ['falls'], { ...up }),
++    R('가2', '운동', 'AI', '그중 제풀에', 'std', ['falls', 'self'], { ...up }),
++    ...FW.flatMap((w) => [R(`나_${w}`, '운동', 'AI', `넘어짐 — ${w}`, 'std', ['falls', 'all', w], { ...up }), R(`나2_${w}`, '운동', 'AI', `제풀에 — ${w}`, 'std', ['falls', 'self', w], { ...up })]),
++    R('다1', '운동', 'AI', '츠바이핸더끼리 192 판 제풀에', 'zw', ['cell', 'fallsSelf'], { ...up }),
++    R('다2', '운동', 'AI', '표준에서 일어선 직후 주저앉음', 'std', ['falls', 'getupSit'], { ...up }),
++    R('라1', '운동', 'AI', '우치가타나끼리 192 판 넘어짐', 'uch', ['cell', 'falls'], { ...up }),
++    R('라2', '운동', 'AI', '그중 제풀에', 'uch', ['cell', 'fallsSelf'], { ...up }),
++    ...FW.flatMap((w) => [R(`마1_${w}`, '타격', 'AI', `결투 1728 판에서 죽인 수 — ${w}`, 'duel', ['duel', 'kills', w], { rule: ['pct', 0.2] }), R(`마2_${w}`, '타격', 'AI', `죽은 수 — ${w}`, 'duel', ['duel', 'deaths', w], { rule: ['pct', 0.2] }), R(`마3_${w}`, '운동', 'AI', `결투에서 넘어짐 — ${w}`, 'duel', ['duel', 'downs', w], { ...up })]),
++    R('바1', '운동', 'AI', '지친 몸 192 판 넘어짐', 'tired1', ['falls'], { ...up }),
++    R('바2', '운동', 'AI', '크게 지친 몸 192 판 넘어짐', 'tired2', ['falls'], { ...up }),
++    R('사', '운동', '각본', '츠바이핸더 걷다 옆 누름 256 판 넘어짐', 'zwside', ['actFalls'], { ...up }),
++    R('아1', '운동', '각본', '레이피어 뛰기 64 판 넘어짐', 'runwalk', ['actFalls'], { ...up }),
++    R('아2', '운동', '각본', '레이피어 뛰다 서기 64 판 넘어짐', 'runstop', ['actFalls'], { ...up }),
++    ...['uchigatana', 'monohoshizao', 'rapier', 'qinggang'].map((w) => R(`자_${w}`, '운동', '사람', `상대 곁 옆으로 돌기 96 판 넘어짐 — ${w}`, `circle_${w}`, ['circleFalls'], { rule: ['zero'] })),
++    R('차1', '타격', '사람', '상대 앞 탭 576 판에서 상처 낸 탭', 'tap', ['tap', 'hurt'], { ...down }),
++    R('차2', '타격', '사람', '그 세기 합', 'tap', ['tap', 'sev'], { rule: ['pctdown', 0.1] }),
++    R('카', '타격', '사람', '옆걸음 뒤 탭이 0.3 s 넘게 머문 장면 / 144', 'sidetap', ['sidetapHold'], { ...up }),
++    R('타', '운동', '각본', '마주 걸어 들어가기 280 판에서 끝내 못 붙은 판', 'approach', ['approachMiss'], { ...up }),
++    R('파', '타격', 'AI', '누르기 수(긴칼 숙련 5 끼리 192 판)', 'ls5', ['cell', 'press'], { ...down }),
++    ...['fwd', 'back'].flatMap((d) => FW.map((w) => R(`하_${d}_${w}`, '운동', '각본', `걷는 끝 빠르기 m/s — ${d === 'fwd' ? '앞' : '뒤'} · ${w}`, 'speed', ['speed', d, w], { rule: ['abs', 0.05] }))),
++    R('하0', '운동', '각본', '빠르기 표 240 판 넘어짐', 'speed', ['speedFalls'], { rule: ['zero'] }),
++    R('거', '정직', 'AI', '관문 장면의 밖 힘 몫 %', 'gate', ['gate', 'hon_share'], { rule: ['absup', 0] }),
++    ...['cut', 'tap'].flatMap((k) => [R(`더_${k}`, '타격', '사람', `몸에 닿은 ${k === 'cut' ? '베기' : '탭'} / 65 획`, 'reach', ['reachHit', k], { ...down }), ...['german:longsword', 'italian:rapier', 'iberian:zweihander', 'japanese:uchigatana', 'chinese:hwando'].map((s) => R(`더_${k}_${s.split(':')[0]}`, '타격', '사람', `${k === 'cut' ? '베기가' : '탭이'} 닿는 가장 먼 거리 m — ${s}`, 'reach', ['reachFar', k, s], { rule: ['absdown', 0.2] }))]),
++    R('러1', '타격', 'AI', '결투 1728 판에서 죽음이 난 판', 'duel', ['duel', 'fatal'], { rule: ['both'] }),
++    R('러2', '타격', 'AI', '첫 죽음까지 가운데 s', 'duel', ['duel', 'firstDeath'], { rule: ['abs', 2] }),
++    R('러3', '타격', 'AI', '결투의 상처 세기 합', 'duel', ['duel', 'sev'], { rule: ['pct', 0.1] }),
++    R('너1', '시험', '', '새로 깨진 시험', 'suite', ['suite', 'fresh'], { rule: ['zero'] }),
++    R('너2', '시험', '', 'corr', 'gate', ['gate', 'corr'], { rule: ['same'] }), R('너3', '시험', '', 'smoke', 'gate', ['gate', 'smoke'], { rule: ['same'] }),
++    R('너4', '시험', '', '빌드', 'gate', ['gate', 'build'], { rule: ['zero'] }), R('너5', '시험', '', '이름 검사', 'gate', ['gate', 'namepolicy'], { rule: ['zero'] }),
++    R('keys', '시험', '', '관문 열쇠(지문)', 'gate', ['gateKeys'], {}),
++    ...['lsd', 'rap', 'mix'].flatMap((k) => [R(`${k}_f`, '운동', 'AI', `칸 ${k} 넘어짐`, k, ['cell', 'falls'], {}), R(`${k}_s`, '운동', 'AI', `칸 ${k} 제풀에`, k, ['cell', 'fallsSelf'], {}), R(`${k}_d`, '타격', 'AI', `칸 ${k} 죽음`, k, ['cell', 'deaths'], {})]),
++    R('close', '타격', 'AI', '붙은 시간 몫 %(긴칼 숙련 5 끼리)', 'ls5', ['cellShare'], {}),
++    R('scr', '운동', '각본', '동작 59 가지 × 8 판 넘어짐', 'scr', ['actFalls'], {}),
++    R('stop_t', '운동', '각본', '앞걸음에서 놓고 서는 때 s(세 무기 평균)', 'stop', ['stop', 'fwd'], {}),
++    R('hon16', '정직', 'AI', '밖 힘 몫 %(싸움 16 씨앗 평균)', 'hon16', ['honMean'], {}),
++    R('hontable', '정직', '사람', '밖 힘 몫 %(장면 다섯 × 성한 · 지친 몸 평균)', 'hontable', ['honMean'], {}),
++    R('go1', '운동', '사람', '서서 앞 1 s 간 거리 m(네 무기 평균)', 'push', ['push', '앞1', 0], {}),
++    R('drift', '운동', '사람', '톡 밀고(0.35 s) 놓은 뒤 흘러간 거리 m(네 무기 평균)', 'push', ['push', '앞0.35', 1], {}),
++    R('bot_fall', '운동', '사람 봇', '봇이 넘어진 횟수(판마다 · AI 숙련 4 · 88 판)', 'bot', ['bot', 'falls'], {}),
++    R('bot_win', '타격', '사람 봇', '봇 점수 %(이김 + 비김 ½)', 'bot', ['bot', 'score'], {}),
++    R('bot_sev', '타격', '사람 봇', '봇이 준 · 받은 심각도(판마다)', 'bot', ['bot', 'sev'], {}),
++  ],
++  watch: [
++    ...[2, 4, 6].map((p) => R(`ring${p}`, '타격', 'AI', `유파 고리 · 숙련 ${p} — 유파마다 점수 %`, `ring${p}`, ['ring'], {})),
++    R('gap', '타격', 'AI', '숙련 격차 — 높은 쪽 점수 %(2:4 · 4:6 · 2:6)', 'gap', ['gap'], {}),
++    R('cn26', '타격', 'AI', '동방 거울 2:6 — 높은 쪽 점수 %(432 판)', 'cn26', ['gap'], {}),
++    R('stagger', '타격', 'AI', '휘청임(판마다 · 거울 24 판)', 'bind', ['bind', 'staggers'], {}),
++    R('bindT', '타격', 'AI', '칼이 붙어 있던 시간 s(판마다)', 'bind', ['bind', 'touch'], {}),
++    R('leth_draw', '타격', 'AI', '60 s 에 안 끝난 판 / 40', 'leth', ['leth', 'draws'], {}),
++    R('leth_t', '타격', 'AI', '끝난 판의 끝 시각 가운데 s', 'leth', ['leth', 'median'], {}),
++    R('shake', '타격', '선 몸', '가슴 밀침에 넘어짐 / 8 (독일 80 ~ 200 / 일본 80 ~ 200 N·s)', 'shake', ['shake'], {}),
++  ],
++};
+diff --git a/tools/scorecard/search.mjs b/tools/scorecard/search.mjs
+new file mode 100644
+index 00000000..bdf3408a
+--- /dev/null
++++ b/tools/scorecard/search.mjs
+@@ -0,0 +1,28 @@
++// search.mjs — 찾는 손잡이: 설정 후보마다 빠른 층을 돌려 차례표를 낸다. 끊기면 같은 부름으로 이어 돎(끝난 일은 건너뜀).
++//  node tools/scorecard/search.mjs --out=<폴더> --grid=GAIT.goAccel=1.5,2,3 [--grid=GAIT.stopDecel=2,2.67,4 …] [--list=<후보를 한 줄에 하나씩 적은 파일>] [--root=<칸>] [--jobs=4] [--top=2] [--table]
++//   --grid 를 여럿 주면 모든 짝 · --table 은 돌리지 않고 이미 잰 것으로 표만. 바탕은 늘 못박은 본판(rows.mjs BASE)의 설정 없는 몸 하나 — 앞 후보를 바탕으로 삼지 않는다.
++//  차례: 안 선 문의 수 → 기운 문의 수 → 자 밖으로 나아진 과녁 줄의 수 → 과녁 바뀜의 합(자의 단위). 윗자리는 고른 것이 아니라 '온 층으로 가를 것'이다.
++import { existsSync, readFileSync, realpathSync } from 'node:fs';
++import { dirname, join, resolve } from 'node:path';
++import { fileURLToPath } from 'node:url';
++import { BASE, ROWS } from './rows.mjs';
++import { bodyId, byRank, judge, mismatch, read, rowsPrint, run } from './card.mjs';
++
++const HERE = dirname(fileURLToPath(import.meta.url)), argv = process.argv.slice(2);
++const get = (k, d = null) => argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d;
++const out = get('out'), root = realpathSync(resolve(get('root', join(HERE, '../..')))), jobs = +get('jobs', 4), top = +get('top', 2), tableOnly = argv.includes('--table');
++let cand = [''];
++for (const g of argv.filter((a) => a.startsWith('--grid=')).map((a) => a.slice(7))) { const at = g.indexOf('='); cand = cand.flatMap((c) => g.slice(at + 1).split(',').map((v) => [c, `${g.slice(0, at)}=${v}`].filter(Boolean).join(','))); }
++if (get('list')) cand = [...cand.filter(Boolean), ...readFileSync(get('list'), 'utf8').split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#'))];
++cand = cand.filter(Boolean);
++if (!out || !cand.length) { console.error(readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(0, 4).map((l) => l.replace(/^\/\/ ?/, '')).join('\n')); process.exit(2); }
++const id = bodyId(root); if (id.src !== BASE.src) throw new Error(`재는 칸(src ${id.src})이 못박은 본판(${BASE.commit} · ${BASE.src})이 아님`);
++const dirOf = (c) => join(resolve(out), c ? c.replace(/[^\w.=,-]/g, '_') : 'base');
++if (!tableOnly) for (const c of ['', ...cand]) await run({ layer: 'fast', out: dirOf(c), root, cfg: c, jobs });
++const base = read(dirOf('')), A = base.vals;
++const T = cand.filter((c) => existsSync(join(dirOf(c), 'meta.json'))).map((c) => { const B = read(dirOf(c)), no = mismatch(base.meta, B.meta); if (no) throw new Error(`${c}: ${no}`); return { c, ...judge('fast', A, B.vals) }; }).sort(byRank);
++const goals = ROWS.fast.filter((r) => r.goal);
++console.log([`# 차례표 — 빠른 층 · 후보 ${T.length}`, `- 바탕: 못박은 본판 ${BASE.commit} · src 지문 ${BASE.src} · 줄의 목록 지문 ${rowsPrint()}`, '',
++  `| 차례 | 후보 | 안 선 문 | 기운 문 | 자 밖으로 나아진 과녁 | 과녁 바뀜의 합 | 안 선 · 기운 줄 (바탕 → 후보) | ${goals.map((r) => r.id).join(' · ')} |`, '|---|---|---|---|---|---|---|---|',
++  ...T.map((t, i) => `| ${i + 1} | ${t.c} | ${t.fails}${t.missing ? ` (+안 잼 ${t.missing})` : ''} | ${t.leans} | ${t.better} | ${t.gain} | ${t.rows.filter((x) => x.state === '안 섬' || x.lean).map((x) => `${x.lean ? '기움 ' : ''}${x.row.id} ${x.a}→${x.b}`).join(' · ') || '없음'} | ${t.rows.filter((x) => x.gain != null).map((x) => x.b).join(' · ')} |`),
++  '', '온 층으로 가를 윗자리:', ...T.slice(0, top).map((t) => `  node tools/scorecard/card.mjs run --layer=full --root=${root} --cfg=${t.c} --out=<폴더> && node tools/scorecard/card.mjs judge --base=<바탕 온 층 폴더> --out=<폴더>`)].join('\n'));
+diff --git a/tools/sim/scorecard.test.mjs b/tools/sim/scorecard.test.mjs
+new file mode 100644
+index 00000000..6a800a7f
+--- /dev/null
++++ b/tools/sim/scorecard.test.mjs
+@@ -0,0 +1,56 @@
++// 성적표 틀(tools/scorecard)이 지켜야 할 것 (물리 3.0 · 덩이 7): 찾은 씨앗으로 가르지 않음 · 자의 식 · 아는 판정(덩이 6 의 셋) · 안 잰 문이 있으면 섬이라 하지 않음 · 설정이 없는 열쇠면 멈춤
++//  게임을 돌리지 않는다(1 초 안). 고장 내 본 값: LEAN 이나 자의 식을 바꾸면 둘째 · 셋째가, 빠른 층의 씨앗을 7000 대로 옮기면 첫째가 깨짐.
++import { test } from 'node:test';
++import assert from 'node:assert/strict';
++import { spawnSync } from 'node:child_process';
++import { fileURLToPath, pathToFileURL } from 'node:url';
++import { BASE, JOBS, ROWS } from '../scorecard/rows.mjs';
++import * as READ from '../scorecard/read.mjs';
++import { byRank, downLimit, judge, judgeRow, layerPrint, mismatch, upLimit } from '../scorecard/card.mjs';
++
++test('성적표: 빠른 층과 온 층 · 지켜보는 줄은 씨앗이 안 겹치고, 줄마다 읽을 묶음과 읽는 함수가 있다', () => {
++  for (const other of ['full', 'watch']) for (const p of JOBS.fast) for (const q of JOBS[other]) {
++    if (!p.seeds || !q.seeds || p.seeds[0] !== q.seeds[0]) continue;
++    assert.ok(p.seeds[2] < q.seeds[1] || q.seeds[2] < p.seeds[1], `${p.f} (${p.seeds}) 와 ${other} ${q.f} (${q.seeds})`);
++  }
++  for (const [layer, rows] of Object.entries(ROWS)) {
++    assert.equal(new Set(rows.map((r) => r.id)).size, rows.length, `${layer}: 같은 이름의 줄`);
++    assert.equal(new Set(JOBS[layer].map((j) => j.f)).size, JOBS[layer].length, `${layer}: 같은 이름의 파일`);
++    for (const r of rows) { assert.equal(typeof READ[r.read[0]], 'function', r.id); for (const g of [r.g].flat()) assert.ok(JOBS[layer].some((j) => j.g === g), `${layer} ${r.id}: 묶음 ${g}`); }
++  }
++});
++
++test('성적표: 자의 식 = 덩이 6 의 문(늘면 나쁜 셈 · 줄면 나쁜 셈) · 기움은 판정을 안 바꿈', () => {
++  assert.deepEqual([472, 173, 9, 0, 5].map(upLimit), [535, 212, 19, 4, 13]);
++  assert.deepEqual([377, 355, 825, 22, 30].map(downLimit), [325, 304, 746, 11, 17]);
++  const row = { rule: ['up'] };
++  assert.deepEqual([[173, 192], [173, 193], [173, 212], [173, 213]].map(([a, b]) => { const j = judgeRow(row, a, b); return [j.state, j.lean]; }), [['섬', false], ['섬', true], ['섬', true], ['안 섬', false]]);
++  assert.equal(judgeRow({ goal: 'less', unit: 0.2 }, 3.65, 3.25).gain.toFixed(2), '2.00');
++});
++
++test('성적표: 덩이 6 의 아는 판정 셋을 다시 낸다 · 안 잰 문이 하나라도 있으면 섬이 아니다', () => {
++  // 바탕 e68509ea 의 값(그때 잰 것) — 여기 없는 문은 바탕 = 후보로 둔다
++  const base = Object.fromEntries(ROWS.full.map((r) => [r.id, r.rule?.[0] === 'same' ? '같음' : r.rule?.[0] === 'zero' ? 0 : 10]));
++  Object.assign(base, { 가1: 472, 가2: 173, 나2_rapier: 102, 나_zweihander: 72, 다2: 5, 마2_zweihander: 182, 바2: 14, 사: 9, 러1: 825 });
++  const J = (o) => judge('full', base, { ...base, ...o });
++  const go2 = J({ 가1: 514, 가2: 213, 바2: 28, 사: 53 }), go = J({ 가1: 550, 가2: 245, 나2_rapier: 143, 나_zweihander: 103, 다2: 23, 마2_zweihander: 220, 러1: 922 }), side = J({ 가1: 476, 가2: 198, 나2_rapier: 120, 다2: 7, 러1: 837 });
++  assert.deepEqual([go2, go, side].map((j) => [j.verdict, j.fails, j.leans]), [['안 섬', 3, 1], ['안 섬', 7, 0], ['섬', 0, 2]]);
++  assert.match(J({ 사: null }).verdict, /^아직 모름/);
++  assert.deepEqual([{ n: 1, fails: 0, missing: 0, leans: 1, better: 3, gain: 9 }, { n: 2, fails: 1, missing: 0, leans: 0, better: 9, gain: 9 }, { n: 3, fails: 0, missing: 0, leans: 0, better: 0, gain: 0 }].sort(byRank).map((x) => x.n), [3, 1, 2]);
++});
++
++test('성적표: 바탕은 못박은 본판의 설정 없는 몸만 · 다른 목록 · 다른 층으로 잰 폴더와는 안 견줌 · 셈이 안 된 값은 안 잰 것', () => {
++  const m = (o = {}) => ({ layer: 'fast', src: BASE.src, cfg: '', jobs: layerPrint('fast'), ...o }), cand = m({ cfg: 'GAIT.goAccel=3' });
++  assert.equal(mismatch(m(), cand), null);
++  assert.match(mismatch(m({ cfg: 'GAIT.goAccel=2' }), cand), /^바탕/); // 설정은 src 지문에 안 잡힘 — 나쁜 후보끼리 견주면 '섬'이 나왔음(12/30 반박)
++  assert.match(mismatch(m({ src: '0'.repeat(12) }), cand), /^바탕/); assert.equal(mismatch(m({ src: '0'.repeat(12) }), cand, true), null);
++  assert.match(mismatch(m(), m({ jobs: 'x' }), true), /목록/); assert.match(mismatch(m({ layer: 'full', jobs: layerPrint('full') }), cand, true), /층/);
++  for (const rule of [['up'], ['down'], ['pct', 0.2]]) for (const [a, b] of [[NaN, 1], [1, NaN]]) assert.equal(judgeRow({ rule }, a, b).state, '안 잼');
++});
++
++test('성적표: 설정 앞머리는 값을 정말 바꾸고, 없는 열쇠면 멈춘다', () => {
++  const root = fileURLToPath(new URL('../..', import.meta.url)), env = (c) => ({ ...process.env, SCORE_ROOT: root, SCORE_CFG: c, NODE_OPTIONS: `--import ${pathToFileURL(root + 'tools/scorecard/cfg.mjs').href}` });
++  const go = (c) => spawnSync(process.execPath, ['--input-type=module', '-e', `import { GAIT } from ${JSON.stringify(pathToFileURL(root + 'src/config.js').href)}; console.log(GAIT.goAccel)`], { env: env(c), encoding: 'utf8' });
++  assert.equal(go('GAIT.goAccel=2.25').stdout.trim(), '2.25');
++  assert.equal(go('GAIT.noSuchKey=1').status, 3);
++});
