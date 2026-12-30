@@ -1,0 +1,41 @@
+# 본판 ccb5f648 검증 (감사가 직접 · 12/31 01:38 ~ 01:52 KST · 깨끗한 사본 · git log -1 = ccb5f648)
+
+## 줄 대조 (3bdfa314..ccb5f648 대 physics-2 a1e9a630 r104/land_card.patch · 정렬한 +/- 줄)
+패치의 파일 18 · 줄 1585 — 모두 같음. 새 파일 18(tools/scorecard/ 열일곱 + tools/sim/scorecard.test.mjs) · 고친 파일 1(docs/decisions/2026-12.md 1 줄 — 총괄이 더함).
+src/ 바뀐 줄 0 (git diff --numstat 3bdfa314 ccb5f648 -- src 가 빔).
+
+## npm test
+# tests 1021
+# pass 1008
+# fail 13
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 341605.336462
+# 아는 깨짐 대조: 실패 13 · 목록 13 · 새로 깨짐 0 · 새로 고쳐짐 0
+
+## 관문 (bash tools/gate/measure.sh --check) — 3bdfa314 때의 열네 줄과 글자까지 같음
+fights12 24b8c9c2
+live c180781c
+ft 13b856f8
+ftd 3a9a9ca7
+hon c0f65a2c
+hon_share 0.7
+corr 12/12
+smoke 34/34
+smoke_hash 82583ac6
+match_twin 24b8c9c2
+team_fights 10e76e2a
+build 0
+namepolicy 0
+GATE OK
+
+## 틀 (본판에서)
+node tools/scorecard/card.mjs id →
+커밋 ccb5f648 · src 지문 07a0267a7b25 · 못박은 본판
+node --test tools/sim/scorecard.test.mjs →
+# tests 5
+# pass 5
+# fail 0
+
+게임 코드가 안 바뀌어 도움 장부 · 스텝 시간 · 밸런스는 다시 재지 않음(src 지문 07a0267a7b25 가 3bdfa314 와 같음).
