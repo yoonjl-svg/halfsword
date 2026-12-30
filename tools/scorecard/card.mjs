@@ -1,5 +1,5 @@
 // card.mjs — 한 부름으로 성적표 한 장을 내고, 바탕과 견줘 '섬 / 안 섬'을 말한다 (줄의 목록 = rows.mjs · 값을 읽는 함수 = read.mjs · 설정 = cfg.mjs)
-//  node tools/scorecard/card.mjs run   --layer=fast|full|watch --out=<폴더> [--root=<재는 칸 뿌리>] [--cfg=GAIT.goAccel=2,…] [--jobs=4] [--only=<묶음,…>] [--dry]   (끊기면 같은 부름으로 남은 일만)
+//  node tools/scorecard/card.mjs run   --layer=fast|full|watch --out=<폴더> [--root=<재는 칸 뿌리>] [--cfg=GAIT.goAccel=2,…] [--jobs=4] [--only=<묶음 또는 파일,…>] [--dry]   (끊기면 같은 부름으로 남은 일만)
 //  node tools/scorecard/card.mjs read  --out=<폴더>                                 → 성적표 한 장 (바탕 없이 값만)
 //  node tools/scorecard/card.mjs judge --base=<바탕 폴더> --out=<후보 폴더> [--anybase]   → 줄마다 바탕 → 후보 · 테두리 · 섬 / 안 섬 / 안 잼 · 끝에 판정 한 줄 (끝 코드 0 섬 · 1 안 섬 · 2 안 잰 문이 있음)
 //  node tools/scorecard/card.mjs id    [--root=<칸>]                                 → 그 몸의 커밋과 src 지문
@@ -79,7 +79,7 @@ export async function run({ layer, out, root, cfg = '', jobs = 4, only = null, d
   root = realpathSync(resolve(root)); out = resolve(out);
   const want = { layer, ...bodyId(root), cfg, jobs: layerPrint(layer) }, had = metaOf(out);
   if (had) for (const k of ['layer', 'src', 'cfg', 'jobs']) if (had[k] !== want[k]) throw new Error(`${out}: 앞서 잰 것과 ${k} 가 다름 (${had[k]} ≠ ${want[k]}) — 새 폴더로`);
-  const todo = JOBS[layer].filter((j) => (!only || only.includes(j.g)) && !existsSync(join(out, j.f)));
+  const todo = JOBS[layer].filter((j) => (!only || only.includes(j.g) || only.includes(j.f)) && !existsSync(join(out, j.f)));
   const est = todo.reduce((s, j) => s + j.t, 0) / 60;
   log(`# ${layer} 층 · 몸 ${want.commit} (src ${want.src}) · 설정 ${cfg || '없음'} · 남은 일 ${todo.length} / ${JOBS[layer].length} · 어림 ${(est / jobs).toFixed(0)} 분(코어 ${est.toFixed(0)} 분)`);
   if (dry) { for (const j of todo) log(`${j.f}  ←  ${j.sh ?? `${j.sim ? `tools/sim/${j.sim}` : `probes/${j.probe}`}.mjs ${j.a.join(' ')}`}`); return true; }

@@ -11,7 +11,7 @@ node tools/scorecard/card.mjs run --layer=fast --out=<후보 폴더> --root=<고
 node tools/scorecard/card.mjs judge --base=<바탕 폴더> --out=<후보 폴더>               # 줄마다 섬 / 안 섬 · 끝에 판정 하나
 node tools/scorecard/search.mjs --out=<폴더> --grid=GAIT.goAccel=1.5,2,3 --grid=GAIT.stopDecel=2,4   # 후보 여럿 → 차례표
 ```
-끊기면 **같은 부름**으로 남은 일만 이어 돈다. `--dry` 는 할 일만 찍고, `--only=std,push` 는 그 묶음만 잰다(안 잰 문이 남아 '섬'은 안 나옴).
+끊기면 **같은 부름**으로 남은 일만 이어 돈다. `--dry` 는 할 일만 찍고, `--only=std,push` 는 그 묶음(또는 파일)만 잰다(안 잰 문이 남아 '섬'은 안 나옴).
 
 ## 세 층
 | 층 | 쓰임 | 시간(4 코어) | 씨앗 |
