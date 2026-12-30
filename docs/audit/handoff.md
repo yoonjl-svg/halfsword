@@ -897,3 +897,10 @@
 - 받은 것(12:15 · 사장님 말씀 아님): 요청 보냄(총괄에 12:15 KST 닿음 · `r103/land_side.patch` · 요청 글 physics-2 `d039253c` 의 `r103/side_request.md`) · 지킬 것 둘 받아들임 · 덩이 6 닫음 · 새 재기 없음.
 - 이때 본판 머리: `e68509ea`(아직 안 들어감이면 `e68509ea`).
 - 다음: 총괄의 본판 커밋 → 감사가 검증(`physics2_finish.md` 36-8 의 여섯 가지). 총괄의 알림이 없어도 한 시간 뒤 스스로 본판을 한 번 봄(예약 하나).
+
+### 12/30 12:55 — 옆걸음 고침이 본판에 듦(`3bdfa314`) · 감사의 검증 도는 중
+- 총괄의 알림(12:54 받음 · 사장님 말씀 아님): 커밋 `3bdfa314`(main · 배포 성공) · 총괄이 돌린 값 — `npm test` 1016 · 깨짐 13(아는 것) · 관문 GATE OK(`team_fights` `949a04fb` → `10e76e2a` · 나머지 그대로).
+- 감사가 이미 본 것: `e68509ea..3bdfa314` 의 줄 — `src/gait.js` 17 줄 · `tools/sim/side_circle.test.mjs` 37 줄이 `land_side.patch` 와 같음 · 총괄이 더한 것은 `docs/decisions/2026-12.md` 1 줄 · `tools/gate/expected.txt` 3 줄(주석 + `team_fights` 값).
+- 도는 중: 백그라운드 `bvu47bkj0` — `<임시 칸>/chk/side_main/run.sh`(깨끗한 사본 `<임시 칸>/main_side` = `3bdfa314`): `npm test` → `npm_test.txt` · 관문 → `gate.txt` · 도움 장부 다섯 장면 → `aids.txt`(12/29 의 `main_e68509ea_check.txt` 와 견줌 — 긴칼이라 같아야 함) · 스텝 시간 번갈아 세 번(앞 = `main_slow` `e68509ea`) → `perf.txt` · `done.txt` 네 줄이면 끝.
+- 끝나면: `evidence/2026-12-30/main_3bdfa314_check.txt` 를 쓰고 `perf_baseline.md` 에 12/30 줄 · `register.md` 에 줄 하나(완료) · `physics2_finish.md` 36-9 · 사장님께 보고 + 기획 둘째 판 8 절의 물음.
+- 한 시간 뒤 스스로 보는 예약(`trig_019qbzKHFNydyxyyGe8hQ1Yv`)은 끔(지우지 않음 — 알림이 먼저 와서 쓸모가 없어짐).
