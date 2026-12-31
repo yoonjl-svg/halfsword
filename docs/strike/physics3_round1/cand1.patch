@@ -1,0 +1,88 @@
+diff --git a/src/gait.js b/src/gait.js
+index 9aa09c22..ce14a03a 100644
+--- a/src/gait.js
++++ b/src/gait.js
+@@ -1227,7 +1227,7 @@ export class Gait {
+         // 발 고르기는 몸이 받을 수 있는 쪽으로: 고른 발을 뗀 채 남은 발 위에서 걸음 시간(req.duration)을 버틴 뒤의 캡처 점이 남은 발에서 GAIT.reqSpan 넘게 달아나 있으면(새 발이 닿지 못한다)
+         //  다른 발로 바꾼다 — 앞발을 내딛는 걸음(lunge)은 뒷발이 지나 딛는 걸음(pass)으로, 거꾸로도 같다(디딜 자리는 target 의 req 가지가 바꾼 꼴로 정한다).
+         //  잰 값(1 m/s 로 걷다 앞발을 막 디딘 때 온 lunge 0.6 m · 0.4 s): 무게중심은 이미 뒷발 앞 0.38 m — 앞발을 떼면 거꾸로 선 진자가 0.4 s 에 2 m/s 까지 넘어가고 골반이 0.92 → 0.72 m 로 떨어진다(세 무기 0/8).
+-        this.req.swap = false;
++        this.req.swap = this.req.passed = false;
+         if (!pick && L.F.stance && L.B.stance && (this.req.kind === 'lunge' || this.req.kind === 'pass')) {
+           const o1 = L[next === 'F' ? 'B' : 'F'];
+           if (this.capAt(o1, this.req.duration, want)) {
+@@ -1238,7 +1238,10 @@ export class Gait {
+                 next = next === 'F' ? 'B' : 'F';
+                 // 모아 딛기 (다섯째 판 E2 · physics-2 가지의 docs/strike/physics2_notes/r5_e2.md): 앞으로 내딛는 런지를 지금 자세로 못 받으면(걷던 몸 — 캡처 점이 디딜 자리를 지나침) 뒷발을 지나 딛게 바꾸지 않고
+                 //  먼저 뒷발을 무게중심 바로 뒤 · 가는 줄 위로 모아 딛는다(gather — 펜싱 전진 런지의 차례). 디딘 뒤 다음 걸음에서 같은 물음을 다시 한다 — 그때도 못 받으면 예전처럼 발을 바꾼다(한 번만 모음)
+-                if (this.req.kind === 'lunge' && this.req.fwd > 0 && !this.req.gathered) this.req.gather = true;
++                //  단 베며 내딛기(끌어붙임이 딸린 런지)를 못 받은 일본 걸음(P.cutPass — 물리 3.0 1 바퀴)은 모아 딛고 → 내딛고 → 끌어붙이는 세 걸음 대신 뒷발이 지나 딛는 한 걸음으로 (끌어붙임 없음 — touchdown).
++                //   받을 수 있는 몸(선 몸)의 내딛기와 끌어붙임은 그대로. 잰 값: docs/strike/physics3_round1/result_1_2.md
++                if (this.P.cutPass && this.req.draw && this.req.kind === 'lunge' && this.req.fwd > 0) this.req.swap = this.req.passed = true;
++                else if (this.req.kind === 'lunge' && this.req.fwd > 0 && !this.req.gathered) this.req.gather = true;
+                 else this.req.swap = true;
+               }
+             }
+@@ -2328,7 +2331,7 @@ export class Gait {
+       this.pairStep = null;
+     }
+     if (l.kind === 'req') {
+-      if (this.req?.draw) this.drawPending = { t: 0 }; // 유파 걸음: 다음 걸음에 뒷발 끌어붙임
++      if (this.req?.draw && !(this.req.passed && this.req.swap)) this.drawPending = { t: 0 }; // 유파 걸음: 다음 걸음에 뒷발 끌어붙임
+       if (this.bowReq) this.bowAfter = this.P.bow.tech?.[this.req?.tech]?.hold ?? this.P.bow.hold; // 활 자세: 디딘 뒤 hold s 버팀 (기술마다 다르면 P.bow.tech — 표두격)
+       this.bowReq = false;
+       this.req = null;
+diff --git a/src/schools.js b/src/schools.js
+index efbb76d4..eb830c09 100644
+--- a/src/schools.js
++++ b/src/schools.js
+@@ -465,7 +465,7 @@ const IBERIAN_GAIT = { guardLength: 0.62, guardWidth: 0.34, weightFront: 0.5, ma
+ //  버티기 steady (10/15 사장님 '휘청·넘어짐 저항으로 가자' — 25 % 는 감독 권고 수치, 미세 조정은 나중 · docs/strike/japanese_steady_2026-10-15.md · 확인표 1520~): · 10/30 00:1x 사장님 '흔들림 저항도 30%로 늘려' → steady 0.25 → 0.3
+ //   균형이 흔들리는 양을 이 몫만큼 덜 받는다(× 0.75 — fighter.js swayScale 이 '발 밖으로 벗어난 몫 offBalance'와 '맞아 깎이는 휘청임 게이지'에 곱함).
+ //   몸의 일이라 사람·AI 같이, 두 일본 무기(byFrame·player 덮개가 안 건드림) 모두.
+-export const JAPANESE_GAIT = { guardHeight: 0.75, walkHeight: 0.818, reachMax: 0.7, guardLength: 0.45, guardWidth: 0.18, weightFront: 0.5, maxStride: 0.5, cadence0: 2.2, dsFrac: 0.25, width: 0.08, minWidth: 0.12, lift: 0.035, liftSettle: 0.015, toeUp: 0.06, sway: 0.01, footwork: 'follow', followIn: 3.5, followVmax: 0.8, trailReach: 0.36, cutStep: { kind: 'lunge', fwd: 0.45, draw: true }, passAs: { kind: 'lunge', fwdK: 0.85, draw: true }, drawT: 0.3, steady: 0.3, byFrame: { heavy: { guardLength: 0.5, footwork: 'pass' } }, speedMul: 0.7, settleStance: true };
++export const JAPANESE_GAIT = { guardHeight: 0.75, walkHeight: 0.818, reachMax: 0.7, guardLength: 0.45, guardWidth: 0.18, weightFront: 0.5, maxStride: 0.5, cadence0: 2.2, dsFrac: 0.25, width: 0.08, minWidth: 0.12, lift: 0.035, liftSettle: 0.015, toeUp: 0.06, sway: 0.01, footwork: 'follow', followIn: 3.5, followVmax: 0.8, trailReach: 0.36, cutStep: { kind: 'lunge', fwd: 0.45, draw: true }, passAs: { kind: 'lunge', fwdK: 0.85, draw: true }, drawT: 0.3, cutPass: true, steady: 0.3, byFrame: { heavy: { guardLength: 0.5, footwork: 'pass' } }, speedMul: 0.7, settleStance: true };
+ //  ↑ 10/29 21:0x 사장님 '일본 걸음 설계대로 고쳐' · '다른 유파보다 확연히 느려도 돼. 10%~50% 사이로 일본 걸음의 맛을 살렸을 때 가장 자연스러운 쪽으로' (docs/strike/jp_gait_2026-10-29.md):
+ //   보폭 규칙 strideK 0.8 뺌(보폭 상한 0.496 · 1 m/s 박자 2.56 으로 설계 박자 2.2 · 보폭 0.5 를 덮어 — 같은 꼭대기를 짧은 보폭으로 내느라 사람은 독일보다 잦은 박자, AI 는 두 발 디딤 0.25 · 들기 0.035 로
+ //   초당 5.2 잔걸음이 되어 꼭대기 −33 %) · 설계 박자 2.2 · 보폭 상한 0.5 그대로 · speedMul = 가려는 빠르기 × (꼭대기 약 −30 % — 확연히 느리고 잰 걸음) ·
+diff --git a/tools/sim/jp_cut_pass.test.mjs b/tools/sim/jp_cut_pass.test.mjs
+new file mode 100644
+index 00000000..03439e7f
+--- /dev/null
++++ b/tools/sim/jp_cut_pass.test.mjs
+@@ -0,0 +1,35 @@
++// 일본 걸음: 받지 못할 베며 내딛기는 지나 딛기 한 걸음으로 (물리 3.0 1 바퀴 후보 1 — docs/strike/physics3_round1/result_1_2.md)
++//  걷던 몸이 앞발 내딛기를 받지 못하는 때: 모아 딛기 없이 뒷발이 지나 딛고 끌어붙임이 없다 · 받을 수 있는 선 몸: 내딛기 + 끌어붙임 그대로
++import { test } from 'node:test';
++import assert from 'node:assert/strict';
++import { newRound, DT } from './harness_m.mjs';
++
++/** 앞으로 walk 초 걷다가(0 이면 선 채) 베며 내딛기를 부탁하고 1.4 s 동안 디딘 걸음의 이름을 모은다 */
++function cut(walk) {
++  const G = newRound({ walls: false, seed: 7, weapon: 'uchigatana', weapon2: 'longsword', gap: 20 });
++  G.ai.update = () => G.enemy.move.set(0, 0);
++  const P = G.player, g = P.gait, log = [], td = g.touchdown;
++  g.touchdown = function (l, s) { log.push(l.kind === 'req' && this.req ? ((this.req.kind === 'lunge') !== !!this.req.swap ? 'lunge' : 'pass') : l.kind); return td.call(this, l, s); };
++  const go = (s, y) => { for (let i = 0; i < Math.round(s / DT); i++) { P.move.set(0, y); G.step(); } };
++  go(3, 0); go(walk, 1); log.length = 0;
++  assert.ok(g.requestStep({ ...g.P.cutStep }), '부탁을 받음');
++  go(1.4, 0); G.world.free();
++  return { log, state: P.state };
++}
++
++test('선 몸의 베며 내딛기는 앞발 내딛기 + 끌어붙임 그대로', () => {
++  const { log } = cut(0), i = log.indexOf('lunge');
++  assert.ok(i >= 0, `내딛기가 있음: ${log}`);
++  assert.ok(log.slice(i).includes('draw'), `끌어붙임이 있음: ${log}`);
++  assert.ok(!log.includes('pass'), `지나 딛기 없음: ${log}`);
++});
++
++test('걷던 몸이 받지 못할 내딛기는 모아 딛기 · 끌어붙임 없이 지나 딛기 하나', () => {
++  const runs = [];
++  for (let k = 0; k < 12; k++) runs.push(cut(1 + k * 0.08));
++  const all = runs.map((r) => r.log.join('>'));
++  assert.ok(runs.every((r) => !r.log.includes('gather')), `모아 딛기 없음: ${all.join(' | ')}`);
++  const p = runs.filter((r) => r.log.includes('pass'));
++  assert.ok(p.length >= 1, `지나 딛기로 바뀐 때가 있음: ${all.join(' | ')}`);
++  assert.ok(p.every((r) => !r.log.includes('draw')), `지나 딛은 뒤 끌어붙임 없음: ${all.join(' | ')}`);
++});
