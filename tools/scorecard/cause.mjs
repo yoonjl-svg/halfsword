@@ -6,6 +6,9 @@
 //   gait:jp · gait:de   걸음 값(gait.P)을 일본 · 독일(= 바탕 GAIT) 것으로 — 칼과 AI 는 그대로
 //   it:all · it:pair · it:rhythm · it:stance   이탈리아 걸음의 몸만: 걸음 값 전부 독일 것 · 짝걸음만 뺌 · 박자 걸음만 뺌 · 자세 너비와 길이만 독일 것 (걸음 1-2 의 가르기)
 //   jp:cut · jp:settle · jp:low · jp:follow   일본 걸음의 몸만: 베며 내딛기와 끌어붙임만 뺌(지나 딛기로) · 서 있는 자세 고쳐 딛기만 뺌 · 골반 높이만 독일 것 · 가까이서 앞발 먼저 딛는 차례만 뺌
+//   때와 몫을 더 가르기(12/31 감사의 넷째 답): jp:lowS · jp:lowW  선 높이만 · 걷는 높이만 독일 것 | jp:lowSh · jp:lowWh · jp:lowh  그 절반(유파 값과 독일 값의 가운데 · 끝은 둘 다)
+//     jp:followB · jp:followF  앞발 먼저 차례를 뒤로 갈 때만 · 앞으로 갈 때만 뺌 | it:len · it:wid · it:back  자세 길이만 · 너비만 · 뒤로 갈 때만 길이와 너비를 독일 것 | it:lenh · it:widh · it:backh · it:stanceh  그 절반
+//     뒤로 · 앞으로 갈 때 = 조종(move)의 앞뒤 몫이 0.1 을 넘고 옆 몫보다 작지 않을 때. 읽을 때마다 그때의 조종으로 정함
 //   gait:it   모든 몸의 걸음 값을 이탈리아 것으로
 import { pathToFileURL } from 'node:url';
 import { join, resolve } from 'node:path';
@@ -18,6 +21,13 @@ if (want.length) {
   const DE = (...k) => Object.fromEntries(k.map((q) => [q, GAIT[q]]));
   const PART = { 'it:all': null, 'it:pair': { pair: undefined }, 'it:rhythm': { rhythm: undefined }, 'it:stance': DE('guardLength', 'guardWidth', 'width', 'minWidth'),
     'jp:cut': { cutStep: undefined, passAs: undefined }, 'jp:settle': { settleStance: false }, 'jp:low': DE('guardHeight', 'walkHeight'), 'jp:follow': { footwork: undefined } };
+  const HALF = (...k) => (v) => Object.fromEntries(k.map((q) => [q, (v[q] + GAIT[q]) / 2])), WID = ['guardWidth', 'width', 'minWidth'], ST = ['guardLength', ...WID];
+  const dir = (g) => { const m = g.f.move; return Math.abs(m.y) > 0.1 && Math.abs(m.y) >= Math.abs(m.x) ? Math.sign(m.y) : 0; };
+  /** 그 쪽(sg)으로 갈 때만 to 의 값을, 아니면 유파 값을 내는 칸 */
+  const WHEN = (sg, to) => (v, g) => Object.defineProperties({}, Object.fromEntries(Object.entries(typeof to === 'function' ? to(v) : to).map(([q, x]) => [q, { enumerable: true, get: () => (dir(g) === sg ? x : v[q]) }])));
+  Object.assign(PART, { 'jp:lowS': DE('guardHeight'), 'jp:lowW': DE('walkHeight'), 'jp:lowSh': HALF('guardHeight'), 'jp:lowWh': HALF('walkHeight'), 'jp:lowh': HALF('guardHeight', 'walkHeight'),
+    'jp:followB': WHEN(-1, { footwork: undefined }), 'jp:followF': WHEN(1, { footwork: undefined }),
+    'it:len': DE('guardLength'), 'it:wid': DE(...WID), 'it:back': WHEN(-1, DE(...ST)), 'it:lenh': HALF('guardLength'), 'it:widh': HALF(...WID), 'it:stanceh': HALF(...ST), 'it:backh': WHEN(-1, HALF(...ST)) });
   const n = {}, hit = (k) => { n[k] = (n[k] ?? 0) + 1; }, has = (k) => want.includes(k);
   for (const k of want) if (!['back0', 'clash0', 'arm05', 'gait:jp', 'gait:de', 'gait:it', ...Object.keys(PART)].includes(k)) { console.error(`cause: ${k} 없음`); process.exit(3); }
 
@@ -48,6 +58,6 @@ if (want.length) {
     set(v) { hit(g); const f = this.f ?? this.fighter; this._P = g === 'gait:de' || !f ? (g === 'gait:de' ? GAIT : v) : gaitParams(Object.create(f, { swordArt: { value: { ...(f.swordArt ?? {}), tradition: g === 'gait:it' ? 'italian' : 'japanese' } }, schoolFootwork: { value: true } })); },
   });
   const pt = want.find((k) => k in PART), TR = pt?.startsWith('it:') ? 'italian' : 'japanese';
-  if (pt) Object.defineProperty(Gait.prototype, 'P', { configurable: true, get() { return this._P; }, set(v) { if (v?.tradition !== TR) { this._P = v; return; } hit(pt); this._P = PART[pt] ? Object.assign(Object.create(v), PART[pt]) : GAIT; } });
+  if (pt) Object.defineProperty(Gait.prototype, 'P', { configurable: true, get() { return this._P; }, set(v) { if (v?.tradition !== TR) { this._P = v; return; } hit(pt); const o = typeof PART[pt] === 'function' ? PART[pt](v, this) : PART[pt]; this._P = o ? Object.create(v, Object.getOwnPropertyDescriptors(o)) : GAIT; } });
   process.on('exit', () => console.error(`cause: ${want.join(',')} · 걸린 횟수 ${want.map((k) => `${k} ${n[k] ?? 0}`).join(' · ')}`));
 }
