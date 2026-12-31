@@ -4,6 +4,9 @@
 //   clash0   칼끼리 부딪히지 않음 (칼의 충돌 거름에서 '칼'을 뺌 — 막기도 안 됨)
 //   arm05    칼을 올리는 동안(AI 의 windup · approach · rdWind) 팔 · 칼이 몸통을 되미는 모멘트의 절반을 밖에서 지우고, 다리가 맞받는 몫도 절반으로
 //   gait:jp · gait:de   걸음 값(gait.P)을 일본 · 독일(= 바탕 GAIT) 것으로 — 칼과 AI 는 그대로
+//   it:all · it:pair · it:rhythm · it:stance   이탈리아 걸음의 몸만: 걸음 값 전부 독일 것 · 짝걸음만 뺌 · 박자 걸음만 뺌 · 자세 너비와 길이만 독일 것 (걸음 1-2 의 가르기)
+//   jp:cut · jp:settle · jp:low · jp:follow   일본 걸음의 몸만: 베며 내딛기와 끌어붙임만 뺌(지나 딛기로) · 서 있는 자세 고쳐 딛기만 뺌 · 골반 높이만 독일 것 · 가까이서 앞발 먼저 딛는 차례만 뺌
+//   gait:it   모든 몸의 걸음 값을 이탈리아 것으로
 import { pathToFileURL } from 'node:url';
 import { join, resolve } from 'node:path';
 
@@ -12,8 +15,11 @@ if (want.length) {
   const u = (p) => pathToFileURL(join(resolve(process.env.SCORE_ROOT), p)).href;
   const { Fighter } = await import(u('src/fighter.js')), { AI } = await import(u('src/ai.js')), { Gait, gaitParams } = await import(u('src/gait.js')), { GAIT } = await import(u('src/config.js'));
   const { BIT, WEAPON_GROUPS } = await import(u('src/self_contact.js')), { LegDrive } = await import(u('src/legs_vmc.js')), { Vector3 } = await import(u('node_modules/three/build/three.module.js'));
+  const DE = (...k) => Object.fromEntries(k.map((q) => [q, GAIT[q]]));
+  const PART = { 'it:all': null, 'it:pair': { pair: undefined }, 'it:rhythm': { rhythm: undefined }, 'it:stance': DE('guardLength', 'guardWidth', 'width', 'minWidth'),
+    'jp:cut': { cutStep: undefined, passAs: undefined }, 'jp:settle': { settleStance: false }, 'jp:low': DE('guardHeight', 'walkHeight'), 'jp:follow': { footwork: undefined } };
   const n = {}, hit = (k) => { n[k] = (n[k] ?? 0) + 1; }, has = (k) => want.includes(k);
-  for (const k of want) if (!['back0', 'clash0', 'arm05', 'gait:jp', 'gait:de'].includes(k)) { console.error(`cause: ${k} 없음`); process.exit(3); }
+  for (const k of want) if (!['back0', 'clash0', 'arm05', 'gait:jp', 'gait:de', 'gait:it', ...Object.keys(PART)].includes(k)) { console.error(`cause: ${k} 없음`); process.exit(3); }
 
   const up = new WeakMap(), upd = AI.prototype.update; // 칼을 올리는 중인 몸
   AI.prototype.update = function (...a) { const r = upd.apply(this, a); up.set(this.me, this.mode === 'attack' && ['windup', 'approach', 'rdWind'].includes(this.phase)); return r; };
@@ -39,7 +45,9 @@ if (want.length) {
   const g = want.find((k) => k.startsWith('gait:'));
   if (g) Object.defineProperty(Gait.prototype, 'P', {
     configurable: true, get() { return this._P; },
-    set(v) { hit(g); const f = this.f ?? this.fighter; this._P = g === 'gait:de' || !f ? (g === 'gait:de' ? GAIT : v) : gaitParams(Object.create(f, { swordArt: { value: { ...(f.swordArt ?? {}), tradition: 'japanese' } }, schoolFootwork: { value: true } })); },
+    set(v) { hit(g); const f = this.f ?? this.fighter; this._P = g === 'gait:de' || !f ? (g === 'gait:de' ? GAIT : v) : gaitParams(Object.create(f, { swordArt: { value: { ...(f.swordArt ?? {}), tradition: g === 'gait:it' ? 'italian' : 'japanese' } }, schoolFootwork: { value: true } })); },
   });
+  const pt = want.find((k) => k in PART), TR = pt?.startsWith('it:') ? 'italian' : 'japanese';
+  if (pt) Object.defineProperty(Gait.prototype, 'P', { configurable: true, get() { return this._P; }, set(v) { if (v?.tradition !== TR) { this._P = v; return; } hit(pt); this._P = PART[pt] ? Object.assign(Object.create(v), PART[pt]) : GAIT; } });
   process.on('exit', () => console.error(`cause: ${want.join(',')} · 걸린 횟수 ${want.map((k) => `${k} ${n[k] ?? 0}`).join(' · ')}`));
 }
