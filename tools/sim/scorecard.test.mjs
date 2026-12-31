@@ -39,6 +39,16 @@ test('성적표: 덩이 6 의 아는 판정 셋을 다시 낸다 · 안 잰 문�
   assert.deepEqual([{ n: 1, fails: 0, missing: 0, leans: 1, better: 3, gain: 9 }, { n: 2, fails: 1, missing: 0, leans: 0, better: 9, gain: 9 }, { n: 3, fails: 0, missing: 0, leans: 0, better: 0, gain: 0 }].sort(byRank).map((x) => x.n), [3, 1, 2]);
 });
 
+test('성적표: 못박은 과녁은 자 밖으로 나아진 값과 못박은 수 가운데 작은 쪽 · 점수의 자는 두 평균의 차의 표준오차 두 배', () => {
+  const row = { rule: ['up'], goal: 'less', aim: 156 }, bot = { ...row, aim: 141 };
+  assert.deepEqual([156, 157].map((b) => judgeRow(row, 198, b).hit), [true, false]);
+  assert.deepEqual([judgeRow(bot, 199, 141).aim, judgeRow(bot, 160, 141).aim, judgeRow(bot, 160, 141).hit], [141, 122, false]); // 바탕이 낮으면 141 은 잡음 안
+  assert.equal(judgeRow(row, 198, 240).state, '안 섬'); // 과녁은 판정을 안 바꿈
+  const se = { rule: ['se2down', 352, 'sd'] }, A = { sd: 37.5 }; // 2 × √2 × 37.5 ÷ √352 = 5.65
+  assert.deepEqual([[65, 59.4], [65, 59.3]].map(([a, b]) => judgeRow(se, a, b, A).state), ['섬', '안 섬']);
+  assert.throws(() => judgeRow(se, 65, 65, {}), /흩어짐/);
+});
+
 test('성적표: 바탕은 못박은 본판의 설정 없는 몸만 · 다른 목록 · 다른 층으로 잰 폴더와는 안 견줌 · 셈이 안 된 값은 안 잰 것', () => {
   const m = (o = {}) => ({ layer: 'fast', src: BASE.src, cfg: '', jobs: layerPrint('fast'), ...o }), cand = m({ cfg: 'GAIT.goAccel=3' });
   assert.equal(mismatch(m(), cand), null);

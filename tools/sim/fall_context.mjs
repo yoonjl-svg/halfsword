@@ -13,6 +13,7 @@
 //   · 돌기: 창 안의 몸 돌리는 빠르기 최고(gait.headRate) · 기력(stamina.value · 단계 · 바닥남) · 무기 · 조종 스틱 · 넘어진 쪽(몸 틀).
 //   · 뿌리 걸음: 시작 때 떠 있던 발을 뗀 스텝 바로 앞의 꼴(남을 발 ~ 캡처 점 거리 · 자세 너비 · 골반 높이 · 가는 쪽 거꾸로) — 맨 끝 '뿌리' 가름.
 //  --mech --ringOut=<파일> = (10 번째 판) 스텝마다 기계 칸(다리 무릎 굽힘 · 무릎 토크 ÷ 한도 · 엉덩이 · 발목 한도 닿음 · 캡처 점 · 도움 ÷ 상한 · 걸음 상태)을 더 적고 넘어짐마다 앞 3 s 고리를 파일로 — 가름은 tools/sim/fall_mech.mjs
+//  --expo = (물리 3.0 · 12/31) 선 몸이 상태마다 머문 시간(분)을 낼 파일에 expo 로 더 적음 — 열쇠 '무기|뒤로|올림|맞댐'(뒤로 = 몸이 뒤로 0.3 m/s 넘고 옆보다 큼 · 올림 = 제 칼 windup · 맞댐 = 지난 0.5 s 에 칼끼리 닿음). 뜻은 넘어짐 줄의 vfOn · strokeOnset · bindBefore 와 같음
 //  --rows = 넘어짐마다 한 줄 · --all = 스스로가 아닌 넘어짐도 줄로 · --trace=씨앗:P|E:넘어진 때[,…] [--every=6] [--compact] = 그 넘어짐 앞 3 s 의 자취.
 // ─────────────────────────────────────────────────────────────
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -80,7 +81,7 @@ function mechOf(f, e, G) {
   return out;
 }
 let nFalls = 0, nSelf = 0, nFallsD = 0, nSelfD = 0; // …D = 따로 일어난 넘어짐 (앞 넘어짐 뒤 몸이 0.25 s 넘게 서 있은 다음의 것만 — legs_battery.mjs 의 fallsD 와 같은 셈)
-const bodyMin = { all: 0, stand: 0 };
+const bodyMin = { all: 0, stand: 0 }, expo = {};
 
 for (let seed = 1; seed <= FIGHTS; seed++) {
   const G = H.newRound({ walls: true, seed: seed + OFFSET, weapon: FW[(seed - 1) % FW.length], weapon2: FW[seed % FW.length], AI2Class: H.AI });
@@ -136,6 +137,7 @@ for (let seed = 1; seed <= FIGHTS; seed++) {
         vf: cv.x * fw.x + cv.z * fw.z, vr: cv.x * -fw.z + cv.z * fw.x, remT: D ? Math.hypot(D.rem.x, D.rem.z) : 0, remY: D ? Math.abs(D.rem.y) : 0, armM: D ? D.armM.length() : 0,
       };
       if (MECH) Object.assign(s, mechOf(f, e, G));
+      if (args.expo && st === 'stand') { if (s.bind > 0 || s.jolt > 0) e.bindT = G.t; const k = [e.weapon, s.vf < -0.3 && -s.vf >= Math.abs(s.vr) ? 1 : 0, s.stroke === 'windup' ? 1 : 0, G.t - (e.bindT ?? -9) <= 0.5 ? 1 : 0].join('|'); expo[k] = (expo[k] ?? 0) + DT / 60; }
       e.jolt = 0;
       e.ring.push(s); if (e.ring.length > RING) e.ring.shift();
       if (st !== 'stand') e.everDown = true;
@@ -250,4 +252,4 @@ show('뿌리 × 무기', S, (r) => `${rootOf(r)}|${r.weapon}`);
 show('뿌리 × 제 칼(시작 때)', S, (r) => `${rootOf(r)}|${r.strokeOnset}`);
 if (args.rows) for (const r of S) console.log(`   뿌리 씨앗 ${r.seed} ${r.who} ${r.weapon.padEnd(10)} t ${String(r.t).padStart(5)} ${rootOf(r).padEnd(8)} 칼 ${r.strokeOnset.padEnd(8)} · ` + (r.root ? `넘어지기 ${r.root.before} s 앞에 ${r.root.kind} 발 ${r.root.leg} 뗌 · 남을 발 ~ 캡처 점 ${r.root.d} m (앞뒤 ${r.root.dSag} · 옆 ${r.root.dLat}) · 자세 옆 ${r.root.wide} 앞뒤 ${r.root.long} · 골반 ${r.root.y} · 기울기 ${r.root.tilt}° · 몸 ${r.root.v} m/s${r.root.rev ? ' · 거꾸로' : ''}${r.root.sameSide ? ' · 한쪽' : ''}` : '뗀 발 없음') + ` · 밀림 합 ${r.pushSum} N·s · 선 지 ${r.sinceStand} s`);
 if (args.ringOut) writeFileSync(String(args.ringOut), JSON.stringify({ dt: DT * 2, falls: ringDump }));
-if (args.json) writeFileSync(String(args.json), JSON.stringify({ fights: FIGHTS, offset: OFFSET, nFalls, nSelf, nFallsD, nSelfD, bodyMin, falls }, null, 1));
+if (args.json) writeFileSync(String(args.json), JSON.stringify({ fights: FIGHTS, offset: OFFSET, nFalls, nSelf, nFallsD, nSelfD, bodyMin, ...(args.expo ? { expo } : {}), falls }, null, 1));

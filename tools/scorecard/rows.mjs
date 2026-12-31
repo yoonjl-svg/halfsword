@@ -8,8 +8,10 @@
 //   zero      0 이어야 함
 //   absup x · absdown x · abs x : b ≤ a + x · b ≥ a − x · 둘 다        pct x · pctdown x : ± x 몫 · −x 몫까지만
 //   same      글자까지 같음
+//   se2down n id : 판 점수(0 · 50 · 100)의 평균이 줄면 나쁨 : b ≥ a − 2 × √2 × sd ÷ √n (두 평균의 차의 표준오차 두 배 · sd = 바탕의 id 줄 · n = 판 수)
 //  기움: 섰어도 나쁜 쪽으로 테두리까지의 절반을 넘게 갔으면(|b − a| > |테두리 − a| × LEAN) '기움' — 판정은 안 바꾸고 차례와 적기에만 쓴다.
 //  과녁(goal more|less): 나아진 크기를 자의 단위로 잰다 = 좋은 쪽 바뀜 ÷ unit (unit 이 없으면 테두리까지의 거리). 1 을 넘으면 '자 밖으로 나아짐'.
+//  못박은 과녁(aim · 1 바퀴 12/31): '자 밖으로 나아진 가장 큰 값'(2a − 위 테두리 − 1)과 aim 의 수 가운데 작은 쪽 이하면 '과녁 닿음'. 판정(섬 / 안 섬)은 안 바꾼다.
 export const LEAN = 0.5;
 /** 못박은 본판 — 판정과 차례의 바탕은 늘 이 몸 하나 (src = src/ 파일 모두의 지문 앞 12 자 · card.mjs id 로 봄). 본판이 바뀌면 여기를 고치고 바탕을 다시 잰다. */
 export const BASE = { commit: '3bdfa314', src: '07a0267a7b25' };
@@ -44,6 +46,7 @@ const fast = [
   ...seq(101, 2, 2).map((s) => ({ g: 'bind', f: `bind/${s}.txt`, sim: 'bind_on_measure', a: ['ai', '--pairs=longsword:longsword,rapier:rapier,zweihander:zweihander', `--seeds=${s}-${s + 1}`, '--dur=40'], seeds: ['bind', s, s + 1], t: 31 })),
   ...seq(101, 2).map((s) => ({ g: 'leth', f: `leth/${s}.json`, sim: 'lethality_study', a: ['run', '--prof=4', `--seeds=${s}`, '--json={out}'], out: true, seeds: ['leth', s, s], t: 107 })),
   ...seq(1001, 6, 8).map((s) => cells('ls5', 'ls5', 'longsword', s, 8, { P5: '1' }, 5)),
+  ...seq(1001, 4, 16).map((s) => cells('uch', 'uch', 'uchigatana', s, 16, undefined, 4)),
   hon('honwalk', 'walk', 'walk'), hon('honwalk', 'walkstop', 'walkstop'),
 ];
 
@@ -73,6 +76,8 @@ const full = [
   ...seq(101, 16).map((s) => hon('hon16', `f16_${s}`, 'fight', s)),
   ...WALK4.map(([s, w]) => ({ g: 'push', f: `pr/push_${w}.txt`, probe: 'push', a: ['{root}', s, w], seeds: ['push', 1, 6], t: 25 })),
   ...seq(1, 8).map((s) => ({ g: 'bot', f: `bot/p4_${s}.jsonl`, sim: 'cut_parity', a: ['run', `--seeds=${s}`, '--json={out}'], out: true, env: { SB_FOE_PROF: '4' }, seeds: ['bot', s, s], t: 55 })),
+  ...[2, 5, 6].flatMap((p) => seq(1, 8).map((s) => ({ g: `bot${p}`, f: `bot/p${p}_${s}.jsonl`, sim: 'cut_parity', a: ['run', `--seeds=${s}`, '--json={out}'], out: true, env: { SB_FOE_PROF: String(p) }, seeds: ['bot', s, s], t: 62 }))),
+  ...[1, 2, 3, 4].map((i) => ({ g: 'cn26', f: `bal/cn26_${i}.json`, sim: 'prof_gap_measure', a: ['--schools=chinese', '--pairs=2:6', '--seeds=13-120', `--shard=${i}/4`, '--json={out}'], out: true, seeds: ['gap', 13, 120], t: 700 })),
   { g: 'suite', f: 'gate/suite.txt', sh: 'npm test', last: true, t: 460 },
   { g: 'gate', f: 'gate/got.txt', sh: 'bash tools/gate/measure.sh', last: true, t: 700 },
 ];
@@ -82,7 +87,6 @@ const shard4 = [1, 2, 3, 4];
 const watch = [
   ...[2, 4, 6].flatMap((p) => seq(1, 4, 3).map((s) => ({ g: `ring${p}`, f: `bal/ring_p${p}_${s}.json`, sim: 'ai_ring_measure', a: [`--prof=${p}`, `--seeds=${s}-${s + 2}`, '--json={out}'], out: true, seeds: ['ring', s, s + 2], t: 600 }))),
   ...shard4.map((i) => ({ g: 'gap', f: `bal/gap_${i}.json`, sim: 'prof_gap_measure', a: ['--pairs=2:4,4:6,2:6', '--seeds=1-12', `--shard=${i}/4`, '--json={out}'], out: true, seeds: ['gap', 1, 12], t: 1000 })),
-  ...shard4.map((i) => ({ g: 'cn26', f: `bal/cn26_${i}.json`, sim: 'prof_gap_measure', a: ['--schools=chinese', '--pairs=2:6', '--seeds=13-120', `--shard=${i}/4`, '--json={out}'], out: true, seeds: ['gap', 13, 120], t: 700 })),
   { g: 'bind', f: 'bind/1.txt', sim: 'bind_on_measure', a: ['ai', '--pairs=longsword:longsword,rapier:rapier,zweihander:zweihander', '--seeds=1-8', '--dur=40'], seeds: ['bind', 1, 8], t: 125 },
   ...seq(1, 2).map((s) => ({ g: 'leth', f: `leth/${s}.json`, sim: 'lethality_study', a: ['run', '--prof=4', `--seeds=${s}`, '--json={out}'], out: true, seeds: ['leth', s, s], t: 107 })),
   { g: 'shake', f: 'pr/shake.txt', sim: 'steady_check', a: ['shake', '--who=de,jp', '--kinds=push-chest', '--push=80,120,160,200'], t: 34 },
@@ -92,6 +96,7 @@ export const JOBS = { fast, full, watch };
 // ── 줄 ───────────────────────────────────────────────────────────────────────
 //  { id, sheet 운동|타격|정직|시험, body 사람|AI|각본, name, g 읽는 묶음, read [read.mjs 의 함수, 인자 …], rule 문의 자(없으면 문 아님), goal more|less · unit 과녁, 문 = 덩이 6 의 문 이름 }
 const R = (id, sheet, body, name, g, read, o = {}) => ({ id, sheet, body, name, g, read, ...o });
+const BOT4 = ['bot2', 'bot', 'bot5', 'bot6'];
 const up = { rule: ['up'] }, down = { rule: ['down'] };
 export const ROWS = {
   fast: [
@@ -122,16 +127,24 @@ export const ROWS = {
     R('leth_draw', '타격', 'AI', '60 s 에 안 끝난 판 / 40', 'leth', ['leth', 'draws'], {}),
     R('leth_t', '타격', 'AI', '끝난 판의 끝 시각 가운데 s', 'leth', ['leth', 'median'], {}),
     R('press', '타격', 'AI', '누르기 수(긴칼 숙련 5 끼리 48 판)', 'ls5', ['cell', 'press'], {}),
+    R('uch_f', '운동', 'AI', '우치가타나끼리 64 판 넘어짐', 'uch', ['cell', 'falls'], { ...up }),
+    R('uch_s', '운동', 'AI', '그중 제풀에', 'uch', ['cell', 'fallsSelf'], { ...up }),
     R('honwalk', '정직', '사람', '밖 힘 몫 %(걷기 · 걷다 서기 가운데 큰 것)', 'honwalk', ['honMax'], { rule: ['absup', 0.5] }),
   ],
   full: [
     R('가1', '운동', 'AI', '표준 1152 판 넘어짐', 'std', ['falls'], { ...up }),
-    R('가2', '운동', 'AI', '그중 제풀에', 'std', ['falls', 'self'], { ...up }),
+    R('가2', '운동', 'AI', '그중 제풀에', 'std', ['falls', 'self'], { ...up, goal: 'less', aim: 156 }),
+    R('가3', '운동', 'AI', '그중 남 탓(맞고도 안 넘어지는 몸이 되지 않게 두 쪽 다 봄)', 'std', ['falls', 'other'], { rule: ['both'] }),
     ...FW.flatMap((w) => [R(`나_${w}`, '운동', 'AI', `넘어짐 — ${w}`, 'std', ['falls', 'all', w], { ...up }), R(`나2_${w}`, '운동', 'AI', `제풀에 — ${w}`, 'std', ['falls', 'self', w], { ...up })]),
     R('다1', '운동', 'AI', '츠바이핸더끼리 192 판 제풀에', 'zw', ['cell', 'fallsSelf'], { ...up }),
     R('다2', '운동', 'AI', '표준에서 일어선 직후 주저앉음', 'std', ['falls', 'getupSit'], { ...up }),
     R('라1', '운동', 'AI', '우치가타나끼리 192 판 넘어짐', 'uch', ['cell', 'falls'], { ...up }),
-    R('라2', '운동', 'AI', '그중 제풀에', 'uch', ['cell', 'fallsSelf'], { ...up }),
+    R('라2', '운동', 'AI', '그중 제풀에', 'uch', ['cell', 'fallsSelf'], { ...up, goal: 'less', aim: 179 }),
+    R('봇1', '운동', '사람 봇', '봇이 넘어진 횟수(상대 숙련 2 · 4 · 5 · 6 · 352 판)', BOT4, ['bot', 'fallsN'], { ...up, goal: 'less', aim: 141 }),
+    R('봇2', '타격', '사람 봇', '봇 점수 %(352 판)', BOT4, ['bot', 'score'], { rule: ['se2down', 352, '봇sd'] }),
+    R('봇sd', '타격', '사람 봇', '그 판 점수의 흩어짐 sd', BOT4, ['bot', 'sd'], {}),
+    R('동1', '타격', 'AI', '동방 거울 2:6 — 높은 쪽 점수 %(432 판)', 'cn26', ['gapShare'], { rule: ['absdown', 5] }),
+    R('동2', '타격', 'AI', '그중 높은 쪽이 목으로 진 판', 'cn26', ['gapNeck'], { ...up }),
     ...FW.flatMap((w) => [R(`마1_${w}`, '타격', 'AI', `결투 1728 판에서 죽인 수 — ${w}`, 'duel', ['duel', 'kills', w], { rule: ['pct', 0.2] }), R(`마2_${w}`, '타격', 'AI', `죽은 수 — ${w}`, 'duel', ['duel', 'deaths', w], { rule: ['pct', 0.2] }), R(`마3_${w}`, '운동', 'AI', `결투에서 넘어짐 — ${w}`, 'duel', ['duel', 'downs', w], { ...up })]),
     R('바1', '운동', 'AI', '지친 몸 192 판 넘어짐', 'tired1', ['falls'], { ...up }),
     R('바2', '운동', 'AI', '크게 지친 몸 192 판 넘어짐', 'tired2', ['falls'], { ...up }),
@@ -144,10 +157,11 @@ export const ROWS = {
     R('카', '타격', '사람', '옆걸음 뒤 탭이 0.3 s 넘게 머문 장면 / 144', 'sidetap', ['sidetapHold'], { ...up }),
     R('타', '운동', '각본', '마주 걸어 들어가기 280 판에서 끝내 못 붙은 판', 'approach', ['approachMiss'], { ...up }),
     R('파', '타격', 'AI', '누르기 수(긴칼 숙련 5 끼리 192 판)', 'ls5', ['cell', 'press'], { ...down }),
-    ...['fwd', 'back'].flatMap((d) => FW.map((w) => R(`하_${d}_${w}`, '운동', '각본', `걷는 끝 빠르기 m/s — ${d === 'fwd' ? '앞' : '뒤'} · ${w}`, 'speed', ['speed', d, w], { rule: ['abs', 0.05] }))),
+    ...['fwd', 'back'].flatMap((d) => [...FW, 'uchigatana'].map((w) => R(`하_${d}_${w}`, '운동', '각본', `걷는 끝 빠르기 m/s — ${d === 'fwd' ? '앞' : '뒤'} · ${w}`, 'speed', ['speed', d, w], { rule: ['abs', 0.05] }))),
     R('하0', '운동', '각본', '빠르기 표 240 판 넘어짐', 'speed', ['speedFalls'], { rule: ['zero'] }),
     R('거', '정직', 'AI', '관문 장면의 밖 힘 몫 %', 'gate', ['gate', 'hon_share'], { rule: ['absup', 0] }),
     ...['cut', 'tap'].flatMap((k) => [R(`더_${k}`, '타격', '사람', `몸에 닿은 ${k === 'cut' ? '베기' : '탭'} / 65 획`, 'reach', ['reachHit', k], { ...down }), ...['german:longsword', 'italian:rapier', 'iberian:zweihander', 'japanese:uchigatana', 'chinese:hwando'].map((s) => R(`더_${k}_${s.split(':')[0]}`, '타격', '사람', `${k === 'cut' ? '베기가' : '탭이'} 닿는 가장 먼 거리 m — ${s}`, 'reach', ['reachFar', k, s], { rule: ['absdown', 0.2] }))]),
+    ...['cut', 'tap'].map((k) => R(`더v_${k}`, '타격', '사람', `칼끝 가장 빠름 m/s — ${k === 'cut' ? '베기' : '탭'}(65 획 평균)`, 'reach', ['reachTip', k], { rule: ['pctdown', 0.05] })),
     R('러1', '타격', 'AI', '결투 1728 판에서 죽음이 난 판', 'duel', ['duel', 'fatal'], { rule: ['both'] }),
     R('러2', '타격', 'AI', '첫 죽음까지 가운데 s', 'duel', ['duel', 'firstDeath'], { rule: ['abs', 2] }),
     R('러3', '타격', 'AI', '결투의 상처 세기 합', 'duel', ['duel', 'sev'], { rule: ['pct', 0.1] }),
@@ -161,8 +175,8 @@ export const ROWS = {
     R('stop_t', '운동', '각본', '앞걸음에서 놓고 서는 때 s(세 무기 평균)', 'stop', ['stop', 'fwd'], {}),
     R('hon16', '정직', 'AI', '밖 힘 몫 %(싸움 16 씨앗 평균)', 'hon16', ['honMean'], {}),
     R('hontable', '정직', '사람', '밖 힘 몫 %(장면 다섯 × 성한 · 지친 몸 평균)', 'hontable', ['honMean'], {}),
-    R('go1', '운동', '사람', '서서 앞 1 s 간 거리 m(네 무기 평균)', 'push', ['push', '앞1', 0], {}),
-    R('drift', '운동', '사람', '톡 밀고(0.35 s) 놓은 뒤 흘러간 거리 m(네 무기 평균)', 'push', ['push', '앞0.35', 1], {}),
+    R('go1', '운동', '사람', '서서 앞 1 s 간 거리 m(네 무기 평균)', 'push', ['push', '앞1', 0], { rule: ['absdown', 0.05] }),
+    R('drift', '운동', '사람', '톡 밀고(0.35 s) 놓은 뒤 흘러간 거리 m(네 무기 평균)', 'push', ['push', '앞0.35', 1], { rule: ['absup', 0.1] }),
     R('bot_fall', '운동', '사람 봇', '봇이 넘어진 횟수(판마다 · AI 숙련 4 · 88 판)', 'bot', ['bot', 'falls'], {}),
     R('bot_win', '타격', '사람 봇', '봇 점수 %(이김 + 비김 ½)', 'bot', ['bot', 'score'], {}),
     R('bot_sev', '타격', '사람 봇', '봇이 준 · 받은 심각도(판마다)', 'bot', ['bot', 'sev'], {}),
@@ -170,7 +184,6 @@ export const ROWS = {
   watch: [
     ...[2, 4, 6].map((p) => R(`ring${p}`, '타격', 'AI', `유파 고리 · 숙련 ${p} — 유파마다 점수 %`, `ring${p}`, ['ring'], {})),
     R('gap', '타격', 'AI', '숙련 격차 — 높은 쪽 점수 %(2:4 · 4:6 · 2:6)', 'gap', ['gap'], {}),
-    R('cn26', '타격', 'AI', '동방 거울 2:6 — 높은 쪽 점수 %(432 판)', 'cn26', ['gap'], {}),
     R('stagger', '타격', 'AI', '휘청임(판마다 · 거울 24 판)', 'bind', ['bind', 'staggers'], {}),
     R('bindT', '타격', 'AI', '칼이 붙어 있던 시간 s(판마다)', 'bind', ['bind', 'touch'], {}),
     R('leth_draw', '타격', 'AI', '60 s 에 안 끝난 판 / 40', 'leth', ['leth', 'draws'], {}),

@@ -15,7 +15,7 @@ const all = (F, key, fn) => { const k = key + F[0] + F.length; if (!memo.has(k))
 
 /** fall_context.mjs --json : 넘어짐 (what = all · self 제풀에 · getupSit 일어선 직후 주저앉음 / 무기) */
 export function falls(F, what = 'all', weapon = null) {
-  return sum(all(F, 'fall', json).map((j) => j.falls.filter((x) => (!weapon || x.weapon === weapon) && (what === 'all' || (what === 'self' ? x.self : x.afterGetup && x.why === 'sit'))).length));
+  return sum(all(F, 'fall', json).map((j) => j.falls.filter((x) => (!weapon || x.weapon === weapon) && (what === 'all' || (what === 'self' ? x.self : what === 'other' ? !x.self : x.afterGetup && x.why === 'sit'))).length));
 }
 /** walk_act · walk_near · walk_tap 의 끝 JSON 줄 */
 const actEnd = (f) => JSON.parse(hit(lines(f, /^\{"(act|weapon)"/).at(-1), f));
@@ -40,8 +40,9 @@ export function feel(F, what) {
 export const dig = (F) => +hit(hit(lines(F[0], /^dig /)[0], '파고들기 줄').match(/· 1\.0 s ([\d.-]+) m/), '1.0 s')[1];
 export const slip = (F) => r(JSON.parse(hit(lines(F[0], /^\{"scene"/).at(-1), F[0])).slipPerStep * 1000, 1);
 /** thrust_motion.mjs 의 표: | 유파:무기 | 획 · 거리 | 수 | 칼끝 | 손 | 빠름 | 그때 | 몸 닿음까지 s(– = 안 닿음) | … — 씨앗 하나짜리로만 부름(수 = 1) */
-const reach = (F) => all(F, 'reach', (f) => lines(f, /^\| \w+:\w+ \| (cut|tap|stich) · /).map((l) => { const c = l.split('|').map((x) => x.trim()), [kind, gap] = c[2].split(' · '); if (c[3] !== '1') throw new Error(`${f}: 씨앗이 하나가 아님`); return { cell: c[1], kind, gap: +gap, hit: c[8] !== '–' }; })).flat();
+const reach = (F) => all(F, 'reach', (f) => lines(f, /^\| \w+:\w+ \| (cut|tap|stich) · /).map((l) => { const c = l.split('|').map((x) => x.trim()), [kind, gap] = c[2].split(' · '); if (c[3] !== '1') throw new Error(`${f}: 씨앗이 하나가 아님`); return { cell: c[1], kind, gap: +gap, tip: +c[6], hit: c[8] !== '–' }; })).flat();
 export const reachHit = (F, kind) => { const a = reach(F).filter((x) => x.kind === kind); if (a.length !== 5 * F.length) throw new Error(`획 수 ${a.length}`); return a.filter((x) => x.hit).length; };
+export const reachTip = (F, kind) => { const a = reach(F).filter((x) => x.kind === kind && Number.isFinite(x.tip)); if (a.length !== 5 * F.length) throw new Error(`획 수 ${a.length}`); return r(mean(a.map((x) => x.tip)), 2); };
 export function reachFar(F, kind, cell = null) {
   const a = reach(F).filter((x) => x.kind === kind), S = cell ? [cell] : [...new Set(a.map((x) => x.cell))];
   return r(mean(S.map((s) => Math.max(0, ...a.filter((x) => x.cell === s && x.hit).map((x) => x.gap)))), 3);
@@ -76,7 +77,10 @@ export const honMean = (F) => r(mean(honV(F)));
 export function bot(F, what) {
   const G = all(F, 'bot', (f) => lines(f, /^\{/).map((l) => JSON.parse(l))).flat(); if (G.length !== 11 * F.length) throw new Error(`판 ${G.length}`);
   if (what === 'falls') return r(mean(G.map((g) => g.falls.P)));
-  if (what === 'score') return r(100 * mean(G.map((g) => (g.win && !g.lose ? 1 : g.win === g.lose ? 0.5 : 0))), 1);
+  if (what === 'fallsN') return sum(G.map((g) => g.falls.P));
+  const pts = G.map((g) => 100 * (g.win && !g.lose ? 1 : g.win === g.lose ? 0.5 : 0));
+  if (what === 'score') return r(mean(pts), 1);
+  if (what === 'sd') { const m = mean(pts); return r(Math.sqrt(mean(pts.map((x) => (x - m) ** 2))), 1); }
   return `${mean(G.map((g) => g.dealt)).toFixed(2)} · ${mean(G.map((g) => g.recv)).toFixed(2)}`;
 }
 export const shake = (F) => { const L = lines(F[0], /^push-chest/).map((l) => hit(l.match(/push-chest\s+(\d+) (de|jp)\s+넘어짐 (\d+)\/8/), l)); return ['de', 'jp'].map((w) => L.filter((m) => m[2] === w).map((m) => m[3]).join(' · ')).join(' / '); };
@@ -91,3 +95,7 @@ const table = (S) => Object.entries(S).sort().map(([k, a]) => `${k} ${Math.round
 const pt = (g) => (g.win ? 1 : g.lose ? 0 : 0.5);
 export function ring(F) { const S = {}; for (const g of F.flatMap(json)) { (S[g.a] ??= []).push(pt(g)); (S[g.b] ??= []).push(1 - pt(g)); } return table(S); }
 export function gap(F) { const S = {}; for (const g of F.flatMap(json)) (S[`${g.lo}:${g.hi}`] ??= []).push(g.result === 'hi' ? 1 : g.result === 'draw' ? 0.5 : 0); return table(S); }
+/** 동방 거울 2:6 : 높은 쪽 점수 % · 높은 쪽이 목으로 진 판 */
+const g26 = (F) => { const G = F.flatMap(json).filter((g) => g.lo === 2 && g.hi === 6); if (G.length !== 432) throw new Error(`판 ${G.length}`); return G; };
+export const gapShare = (F) => r(100 * mean(g26(F).map((g) => (g.result === 'hi' ? 1 : g.result === 'draw' ? 0.5 : 0))), 1);
+export const gapNeck = (F) => g26(F).filter((g) => g.result === 'lo' && /neck|목/.test(String(g.hiCause))).length;

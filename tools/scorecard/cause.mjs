@@ -1,0 +1,45 @@
+// cause.mjs — 넘어짐의 까닭을 가르는 '끄기' 앞머리 (재기 전용 · 게임 파일은 안 건드림 · 물리 3.0 1 바퀴 걸음 1-1). 어떤 재기 도구든 돌기 앞에 이 프로세스에서만 몸을 덮어쓴다.
+//  쓰기: SCORE_ROOT=<칸 뿌리> CAUSE=<꼴[,꼴]> node --import ./tools/scorecard/cause.mjs <도구 …>     건 꼴과 걸린 횟수를 표준 오류에 남긴다 — 0 이면 안 걸린 것
+//   back0    뒤로 가는 조종을 0 으로 (AI 가 정한 move 의 뒤 몫만 · 옆과 앞은 그대로 · 걸음 공격의 부탁(gait.req)은 안 건드림)
+//   clash0   칼끼리 부딪히지 않음 (칼의 충돌 거름에서 '칼'을 뺌 — 막기도 안 됨)
+//   arm05    칼을 올리는 동안(AI 의 windup · approach · rdWind) 팔 · 칼이 몸통을 되미는 모멘트의 절반을 밖에서 지우고, 다리가 맞받는 몫도 절반으로
+//   gait:jp · gait:de   걸음 값(gait.P)을 일본 · 독일(= 바탕 GAIT) 것으로 — 칼과 AI 는 그대로
+import { pathToFileURL } from 'node:url';
+import { join, resolve } from 'node:path';
+
+const want = String(process.env.CAUSE ?? '').split(',').filter(Boolean);
+if (want.length) {
+  const u = (p) => pathToFileURL(join(resolve(process.env.SCORE_ROOT), p)).href;
+  const { Fighter } = await import(u('src/fighter.js')), { AI } = await import(u('src/ai.js')), { Gait, gaitParams } = await import(u('src/gait.js')), { GAIT } = await import(u('src/config.js'));
+  const { BIT, WEAPON_GROUPS } = await import(u('src/self_contact.js')), { LegDrive } = await import(u('src/legs_vmc.js')), { Vector3 } = await import(u('node_modules/three/build/three.module.js'));
+  const n = {}, hit = (k) => { n[k] = (n[k] ?? 0) + 1; }, has = (k) => want.includes(k);
+  for (const k of want) if (!['back0', 'clash0', 'arm05', 'gait:jp', 'gait:de'].includes(k)) { console.error(`cause: ${k} 없음`); process.exit(3); }
+
+  const up = new WeakMap(), upd = AI.prototype.update; // 칼을 올리는 중인 몸
+  AI.prototype.update = function (...a) { const r = upd.apply(this, a); up.set(this.me, this.mode === 'attack' && ['windup', 'approach', 'rdWind'].includes(this.phase)); return r; };
+
+  const step = Fighter.prototype.step;
+  Fighter.prototype.step = function (dt) {
+    if (has('back0') && this.move.y < 0) { this.move.y = 0; hit('back0'); }
+    if (has('clash0') && this.sword) for (let i = 0; i < this.sword.numColliders(); i++) { const c = this.sword.collider(i); if (c.collisionGroups() === WEAPON_GROUPS) { c.setCollisionGroups(WEAPON_GROUPS & ~BIT.weapon); hit('clash0'); } }
+    const r = step.call(this, dt);
+    const D = this.legDrive;
+    if (has('arm05') && D?._half && this.state === 'stand') { const m = D.armM; this.bodies.chest.applyTorqueImpulse({ x: -m.x * dt, y: -m.y * dt, z: -m.z * dt }, true); hit('arm05'); } // armM 은 이미 절반 = 남은 몫과 같은 크기를 지움
+    return r;
+  };
+  if (has('arm05')) { // armM 은 앞 값에 섞어 가므로(lerp) 온 값을 따로 들고 절반만 보여 준다
+    const upName = Object.getOwnPropertyNames(LegDrive.prototype).find((k) => k !== 'constructor' && /armOk2 = this\.armOk/.test(String(LegDrive.prototype[k])));
+    if (!upName) { console.error('cause: arm05 를 걸 자리를 못 찾음'); process.exit(3); }
+    const f0 = LegDrive.prototype[upName];
+    LegDrive.prototype[upName] = function (...a) {
+      if (!this._raw) { const raw = (this._raw = new Vector3()), D = this; this.armM.lerp = function (t, k) { raw.lerp(t, k); D._half = !!up.get(D.f ?? D.fighter); return this.copy(raw).multiplyScalar(D._half ? 0.5 : 1); }; const set = this.armM.set; this.armM.set = function (x, y, z) { raw.set(x, y, z); D._half = false; return set.call(this, x, y, z); }; }
+      return f0.apply(this, a);
+    };
+  }
+  const g = want.find((k) => k.startsWith('gait:'));
+  if (g) Object.defineProperty(Gait.prototype, 'P', {
+    configurable: true, get() { return this._P; },
+    set(v) { hit(g); const f = this.f ?? this.fighter; this._P = g === 'gait:de' || !f ? (g === 'gait:de' ? GAIT : v) : gaitParams(Object.create(f, { swordArt: { value: { ...(f.swordArt ?? {}), tradition: 'japanese' } }, schoolFootwork: { value: true } })); },
+  });
+  process.on('exit', () => console.error(`cause: ${want.join(',')} · 걸린 횟수 ${want.map((k) => `${k} ${n[k] ?? 0}`).join(' · ')}`));
+}
