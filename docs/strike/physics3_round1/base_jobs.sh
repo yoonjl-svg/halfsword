@@ -1,4 +1,4 @@
-S=/tmp/claude-0/s/276668918487/scratchpad; C=$S/base/tools/scorecard/card.mjs; J=std/fall_aid_7000.json,std/dt_aid_9581.txt,cells/uch_h0_1.json,pr/circle_uchigatana.txt
+S=${SCRATCH:?원본을 둘 폴더}; C=$S/base/tools/scorecard/card.mjs; J=std/fall_aid_7000.json,std/dt_aid_9581.txt,cells/uch_h0_1.json,pr/circle_uchigatana.txt
 echo "검산 $(date +%T)"
 node $C run --layer=full --out=$S/r/chk_base --root=$S/base --only=$J >/dev/null 2>$S/r/chk_base.log &
 wait; node $C run --layer=full --out=$S/r/chk_anchor --root=$S/anchor --only=$J >/dev/null 2>$S/r/chk_anchor.log

@@ -1,5 +1,5 @@
 # 걸음 1-1: 표준 꼴 1152 판(12001~) · 우치가타나끼리 192 판(12001~) × 꼴 넷 + 칼 × 걸음 네 칸 + 버티기. 끝난 일은 건너뜀
-S=/tmp/claude-0/s/276668918487/scratchpad; R=/home/user/halfsword; O=$S/r/cause; mkdir -p $O; cd $R; export SCORE_ROOT=$R
+S=${SCRATCH:?원본을 둘 폴더}; R=/home/user/halfsword; O=$S/r/cause; mkdir -p $O; cd $R; export SCORE_ROOT=$R
 one() { IFS='|' read -r f c w off n <<< "$1"; [ -s $O/$f.json ] && exit 0
  CAUSE=$c node --import ./tools/scorecard/cause.mjs tools/sim/fall_context.mjs --expo --fights=$n --offset=$off --fightWeapons=$w --json=$O/$f.tmp > $O/$f.txt 2>&1 && { [ -z "$c" ] || grep -q "^cause: $c .*$c [1-9]" $O/$f.txt; } && mv $O/$f.tmp $O/$f.json || echo "안 끝남 $f"; }
 export -f one; export O

@@ -1,5 +1,5 @@
 # '낮은 채로 버티는 길' 재기(감사의 여섯째 편지). hold_jobs.sh uch|it — 우치가타나끼리 192 판(열 꼴 + 그대로 · 44 일) · 레이피어 표준 1152 판(네 꼴 + 그대로의 앞 192 판 · 100 일). 씨앗 12001 ~ 지금 그대로. 끝난 일은 건너뜀
-S=/tmp/claude-0/s/276668918487/scratchpad; R=/home/user/halfsword; O=$S/r/hold; mkdir -p $O; cd $R; export SCORE_ROOT=$R O
+S=${SCRATCH:?원본을 둘 폴더}; R=/home/user/halfsword; O=$S/r/hold; mkdir -p $O; cd $R; export SCORE_ROOT=$R O
 one() { IFS='|' read -r f h w off <<< "$1"; [ -s $O/$f.json ] && exit 0
  HOLD=$h node --import ./docs/strike/physics3_round1/hold.mjs tools/sim/fall_context.mjs --expo --fights=48 --offset=$off --fightWeapons=$w --json=$O/$f.tmp > $O/$f.txt 2>&1 && ! grep -qE "^hold: .* 0( |$)" $O/$f.txt && mv $O/$f.tmp $O/$f.json || echo "안 끝남 $f"; }
 export -f one

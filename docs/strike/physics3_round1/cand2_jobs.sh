@@ -1,6 +1,6 @@
 # 후보 2(다리 힘 처음 값의 1.6 배 + 일본 걸음의 제동 0.1 m 부터) 재기. bash cand2_jobs.sh <1|2|3> — 끊기면 같은 부름으로 남은 일만
 #  1 빠른 층 → 온 층의 표준 · 우치가타나 → 몫 가르기 → 전체 시험과 관문   2 온 층 나머지   3 세진 다리가 바꿀 줄(있는 도구 · 바탕과 후보) → 닻의 온 층
-S=/tmp/claude-0/s/276668918487/scratchpad; R=/home/user/halfsword; C=$S/base/tools/scorecard/card.mjs; O=$S/r/cand2; mkdir -p $O; export S R O
+S=${SCRATCH:?원본을 둘 폴더}; R=/home/user/halfsword; C=$S/base/tools/scorecard/card.mjs; O=$S/r/cand2; mkdir -p $O; export S R O
 card() { t=$SECONDS; node $C run --layer=$1 --out=$S/r/$2_$1 --root=$S/$2 $3 > $S/r/$2_$1.md 2> $S/r/$2_$1.log; echo "$2 $1 $3 끝값 $? · $((SECONDS-t)) s"; }
 one() { IFS='|' read -r f root h w off <<< "$1"; [ -s $O/$f.json ] && exit 0
  cd $S/$root; SCORE_ROOT=$S/$root HOLD=$h node --import $R/docs/strike/physics3_round1/hold.mjs $R/tools/sim/fall_context.mjs --root=$S/$root --expo --fights=48 --offset=$off --fightWeapons=$w --json=$O/$f.tmp > $O/$f.txt 2>&1 && ! grep -qE "^hold: .* 0( |$)" $O/$f.txt && mv $O/$f.tmp $O/$f.json || echo "안 끝남 $f"; }

@@ -1,5 +1,5 @@
 # 일곱째 편지의 넷(가 → 나 → 다 → 라). 씨앗은 앞과 같음 · 끝난 일은 건너뜀 · 다 · 라의 문턱은 hold2_read.mjs pick 이 미리 적은 문대로 고름
-S=/tmp/claude-0/s/276668918487/scratchpad; R=/home/user/halfsword; O=$S/r/hold2; mkdir -p $O; cd $R; export SCORE_ROOT=$R O
+S=${SCRATCH:?원본을 둘 폴더}; R=/home/user/halfsword; O=$S/r/hold2; mkdir -p $O; cd $R; export SCORE_ROOT=$R O
 one() { IFS='|' read -r f h w off <<< "$1"; [ -s $O/$f.json ] && exit 0
  if [ $w = bot ]; then HOLD=$h SB_FOE_PROF=4 node --import ./docs/strike/physics3_round1/hold.mjs tools/sim/cut_parity.mjs run --seeds=$off --json=$O/$f.tmp > $O/$f.txt 2>&1
  else HOLD=$h node --import ./docs/strike/physics3_round1/hold.mjs tools/sim/fall_context.mjs --expo --fights=48 --offset=$off --fightWeapons=$w --json=$O/$f.tmp > $O/$f.txt 2>&1; fi
