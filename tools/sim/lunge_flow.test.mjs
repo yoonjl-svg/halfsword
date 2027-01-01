@@ -42,9 +42,9 @@ function sideTap({ school = 'iberian', weapon = 'zweihander', walk = 0.8, after 
   }
 }
 
-/** 0.85 m 에서 상대 쪽으로 밂 — 밀치기가 난 때 · 누르기에 든 때 · 그때까지 난 밀치기 수 · 버려진 걸음 */
-function shoveStep({ dur = 1.5 } = {}) {
-  const G = newRound({ weapon: 'longsword', seed: 4, gap: 0.85, kit: kitFromNodes('german', allNodeIds('german')), onFighter(f) { if (f.index === 0) f.humanInput = true; } });
+/** gap(m · 처음 0.85)에서 상대 쪽으로 밂 — 밀치기가 난 때 · 누르기에 든 때 · 그때까지 난 밀치기 수 · 버려진 걸음 */
+function shoveStep({ dur = 2.5, gap = 0.85 } = {}) {
+  const G = newRound({ weapon: 'longsword', seed: 4, gap, kit: kitFromNodes('german', allNodeIds('german')), onFighter(f) { if (f.index === 0) f.humanInput = true; } });
   try {
     G.ai.update = () => {};
     const P = G.player;
@@ -80,10 +80,19 @@ test('그 값으로 찌르기가 머물지 않음: 옆걸음 뒤 탭은 런지 �
   assert.ok(r.freeze < 0.3, `머묾 ${r.freeze} s`);
 });
 
-test('밀치기 걸음이 미뤄져 버려지지 않음: 밀치기가 난 뒤 0.6 s 안에 누르기 · 그때까지 밀치기 한 번 (11/14 차례 밀치기 → 누르기)', () => {
-  const r = shoveStep();
-  assert.ok(r.tShove != null, '밀치기가 남');
-  assert.ok(r.tPress != null && r.tPress - r.tShove <= 0.6, `밀치기 ${r.tShove} s → 누르기 ${r.tPress} s`);
-  assert.equal(r.shovesAtPress, 1, '누르기까지 밀치기 한 번');
-  assert.equal(r.dropped, 0, '버려진 밀치기 걸음 없음');
+// 01/01 한 장면(0.85 m)에서 여러 거리로 (사장님 01/01 '너무 빡빡하게 굴지 말고 넣어' — 다리 힘 처음 값의 1.6 배에 맞춤): 밀치기 → 누르기의 때는 밀 때 어느 발이 떠 있었나로 거리마다
+//  0.28 ~ 0.80 s 를 오가고(1.25 배 다리는 0.28 ~ 0.80 s 에 버려진 걸음 하나), 0.85 m 한 곳의 0.6 s 는 그 가운데 하나였다(0.48 → 0.77 s). 이 시험의 뜻은 '미뤄져 버려지지 않음'이라
+//  열두 거리 모두에서 버려지지 않고 누르기에 들며, 평균은 옛 선 0.6 s 쯤(0.65)에 둔다.
+test('밀치기 걸음이 미뤄져 버려지지 않음: 열두 거리에서 밀치기 한 번에 누르기까지 · 저마다 0.9 s 안 · 평균 0.65 s 안 (11/14 차례 밀치기 → 누르기)', () => {
+  const ds = [];
+  for (const gap of [0.7, 0.75, 0.8, 0.825, 0.85, 0.875, 0.9, 0.95, 1, 1.1, 1.2, 1.4]) {
+    const r = shoveStep({ gap });
+    assert.ok(r.tShove != null, `${gap} m: 밀치기가 남`);
+    assert.equal(r.dropped, 0, `${gap} m: 버려진 밀치기 걸음 없음`);
+    assert.ok(r.tPress != null && r.tPress - r.tShove <= 0.9, `${gap} m: 밀치기 ${r.tShove} s → 누르기 ${r.tPress} s`);
+    assert.equal(r.shovesAtPress, 1, `${gap} m: 누르기까지 밀치기 한 번`);
+    ds.push(r.tPress - r.tShove);
+  }
+  const m = ds.reduce((a, b) => a + b, 0) / ds.length;
+  assert.ok(m <= 0.65, `평균 ${m.toFixed(3)} s`);
 });
