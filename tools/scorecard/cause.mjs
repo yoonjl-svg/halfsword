@@ -4,6 +4,7 @@
 //   clash0   칼끼리 부딪히지 않음 (칼의 충돌 거름에서 '칼'을 뺌 — 막기도 안 됨)
 //   arm05    칼을 올리는 동안(AI 의 windup · approach · rdWind) 팔 · 칼이 몸통을 되미는 모멘트의 절반을 밖에서 지우고, 다리가 맞받는 몫도 절반으로
 //   gait:jp · gait:de   걸음 값(gait.P)을 일본 · 독일(= 바탕 GAIT) 것으로 — 칼과 AI 는 그대로
+//   it:cut · it:follow · it:cad   베기 · 지나 딛기를 런지로 바꾸는 칸 뺌 · 앞발 먼저 차례 뺌 · 보폭 상한과 박자와 두 발 디딤 몫을 독일 것
 //   it:all · it:pair · it:rhythm · it:stance   이탈리아 걸음의 몸만: 걸음 값 전부 독일 것 · 짝걸음만 뺌 · 박자 걸음만 뺌 · 자세 너비와 길이만 독일 것 (걸음 1-2 의 가르기)
 //   jp:cut · jp:settle · jp:low · jp:follow   일본 걸음의 몸만: 베며 내딛기와 끌어붙임만 뺌(지나 딛기로) · 서 있는 자세 고쳐 딛기만 뺌 · 골반 높이만 독일 것 · 가까이서 앞발 먼저 딛는 차례만 뺌
 //   때와 몫을 더 가르기(12/31 감사의 넷째 답): jp:lowS · jp:lowW  선 높이만 · 걷는 높이만 독일 것 | jp:lowSh · jp:lowWh · jp:lowh  그 절반(유파 값과 독일 값의 가운데 · 끝은 둘 다)
@@ -23,6 +24,7 @@ if (want.length) {
   const DE = (...k) => Object.fromEntries(k.map((q) => [q, GAIT[q]]));
   const PART = { 'it:all': null, 'it:pair': { pair: undefined }, 'it:rhythm': { rhythm: undefined }, 'it:stance': DE('guardLength', 'guardWidth', 'width', 'minWidth'),
     'it:bmul': { backMul: undefined, backCap: undefined }, 'it:settle': { settleStance: true },
+    'it:cut': { cutStep: undefined, passAs: undefined }, 'it:follow': { footwork: undefined }, 'it:cad': { ...DE('maxStride', 'cadence0', 'dsFrac'), strideK: undefined },
     'jp:cut': { cutStep: undefined, passAs: undefined }, 'jp:settle': { settleStance: false }, 'jp:low': DE('guardHeight', 'walkHeight'), 'jp:follow': { footwork: undefined } };
   const HALF = (...k) => (v) => Object.fromEntries(k.map((q) => [q, (v[q] + GAIT[q]) / 2])), WID = ['guardWidth', 'width', 'minWidth'], ST = ['guardLength', ...WID];
   const dir = (g) => { const m = g.f.move; return Math.abs(m.y) > 0.1 && Math.abs(m.y) >= Math.abs(m.x) ? Math.sign(m.y) : 0; };
