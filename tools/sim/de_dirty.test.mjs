@@ -211,7 +211,8 @@ test('입력 문: 묶인 동안 lock(모르트슐라크 창이 열려 있으면 
 });
 
 test('묶임 중 모르트슐라크 (사장님 11/22 \'비기가 우선\'): AI — 묶인 채(bargeHeld) 누르기 창이 열리면 mordTick → mordGo 로 나감 (사람 mordThru 와 같은 규칙)', () => {
-  const g = newRound({ weapon: 'longsword', weapon2: 'longsword', gap: 0.7, seed: 7, walls: false, AIClass: AI, persona: { proficiency: { german: 5 }, planOff: true } });
+  // 01/01 처음 거리 0.7 → 0.75 m (다리 힘 처음 값의 1.6 배에 맞춤): 0.7 m 는 누르기 창이 겨우 이어지는 자리라 씨앗 7 하나만 안 났다(1 ~ 8 가운데 일곱은 남). 0.75 m 는 1.25 · 1.6 배 다리 모두 여덟 씨앗에서 1.96 s 에 남
+  const g = newRound({ weapon: 'longsword', weapon2: 'longsword', gap: 0.75, seed: 7, walls: false, AIClass: AI, persona: { proficiency: { german: 5 }, planOff: true } });
   const E = g.enemy, ai = g.ai;
   try {
     assert.equal(ai.secret?.name, 'mordschlag');

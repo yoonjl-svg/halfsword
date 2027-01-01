@@ -46,8 +46,8 @@ const cq = (q) => ({ x: q.x, y: q.y, z: q.z, w: q.w });
 
 // ── 다리 세 관절(엉덩이 thigh · 무릎 shin · 발목 foot)의 잣대 — 몸 값(src/config.js LEGS)을 옮겨 적은 수 [사장님 11/28 "심판 잣대도 몸 값에 맞춰"].
 //   잣대는 몸과 따로 서야 하니 config 에서 읽지 않고 못박는다 (몸 값이 바뀌면 여기를 손으로 고침 · 요약 때 legJudgeCheck 가 config 와 견줘 다르면 경고 한 줄).
-//   limit = LEGS.limit 의 hipFlex · kneeExt · anklePlantar (312.5 N·m) · ecc = LEGS.ecc (1.3 — 늘어나며 버티는 근육 한도 배율) · eccW = LEGS.eccW (1 rad/s — 이 빠르기에서 배율이 다 참)
-export const LEG_JUDGE = { limit: 312.5, ecc: 1.3, eccW: 1 };
+//   limit = LEGS.limit 의 hipFlex · kneeExt · anklePlantar (400 N·m · 01/01 처음 값의 1.6 배 · 그 앞 312.5) · ecc = LEGS.ecc (1.3 — 늘어나며 버티는 근육 한도 배율) · eccW = LEGS.eccW (1 rad/s — 이 빠르기에서 배율이 다 참)
+export const LEG_JUDGE = { limit: 400, ecc: 1.3, eccW: 1 };
 /** 다리 관절 한 표본의 한도 배율 (1 ~ ecc): tau = 먼 쪽(자식) 묶음이 관절로 받은 토크 · wRel = 자식 − 부모 각속도 (rad/s · 세계 틀).
  *  wEcc = −(tau 방향 · wRel) = 토크를 거슬러 도는 빠르기 (근육이 늘어나며 버팀 — 게임 clampLeg 는 부모 쪽 토크 t 와 w 가 같은 부호일 때. 자식이 받는 토크는 −t 라 부호가 뒤집힘).
  *  배율 = 1 + (ecc − 1) × (wEcc ÷ eccW 를 0 ~ 1 로 자름) — src/legs_vmc.js legLimit 과 같은 꼴 (근력 몫은 안 곱함). 돌려줌: { wEcc, k } */
@@ -175,7 +175,7 @@ export function attach(world, named, opts = {}) {
       return aw.call(this, h, ...rest);
     };
   }
-  // ── 관절 표 (싸움꾼): 관절마다 먼 쪽 토막 묶음 · 닻 자리 · 사람 한도(가늠 · 센 어른 · N·m — 엉덩이 · 무릎 · 발목 312.5 (몸 값 · 위 LEG_JUDGE · 옛 250) · 허리 300 · 목 60 · 어깨 100 · 팔꿈치 80 · 손목 = config ARM.wristLimit (위 WRIST_JUDGE · 옛 못박은 25)) ──
+  // ── 관절 표 (싸움꾼): 관절마다 먼 쪽 토막 묶음 · 닻 자리 · 사람 한도(가늠 · 센 어른 · N·m — 엉덩이 · 무릎 · 발목 400 (몸 값 · 위 LEG_JUDGE · 옛 312.5 · 250) · 허리 300 · 목 60 · 어깨 100 · 팔꿈치 80 · 손목 = config ARM.wristLimit (위 WRIST_JUDGE · 옛 못박은 25)) ──
   //   다리 세 관절은 표본마다 늘어나며 버티는 몫을 곱한 한도와 견준다 (legAllow). over · mOver = 그 한도를 넘은 수 · overBase · mOverBase = 곱하기 전 312.5 를 넘은 수
   const HUMAN = [[/^thigh/, LEG_JUDGE.limit], [/^shin/, LEG_JUDGE.limit], [/^foot/, LEG_JUDGE.limit], [/^abdomen|^chest/, 300], [/^head/, 60], [/^uarm/, 100], [/^farm/, 80], [/^sword/, WRIST_JUDGE.limit]];
   const LEGJ = /^(thigh|shin|foot)/;
