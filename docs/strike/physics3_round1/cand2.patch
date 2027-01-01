@@ -1,0 +1,62 @@
+diff --git a/src/config.js b/src/config.js
+index f8000c71..32aaca78 100644
+--- a/src/config.js
++++ b/src/config.js
+@@ -440,7 +440,9 @@ export const LEGS = {
+   //  지금 값 = 위 11/26 값(엉덩이 굽힘폄 250 · 벌림 150 · 돌림 70 · 무릎 폄 250 · 굽힘 130 · 발바닥 250 · 발등 60 · 안팎 50 · 비틀기 40)의 아홉 칸 모두 × 1.25
+   //   [사장님 11/28 '그렇게 하라고 하고 불필요한 추가 실험 못 하게 해' — '기본 1.25 · 버티는 쪽 1.3 · 선 자세는 그대로'로 정리해 올린 데 대한 답 · 사람 자료: 단련한 몸의 한 발 누르기가 11/26 값으로 셈한 것의 1.3 ~ 1.5 배]
+   //   플레이어가 느끼는 것: 디딘 다리가 더 세게 받쳐 밀림 · 주저앉음이 줄어든다(싸움 144 판 따로 넘어짐 227 → 148 · 상처 없는 넘어짐 78 → 32)
+-  limit: { hipFlex: 312.5, hipAbd: 187.5, hipRot: 87.5, kneeExt: 312.5, kneeFlex: 162.5, anklePlantar: 312.5, ankleDorsi: 75, ankleInv: 62.5, ankleRot: 50 },
++  //  [사장님 01/01 '모든 몸의 다리 힘을 처음에 1.6배로 해'] 지금 값 = 위 11/26 값의 아홉 칸 모두 × 1.6 (11/28 의 × 1.25 자리를 갈음 — 그 값에서 보면 × 1.28). 사람 자료(1.3 ~ 1.5 배)의 끝을 조금 넘는 것을 알고 정하심
++  //   플레이어가 느끼는 것: 칼을 올리거나 물러나다 몸이 기울었을 때 디딘 다리가 더 세게 받쳐 제풀에 넘어지는 일이 준다(물리 3.0 1 바퀴 · docs/strike/physics3_round1/result_1_3.md)
++  limit: { hipFlex: 400, hipAbd: 240, hipRot: 112, kneeExt: 400, kneeFlex: 208, anklePlantar: 400, ankleDorsi: 96, ankleInv: 80, ankleRot: 64 },
+   // 늘어나며 버티는(받는) 근육의 한도 배율 (legs_vmc.js legLimit — 다리 구동의 일곱 자르기가 씀): 관절이 토크를 거슬러 eccW 이상으로 돌 때 한도 × ecc (그 사이는 곧게).
+   //  1 = 방향 따라 다르지 않음. 플레이어가 느끼는 것: 올리면 받아 낼 때(내려앉기 · 밀리기) 다리가 더 버틴다.
+   //  1.3 [사장님 11/28 — 위 limit 줄과 같은 말씀 · 사람 자료: 늘어나며 내는 힘은 가만히 내는 힘의 1.0 ~ 1.4 배]
+diff --git a/src/fighter.js b/src/fighter.js
+index 21b26c71..71131267 100644
+--- a/src/fighter.js
++++ b/src/fighter.js
+@@ -1100,6 +1100,12 @@ export class Fighter {
+     return s > 0 ? 1 - s : 1;
+   }
+ 
++  /** 달아남 제동을 켤 만큼 몸이 발 밖으로 벗어났나: 유파 걸음에 fleeFrom 칸이 있으면(지금 일본 0.1 m) 버티기로 줄이기 앞의 거리로 그 값부터, 없으면 GAIT.hurryFrom 부터 (driveAid ⓔ) */
++  fleeLeaving() {
++    const from = this.gait.P.fleeFrom;
++    return from > 0 ? this.offBalance / this.swayScale > from : this.offBalance > GAIT.hurryFrom;
++  }
++
+   /** 칼 든 팔 기능 */
+   get armHealth() {
+     return this.limbs.armS;
+@@ -2990,11 +2996,11 @@ export class Fighter {
+         }
+       }
+     }
+-    // ⓔ 달아남 제동 (config AID.fleeMax — 0 이면 이 줄을 안 탄다): 서 있는 몸이 균형을 크게 잃은 동안(offBalance > GAIT.hurryFrom) 골반 빠르기가 다리 목표에서 벗어난 몫을 줄인다 — 맞은 뒤 fleeOffT 초 동안은 끔(위의 눈)
++    // ⓔ 달아남 제동 (config AID.fleeMax — 0 이면 이 줄을 안 탄다): 서 있는 몸이 균형을 크게 잃은 동안(offBalance > GAIT.hurryFrom · 일본 걸음은 더 일찍 — fleeLeaving) 골반 빠르기가 다리 목표에서 벗어난 몫을 줄인다 — 맞은 뒤 fleeOffT 초 동안은 끔(위의 눈)
+     //  상대가 나를 밀치는 동안(foe.barge)은 안 쓴다: 밀치기 · 누르기는 천천히 미는 힘이라 '맞으면 꺼짐'의 눈(한 스텝의 튐)에 안 걸린다 — 끄지 않으면 눌리는 몸을 골반에서 붙들어 밀치기 장면이 달라진다
+     //   (누르기 → 폼멜 장면 120 가운데 본판과 결과가 달라진 것 44 → 9 · docs/strike/physics2_proto/r99/gate_values.txt · 1:1 기준 — 셋 넘는 싸움에서 foe 는 내가 겨눈 상대라 겨누지 않은 적이 밀치는 것은 못 봄(2:2 16 판의 제동 591 스텝에서 0 번))
+     //  판 시작 정지 동안(openHold — 발이 묶여 싸움이 아직 아님)은 안 쓴다: 두 몸을 겹쳐 세운 시험 장면(사이 0.8 ~ 0.95 m)에서 서로 밀려 벌어지는 길을 제동이 줄여 출발 거리가 달라지고(0.8 m: 1.17 → 1.02 m) 그 거리에서 민 밀치기가 칼 씨름으로 못 이어진다(장면 24 가운데 20 → 12 · tools/sim/de_dirty.test.mjs)
+-    if (AID.fleeMax > 0 && st === 'stand' && !(this.sitTime > 0) && this.legIntent && this.gait && this.offBalance > GAIT.hurryFrom && !(this.aidFleeOff > 0) && !this.openHold && !this.foe?.barge) {
++    if (AID.fleeMax > 0 && st === 'stand' && !(this.sitTime > 0) && this.legIntent && this.gait && this.fleeLeaving() && !(this.aidFleeOff > 0) && !this.openHold && !this.foe?.barge) {
+       if (this.aidMg == null) { let m = 0; const seen = new Set(); for (const bd of Object.values(this.bodies)) if (bd && !seen.has(bd.handle)) { seen.add(bd.handle); m += bd.mass(); } this.aidMg = m * 9.81; }
+       const w = this.legIntent.want, v = pel.linvel(), dx = v.x - w.x, dz = v.z - w.z, d = Math.hypot(dx, dz);
+       if (d > 1e-4) {
+diff --git a/src/schools.js b/src/schools.js
+index efbb76d4..90072153 100644
+--- a/src/schools.js
++++ b/src/schools.js
+@@ -465,7 +465,10 @@ const IBERIAN_GAIT = { guardLength: 0.62, guardWidth: 0.34, weightFront: 0.5, ma
+ //  버티기 steady (10/15 사장님 '휘청·넘어짐 저항으로 가자' — 25 % 는 감독 권고 수치, 미세 조정은 나중 · docs/strike/japanese_steady_2026-10-15.md · 확인표 1520~): · 10/30 00:1x 사장님 '흔들림 저항도 30%로 늘려' → steady 0.25 → 0.3
+ //   균형이 흔들리는 양을 이 몫만큼 덜 받는다(× 0.75 — fighter.js swayScale 이 '발 밖으로 벗어난 몫 offBalance'와 '맞아 깎이는 휘청임 게이지'에 곱함).
+ //   몸의 일이라 사람·AI 같이, 두 일본 무기(byFrame·player 덮개가 안 건드림) 모두.
+-export const JAPANESE_GAIT = { guardHeight: 0.75, walkHeight: 0.818, reachMax: 0.7, guardLength: 0.45, guardWidth: 0.18, weightFront: 0.5, maxStride: 0.5, cadence0: 2.2, dsFrac: 0.25, width: 0.08, minWidth: 0.12, lift: 0.035, liftSettle: 0.015, toeUp: 0.06, sway: 0.01, footwork: 'follow', followIn: 3.5, followVmax: 0.8, trailReach: 0.36, cutStep: { kind: 'lunge', fwd: 0.45, draw: true }, passAs: { kind: 'lunge', fwdK: 0.85, draw: true }, drawT: 0.3, steady: 0.3, byFrame: { heavy: { guardLength: 0.5, footwork: 'pass' } }, speedMul: 0.7, settleStance: true };
++//  균형 제동을 일찍 fleeFrom (m) [사장님 01/01 '일본 걸음에서 균형 제동을 조금 일찍 켜' — 0.35 → 0.1]: 몸이 발 둘레 밖으로 이만큼 벗어난 때부터 달아남 제동(config AID.fleeMax · fighter.js driveAid ⓔ)을 켠다.
++//   버티기(steady)로 줄이기 앞의 실제 거리로 잰다 — 칸이 없는 유파는 GAIT.hurryFrom(0.35) 그대로. 힘의 상한(체중의 0.2 배)과 '세게 맞으면 꺼짐'은 모든 유파와 같다.
++//   플레이어가 느끼는 것: 내리면 낮은 자세가 흔들릴 때 더 일찍 붙들려 제풀에 덜 넘어지고 받아 딛는 걸음이 짧아진다 · 올리면 크게 벗어난 뒤에야 붙들려 더 넘어진다. 잰 값: docs/strike/physics3_round1/result_1_2.md 8 절
++export const JAPANESE_GAIT = { guardHeight: 0.75, walkHeight: 0.818, reachMax: 0.7, guardLength: 0.45, guardWidth: 0.18, weightFront: 0.5, maxStride: 0.5, cadence0: 2.2, dsFrac: 0.25, width: 0.08, minWidth: 0.12, lift: 0.035, liftSettle: 0.015, toeUp: 0.06, sway: 0.01, footwork: 'follow', followIn: 3.5, followVmax: 0.8, trailReach: 0.36, cutStep: { kind: 'lunge', fwd: 0.45, draw: true }, passAs: { kind: 'lunge', fwdK: 0.85, draw: true }, drawT: 0.3, steady: 0.3, fleeFrom: 0.1, byFrame: { heavy: { guardLength: 0.5, footwork: 'pass' } }, speedMul: 0.7, settleStance: true };
+ //  ↑ 10/29 21:0x 사장님 '일본 걸음 설계대로 고쳐' · '다른 유파보다 확연히 느려도 돼. 10%~50% 사이로 일본 걸음의 맛을 살렸을 때 가장 자연스러운 쪽으로' (docs/strike/jp_gait_2026-10-29.md):
+ //   보폭 규칙 strideK 0.8 뺌(보폭 상한 0.496 · 1 m/s 박자 2.56 으로 설계 박자 2.2 · 보폭 0.5 를 덮어 — 같은 꼭대기를 짧은 보폭으로 내느라 사람은 독일보다 잦은 박자, AI 는 두 발 디딤 0.25 · 들기 0.035 로
+ //   초당 5.2 잔걸음이 되어 꼭대기 −33 %) · 설계 박자 2.2 · 보폭 상한 0.5 그대로 · speedMul = 가려는 빠르기 × (꼭대기 약 −30 % — 확연히 느리고 잰 걸음) ·
