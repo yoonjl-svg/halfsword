@@ -83,7 +83,9 @@ function mechOf(f, e, G) {
 let nFalls = 0, nSelf = 0, nFallsD = 0, nSelfD = 0; // …D = 따로 일어난 넘어짐 (앞 넘어짐 뒤 몸이 0.25 s 넘게 서 있은 다음의 것만 — legs_battery.mjs 의 fallsD 와 같은 셈)
 const bodyMin = { all: 0, stand: 0 }, expo = {};
 
+const PICK = args.pick ? String(args.pick) : null; // --pick=rapier : 그 무기가 든 판만 (나머지 판은 건너뜀 · 씨앗은 그대로라 온 묶음의 같은 판과 글자까지 같음 · 물리 3.0 2 바퀴)
 for (let seed = 1; seed <= FIGHTS; seed++) {
+  if (PICK && ![FW[(seed - 1) % FW.length], FW[seed % FW.length]].includes(PICK)) continue;
   const G = H.newRound({ walls: true, seed: seed + OFFSET, weapon: FW[(seed - 1) % FW.length], weapon2: FW[seed % FW.length], AI2Class: H.AI });
   const info = G.combat.info;
   const fs = [G.player, G.enemy].map((x, i) => ({ f: x, ai: i === 0 ? G.ai2 : G.ai, foe: i === 0 ? G.enemy : G.player, prev: 'stand', lastWound: -9, lowFor: 0, sat: false, ring: [], jolt: 0, why: null, weapon: i === 0 ? FW[(seed - 1) % FW.length] : FW[seed % FW.length] }));

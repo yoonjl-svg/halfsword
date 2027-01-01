@@ -10,6 +10,7 @@
 //     jp:lowB · jp:lowBh  뒤로 갈 때만 걷는 높이를 독일 것 · 그 절반 (12/31 감사의 다섯째 답 — 일본의 낮은 자세는 사장님이 정하신 방향이라 덜 잃는 차례로)
 //     jp:followB · jp:followF  앞발 먼저 차례를 뒤로 갈 때만 · 앞으로 갈 때만 뺌 | it:len · it:wid · it:back  자세 길이만 · 너비만 · 뒤로 갈 때만 길이와 너비를 독일 것 | it:lenh · it:widh · it:backh · it:stanceh  그 절반
 //     뒤로 · 앞으로 갈 때 = 조종(move)의 앞뒤 몫이 0.1 을 넘고 옆 몫보다 작지 않을 때. 읽을 때마다 그때의 조종으로 정함
+//   it:bmul  이탈리아의 '뒤 느려짐 없앰'을 뺌 = 첫 뒷걸음부터 모든 유파처럼 × 0.7 (2 바퀴 · 가르기만) | it:settle  일본처럼 서 있는 동안 자세를 고쳐 딛음
 //   gait:it   모든 몸의 걸음 값을 이탈리아 것으로
 import { pathToFileURL } from 'node:url';
 import { join, resolve } from 'node:path';
@@ -21,6 +22,7 @@ if (want.length) {
   const { BIT, WEAPON_GROUPS } = await import(u('src/self_contact.js')), { LegDrive } = await import(u('src/legs_vmc.js')), { Vector3 } = await import(u('node_modules/three/build/three.module.js'));
   const DE = (...k) => Object.fromEntries(k.map((q) => [q, GAIT[q]]));
   const PART = { 'it:all': null, 'it:pair': { pair: undefined }, 'it:rhythm': { rhythm: undefined }, 'it:stance': DE('guardLength', 'guardWidth', 'width', 'minWidth'),
+    'it:bmul': { backMul: undefined, backCap: undefined }, 'it:settle': { settleStance: true },
     'jp:cut': { cutStep: undefined, passAs: undefined }, 'jp:settle': { settleStance: false }, 'jp:low': DE('guardHeight', 'walkHeight'), 'jp:follow': { footwork: undefined } };
   const HALF = (...k) => (v) => Object.fromEntries(k.map((q) => [q, (v[q] + GAIT[q]) / 2])), WID = ['guardWidth', 'width', 'minWidth'], ST = ['guardLength', ...WID];
   const dir = (g) => { const m = g.f.move; return Math.abs(m.y) > 0.1 && Math.abs(m.y) >= Math.abs(m.x) ? Math.sign(m.y) : 0; };
