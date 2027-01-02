@@ -2,12 +2,18 @@
 //  step<cm>  진짜 한 발(SKILL.cutStepIn)을 모든 유파에 | need<cm>  모자란 거리(가슴 사이 − 맞닿기 거리)만큼 0.3 m 부터 이 길이까지, 칼 닿는 거리 밖이어도(lungeMax 안이면)
 //  acc  그 걸음 동안 가속 한도 × burstAccel(req.accel — 땅을 미는 힘 · 밖 힘 아님) | push<배×10>  몸 따라감 배 | aid<배×100>  발이 떠 있는 동안 골반을 미는 밖 힘(체중의 배까지)
 //  go<배×10>  미는 규칙(skill.lunge) 동안만 조종 속도의 가속 한도에 곱 | set  자세 길이를 고쳐 딛음(settleStance)을 모든 유파에
+//  lean<rad×100>  휘두르는 동안(탭 · 비기 아님) 상체를 상대 쪽으로 숙이는 목표(척추 관절 · 밖 힘 아님): 맞닿기 거리를 넘은 만큼 커져 0.45 m 넘으면 이 값까지 | leanA<…>  거리와 상관없이 이 값
+//  tapl  상체 싣기를 탭 찌르기에도
+//  hold<배×10>  가만히 설 때 무게중심을 두 발 사이로 되돌리는 빠르기 GAIT.holdGain 에 곱 | tol<cm>  자세를 고쳐 딛는 허용 GAIT.settleTol | smax<번>  고쳐 딛는 걸음 수 한도 GAIT.settleMax (모두 모든 몸)
+//  gall<배×10>  걸음의 가속 한도 GAIT.goAccel · stopDecel 에 곱(모든 몸 · 늘 — 12/30 에 접은 '숫자 둘')
 import { pathToFileURL } from 'node:url';
 import { join } from 'node:path';
 export const S = { n: {}, aidJ: 0, mgT: 0 };
 export async function install(root, form) {
   const u = (p) => pathToFileURL(join(root, p)).href, { Fighter } = await import(u('src/fighter.js')), { Gait } = await import(u('src/gait.js')), { SKILL, GAIT } = await import(u('src/config.js')), m = await import(u('src/skill.js'));
-  const Ctl = Object.values(m).find((c) => c?.prototype?.cutStepIn), F = Object.fromEntries(form.split('+').filter((p) => p !== 'none').map((p) => { const q = p.match(/^([a-z]+)(\d*)$/); if (!q || !['step', 'need', 'acc', 'push', 'aid', 'go', 'set'].includes(q[1])) throw new Error(`꼴 ${p}`); return [q[1], q[2] ? +q[2] : 1]; }));
+  const Ctl = Object.values(m).find((c) => c?.prototype?.cutStepIn), F = Object.fromEntries(form.split('+').filter((p) => p !== 'none').map((p) => { const q = p.match(/^([a-zA-Z]+)(\d*)$/); if (!q || !['step', 'need', 'acc', 'push', 'aid', 'go', 'set', 'lean', 'leanA', 'gall', 'tapl', 'hold', 'tol', 'smax'].includes(q[1])) throw new Error(`꼴 ${p}`); return [q[1], q[2] ? +q[2] : 1]; }));
+  if (F.hold) GAIT.holdGain *= F.hold / 10; if (F.tol) GAIT.settleTol = F.tol / 100; if (F.smax) GAIT.settleMax = F.smax;
+  if (F.gall) { GAIT.goAccel *= F.gall / 10; GAIT.stopDecel *= F.gall / 10; }
   const GO = GAIT.goAccel, hit = (k) => { S.n[k] = (S.n[k] ?? 0) + 1; };
   if (F.step) Object.assign(SKILL.cutStepIn, { fwd: F.step / 100, schools: ['german', 'italian', 'iberian', 'japanese', 'chinese'], frames: null });
   let mine = false;
@@ -19,6 +25,8 @@ export async function install(root, form) {
     mine = false; if (r) { this.f.cutReq = this.f.gait.req; hit('걸음'); } return r;
   };
   if (F.set) Object.defineProperty(Gait.prototype, 'P', { configurable: true, get() { return this._P; }, set(v) { this._P = v && !this.f.aiControlled ? Object.create(v, { settleStance: { value: true, enumerable: true } }) : v; } });
+  const X = (F.lean || F.leanA || 0) / 100;
+  if (X) Object.defineProperty(Fighter.prototype, 'lean', { configurable: true, get() { let l = this._lean ?? 0; const k = this.skill; if (!this.aiControlled && (F.tapl ? k?.swinging || k?.tap : k?.swinging && !k.tap) && !k.sec && this.state === 'stand' && this.foe?.alive && this.swordArt?.measure && this.move.y > -0.2) { const d = this.foeDistance(), M = this.swordArt.measure; const w = F.leanA ? 1 : Math.min(1, Math.max(0, (d - M.contact) / 0.45)); if (d < SKILL.lungeMax && w > 0) { l -= X * w; hit('lean'); } } return l; }, set(v) { this._lean = v; } });
   Fighter.prototype.step = function (dt) {
     if (this.aiControlled) return step.call(this, dt);
     if (F.go && this.skill?.lunge > 0) { GAIT.goAccel = (GO * F.go) / 10; hit('go'); }

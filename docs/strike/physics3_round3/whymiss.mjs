@@ -16,7 +16,8 @@ function probe() {
       ({ G, P, A } = o);
       const an0 = G.combat.analyze.bind(G.combat);
       G.combat.analyze = (pr, pt, S, Pp, pred = false) => { const r = an0(pr, pt, S, Pp, pred); if (!pred && r && pr.w?.fighter === P && pr.v?.fighter === A && h && G.t / K - (h.t1 ?? G.t / K) <= TAIL && r.energy > 0) h.E = Math.max(h.E ?? 0, r.energy); return r; };
-      G.combat.onClash0 = null;
+      const st0 = G.combat.strike.bind(G.combat);
+      G.combat.strike = (pr, pt, passing) => { const mine = pr.w.fighter === P && pr.v.fighter === A && h && G.t / K - (h.t1 ?? G.t / K) <= TAIL; if (mine) { h.touch = (h.touch ?? 0) + 1; if (A.hitCooldowns.has(`${P.index}:${pr.v.part}`)) h.cool = (h.cool ?? 0) + 1; h.tTouch ??= G.t / K - h.t0; h.sp = Math.max(h.sp ?? 0, P.tipVel.length()); } const r = st0(pr, pt, passing); if (mine && r) h.judged = true; return r; };
     },
     step(cur) {
       const t = G.t / K, c = P.bodies.chest.translation(), e = A.bodies.chest.translation(), d = Math.hypot(e.x - c.x, e.z - c.z), f = { x: (e.x - c.x) / d, z: (e.z - c.z) / d };
@@ -24,13 +25,15 @@ function probe() {
       if (cur && cur.cls === 'swing' && (!h || h.cur !== cur)) { h = { cur, t0: t, t1: null, E: null, d, v: pv.x * f.x + pv.z * f.z, av: -(av.x * f.x + av.z * f.z), stick: P.move.y, gap: 9, dG: d, p0: { x: pp.x, z: pp.z, f }, adv: 0, jolt: 0, st: P.state }; out.push(h); }
       if (h) {
         if (h.cur === cur && P.skill.swinging) h.t1 = null; else if (h.t1 == null) h.t1 = t;
-        if (t - (h.t1 ?? t) <= 0.1 && P.sword && P.armed) {
+        h.tip = Math.max(h.tip ?? 0, P.tipVel.length());
+        if (P.tipVel.length() > 4 * K && t - (h.t1 ?? t) <= 0.1 && P.sword && P.armed) { // 칼이 빠르게 지나가는 동안만(드는 동안 스친 것은 안 셈)
+          h.tFast ??= t - h.t0; h.dFast ??= d;
           for (const s of [0.35, 0.55, 0.75, 0.9, 1]) { P.bladePoint(s, v); for (const [n, b] of Object.entries(A.bodies)) { if (!b) continue; const q = b.translation(), g = Math.hypot(v.x - q.x, v.y - q.y, v.z - q.z) - (RAD[n] ?? 0.05); if (g < h.gap) { h.gap = g; h.dG = d; h.sh = (q.x - v.x) * f.x + (q.z - v.z) * f.z; h.adv = (pp.x - h.p0.x) * h.p0.f.x + (pp.z - h.p0.z) * h.p0.f.z; h.tG = t - h.t0; } } }
           h.jolt = Math.max(h.jolt, P.jolt ?? 0);
         }
       }
     },
-    done() { return out.filter((x) => x.cur.name === 'basic' && x.cur.base).map((x) => ({ n: x.cur.base, hit: x.E != null, E: x.E, d: x.d, v: x.v, av: x.av, stick: x.stick, gap: x.gap, dG: x.dG, sh: x.sh, adv: x.adv, tG: x.tG, jolt: x.jolt, st: x.st })); },
+    done() { return out.filter((x) => x.cur.name === 'basic' && x.cur.base).map((x) => ({ n: x.cur.base, hit: x.E != null, E: x.E, d: x.d, v: x.v, av: x.av, stick: x.stick, gap: x.gap, dG: x.dG, sh: x.sh, adv: x.adv, tG: x.tG, jolt: x.jolt, st: x.st, touch: x.touch ?? 0, cool: x.cool ?? 0, judged: !!x.judged, sp: x.sp, tip: x.tip, tFast: x.tFast, dFast: x.dFast, tTouch: x.tTouch })); },
   };
 }
 const [s0, s1] = arg('seeds', '1-8').split('-').map(Number), all = [];
