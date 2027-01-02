@@ -1,0 +1,63 @@
+diff --git a/src/config.js b/src/config.js
+index 32aaca78..2f1e97a7 100644
+--- a/src/config.js
++++ b/src/config.js
+@@ -871,6 +871,9 @@ export const SKILL = {
+   lungeMax: 2.4, // 이 거리보다 가까우면 휘두르며 한 걸음 내딛는다
+   lungeTime: 0.3, // 내딛는 시간(초)
+   lungeMove: 0.9, // 내딛는 세기 (조이스틱 앞으로 민 정도와 같은 단위)
++  // 베며 내딛기를 되살림(물리 3.0 3 바퀴 · 사장님 확인 전): 1 이면 그 lungeTime 동안 조종 속도가 곧바로 오른다 — 0 이면 걷기처럼 GAIT.goAccel(1.5 m/s²)에 걸려 발이 칼보다 늦게 떨어진다.
++  //  힘이 아니라 '가려는 속도'만 — 몸은 여전히 발로 미는 가속 한도(GAIT.maxAccel) · 걷는 한도 안. 사람 · AI 같음(AI 는 공격 · 비기일 때만 — fighter.js cutIn). 플레이어가 느끼는 것: 1 이면 벨 때 몸이 칼과 함께 나가 베기에 몸무게가 실리고, 0 이면 제자리에서 칼만 나간다
++  lungeGo: 1,
+   // 베며 내딛기: 사람이 새로 휘두를 때 상대가 칼 맞는 거리 밖 · 한 걸음 안이면 앞발 fwd m 내딛음 — schools · frames 받는 유파 · 몸 틀(독일 두손 칼만) [11/05 · 확인 전]
+   cutStepIn: { fwd: 0.3, schools: ['german'], frames: ['two'] }, // 11/05 사장님 '독일 반걸음 넣고' (확인표 3364 · 전 fwd 0)
+   // 손가락 긋기 세기(사람 보통 베기만 · src/finger_cut.js): arm 칼 팔 · 손목 힘 · gain 손가락 감도 · hit 판정 에너지 배율 [사장님 11/06 · 11/11]
+diff --git a/src/fighter.js b/src/fighter.js
+index 0246cb1c..83c2a97c 100644
+--- a/src/fighter.js
++++ b/src/fighter.js
+@@ -3133,7 +3133,9 @@ export class Fighter {
+         const dx = tx - c.x;
+         const dz = tz - c.z;
+         const d = Math.hypot(dx, dz);
+-        const lim = G.kickNow() ? Infinity : (t2 < c2 ? GAIT.stopDecel : GAIT.goAccel) * dt; // 독일 박찬 걸음(파고들기 · 뒤 박차기)이 걸린 동안은 조종 속도가 곧바로 바뀐다 (gait.js kickNow — 천천히 바뀌면 '스틱이 거꾸로면 박차기 끝' 규칙이 박찬 걸음을 지운다)
++        const ai = this.aiControlled ? this.aiCtl?.mode : 'attack'; // 사람의 새 휘두르기는 늘 벨 뜻 · AI 는 손을 빨리 옮기는 막기 · 거둠도 휘두르기로 읽히므로 공격 · 비기일 때만
++        const cutIn = SKILL.lungeGo > 0 && this.skill?.lunge > 0 && mvIn.y > 0 && t2 >= c2 && (ai === 'attack' || ai === 'secret'); // 베며 내딛기(skill.js 3) — SKILL.lungeTime 동안만 · 물러나는 스틱 · 줄어드는 쪽은 걷기 그대로
++        const lim = G.kickNow() || cutIn ? Infinity : (t2 < c2 ? GAIT.stopDecel : GAIT.goAccel) * dt; // 독일 박찬 걸음(파고들기 · 뒤 박차기)이 걸린 동안은 조종 속도가 곧바로 바뀐다 (gait.js kickNow — 천천히 바뀌면 '스틱이 거꾸로면 박차기 끝' 규칙이 박찬 걸음을 지운다)
+         this.cmdGoalK = c2 > 1e-8 ? Math.sqrt(t2 / c2) : t2 > 1e-8 ? Infinity : 1; // 조종 속도가 가고 있는 값 ÷ 지금 값 (걸음이 디딜 때의 속도를 내다볼 때 읽는다)
+         if (d > lim) {
+           c.x += (dx / d) * lim;
+diff --git a/tools/sim/cut_lunge.test.mjs b/tools/sim/cut_lunge.test.mjs
+new file mode 100644
+index 00000000..acb535bf
+--- /dev/null
++++ b/tools/sim/cut_lunge.test.mjs
+@@ -0,0 +1,28 @@
++// 베며 내딛기 (물리 3.0 3 바퀴 · SKILL.lungeGo): 가까운 상대에게 새로 휘두르면 몸이 칼과 함께 나간다.  node --test tools/sim/cut_lunge.test.mjs
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { CONFIG, newRound, DT } from './harness_m.mjs';
++import { strokeRun } from './thrust_motion.mjs';
++
++const { SKILL, GAIT } = CONFIG;
++
++test('선 자리에서 벤 칼이 이탈리아 · 이베리아 · 동방 모두 지금까지보다 먼 자리의 상대에게 닿는다', () => {
++  for (const [school, weapon, gap] of [['italian', 'rapier', 2.1], ['iberian', 'zweihander', 1.9], ['chinese', 'hwando', 1.9]]) assert.notEqual(strokeRun({ school, weapon, kind: 'cut', seed: 1, gap }).tTouch, null, `${school} ${gap} m`);
++});
++
++test('조종 속도가 곧바로 오르는 것은 베며 내딛는 동안 앞으로 갈 때만 — 걷기 · 물러나는 스틱 · 멈추기는 걷기의 한도 그대로', () => {
++  // 한 스텝에 조종 속도가 바뀐 크기(m/s). lunge = 베며 내딛기가 남은 시간 · y = 스틱 앞뒤
++  const jump = (lunge, y, v0 = 0) => { const G = newRound({ walls: false, seed: 1, weapon: 'rapier', weapon2: 'longsword', gap: 2.2 }); for (let i = 0; i < 120; i++) G.step(); const f = G.player, c = f.cmdVel, w = f.forward(c.clone()); c.copy(w).multiplyScalar(v0); const a = c.clone(); f.skill.lunge = lunge; f.move.set(0, y); f.driveBalance(DT); const d = f.cmdVel.distanceTo(a); G.world.free(); return d; };
++  const walk = GAIT.goAccel * DT + 1e-9;
++  assert.ok(jump(0.2, 0.9) > 0.5); // 내딛는 동안 앞으로
++  assert.ok(jump(0, 0.9) <= walk); // 그냥 걷기
++  assert.ok(jump(0.2, -0.5) <= walk); // 물러나는 스틱
++  assert.ok(jump(0.2, 0.2, 0.8) <= GAIT.stopDecel * DT + 1e-9); // 느려지는 쪽
++  const on = SKILL.lungeGo; SKILL.lungeGo = 0; assert.ok(jump(0.2, 0.9) <= walk); SKILL.lungeGo = on;
++});
++
++test('AI 는 공격 · 비기일 때만 몸이 칼과 함께 나간다 — 막거나 지켜보며 손을 빨리 옮긴 것은 걷기의 한도 그대로', () => {
++  const jump = (mode) => { const G = newRound({ walls: false, seed: 1, weapon: 'rapier', weapon2: 'longsword', gap: 2.2 }); for (let i = 0; i < 120; i++) G.step(); const f = G.enemy; f.cmdVel.set(0, 0, 0); f.aiCtl.mode = mode; f.skill.lunge = 0.2; f.move.set(0, 0.9); f.driveBalance(DT); const d = f.cmdVel.length(); G.world.free(); return d; };
++  for (const m of ['attack', 'secret']) assert.ok(jump(m) > 0.5, m);
++  for (const m of ['defend', 'withdraw', 'watch']) assert.ok(jump(m) <= GAIT.goAccel * DT + 1e-9, m);
++});

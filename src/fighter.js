@@ -3133,7 +3133,8 @@ export class Fighter {
         const dx = tx - c.x;
         const dz = tz - c.z;
         const d = Math.hypot(dx, dz);
-        const cutIn = SKILL.lungeGo > 0 && this.skill?.lunge > 0 && mvIn.y > 0 && t2 >= c2; // 베며 내딛기(skill.js 3) — SKILL.lungeTime 동안만): 물러나는 스틱 · 줄어드는 쪽은 걷기 그대로
+        const ai = this.aiControlled ? this.aiCtl?.mode : 'attack'; // 사람의 새 휘두르기는 늘 벨 뜻 · AI 는 손을 빨리 옮기는 막기 · 거둠도 휘두르기로 읽히므로 공격 · 비기일 때만
+        const cutIn = SKILL.lungeGo > 0 && this.skill?.lunge > 0 && mvIn.y > 0 && t2 >= c2 && (ai === 'attack' || ai === 'secret'); // 베며 내딛기(skill.js 3) — SKILL.lungeTime 동안만 · 물러나는 스틱 · 줄어드는 쪽은 걷기 그대로
         const lim = G.kickNow() || cutIn ? Infinity : (t2 < c2 ? GAIT.stopDecel : GAIT.goAccel) * dt; // 독일 박찬 걸음(파고들기 · 뒤 박차기)이 걸린 동안은 조종 속도가 곧바로 바뀐다 (gait.js kickNow — 천천히 바뀌면 '스틱이 거꾸로면 박차기 끝' 규칙이 박찬 걸음을 지운다)
         this.cmdGoalK = c2 > 1e-8 ? Math.sqrt(t2 / c2) : t2 > 1e-8 ? Infinity : 1; // 조종 속도가 가고 있는 값 ÷ 지금 값 (걸음이 디딜 때의 속도를 내다볼 때 읽는다)
         if (d > lim) {
