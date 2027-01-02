@@ -1,0 +1,17 @@
+본판 8adb7197 검증 (감사 · 01/02 16:2x KST · <임시 칸>의 깨끗한 본판 사본 c994cf2f 에서 — 8adb7197 뒤의 커밋은 결정 기록 글만)
+
+1. 줄 대조
+ - 167e1264..c994cf2f : 7 파일 · +16 / -11
+ - src 두 파일(fighter.js 주석 · schools.js 의 ITALIAN_GAIT.fleeFrom 0.1)과 less_fall.test.mjs 의 더한 줄 · 뺀 줄이 physics-3 cand3.patch 와 글자까지 같음
+ - 그 밖: gate/expected.txt(team_fights 2c4815f3 → f67bc985 하나) · scorecard/rows.mjs BASE(src fefc1f9cab1b) · scorecard/README.md 한 줄 · 결정 기록
+ - node tools/scorecard/card.mjs id → src 지문 fefc1f9cab1b · 못박은 본판
+
+2. npm test
+ # 아는 깨짐 대조: 실패 12 · 목록 12 · 새로 깨짐 0 · 새로 고쳐짐 0
+ TEST_EXIT 0
+
+3. 관문 bash tools/gate/measure.sh --check
+ team_fights f67bc985
+ GATE OK · GATE_EXIT 0
+
+4. 다시 재지 않은 것: 표준 온 층 · 지켜보는 층 — 같은 지문(fefc1f9cab1b)으로 08:07 ~ 09:12 에 이미 잼(cand3_check.md).
