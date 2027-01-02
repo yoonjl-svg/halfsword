@@ -27,13 +27,13 @@ function probe() {
         if (h.cur === cur && P.skill.swinging) h.t1 = null; else if (h.t1 == null) h.t1 = t;
         h.tip = Math.max(h.tip ?? 0, P.tipVel.length());
         if (P.tipVel.length() > 4 * K && t - (h.t1 ?? t) <= 0.1 && P.sword && P.armed) { // 칼이 빠르게 지나가는 동안만(드는 동안 스친 것은 안 셈)
-          h.tFast ??= t - h.t0; h.dFast ??= d;
-          for (const s of [0.35, 0.55, 0.75, 0.9, 1]) { P.bladePoint(s, v); for (const [n, b] of Object.entries(A.bodies)) { if (!b) continue; const q = b.translation(), g = Math.hypot(v.x - q.x, v.y - q.y, v.z - q.z) - (RAD[n] ?? 0.05); if (g < h.gap) { h.gap = g; h.dG = d; h.sh = (q.x - v.x) * f.x + (q.z - v.z) * f.z; h.adv = (pp.x - h.p0.x) * h.p0.f.x + (pp.z - h.p0.z) * h.p0.f.z; h.tG = t - h.t0; } } }
+          if (h.tFast == null) { h.tFast = t - h.t0; h.dFast = d; h.fst = A.state; h.fdown = A.state !== 'stand' || A.finish?.amt > 0.5; h.e0 = { x: A.bodies.pelvis.translation().x, z: A.bodies.pelvis.translation().z, f }; h.fk = G.ai.mode + ':' + (G.ai.phase ?? ''); h.ftilt = A.tiltDeg(); }
+          for (const s of [0.35, 0.55, 0.75, 0.9, 1]) { P.bladePoint(s, v); for (const [n, b] of Object.entries(A.bodies)) { if (!b) continue; const q = b.translation(), g = Math.hypot(v.x - q.x, v.y - q.y, v.z - q.z) - (RAD[n] ?? 0.05); if (g < h.gap) { h.gap = g; h.dG = d; h.sh = (q.x - v.x) * f.x + (q.z - v.z) * f.z; h.adv = (pp.x - h.p0.x) * h.p0.f.x + (pp.z - h.p0.z) * h.p0.f.z; h.tG = t - h.t0; const ep = A.bodies.pelvis.translation(); h.fback = (ep.x - h.e0.x) * h.e0.f.x + (ep.z - h.e0.z) * h.e0.f.z; } } }
           h.jolt = Math.max(h.jolt, P.jolt ?? 0);
         }
       }
     },
-    done() { return out.filter((x) => x.cur.name === 'basic' && x.cur.base).map((x) => ({ n: x.cur.base, hit: x.E != null, E: x.E, d: x.d, v: x.v, av: x.av, stick: x.stick, gap: x.gap, dG: x.dG, sh: x.sh, adv: x.adv, tG: x.tG, jolt: x.jolt, st: x.st, touch: x.touch ?? 0, cool: x.cool ?? 0, judged: !!x.judged, sp: x.sp, tip: x.tip, tFast: x.tFast, dFast: x.dFast, tTouch: x.tTouch })); },
+    done() { return out.filter((x) => x.cur.name === 'basic' && x.cur.base).map((x) => ({ n: x.cur.base, hit: x.E != null, E: x.E, d: x.d, v: x.v, av: x.av, stick: x.stick, gap: x.gap, dG: x.dG, sh: x.sh, adv: x.adv, tG: x.tG, jolt: x.jolt, st: x.st, touch: x.touch ?? 0, cool: x.cool ?? 0, judged: !!x.judged, sp: x.sp, tip: x.tip, tFast: x.tFast, dFast: x.dFast, tTouch: x.tTouch, fst: x.fst, fdown: x.fdown, fk: x.fk, fback: x.fback, ftilt: x.ftilt })); },
   };
 }
 const [s0, s1] = arg('seeds', '1-8').split('-').map(Number), all = [];
