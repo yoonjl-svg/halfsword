@@ -14,7 +14,7 @@
 //  못박은 과녁(aim · 1 바퀴 12/31): '자 밖으로 나아진 가장 큰 값'(2a − 위 테두리 − 1)과 aim 의 수 가운데 작은 쪽 이하면 '과녁 닿음'. 판정(섬 / 안 섬)은 안 바꾼다.
 export const LEAN = 0.5;
 /** 못박은 본판 — 판정과 차례의 바탕은 늘 이 몸 하나 (src = src/ 파일 모두의 지문 앞 12 자 · card.mjs id 로 봄). 본판이 바뀌면 여기를 고치고 바탕을 다시 잰다. */
-export const BASE = { commit: '3bdfa314', src: '07a0267a7b25' };
+export const BASE = { commit: '물리 3.0 2 바퀴(01/02)', src: 'fefc1f9cab1b' };
 
 const seq = (a, n, step = 1) => Array.from({ length: n }, (_, i) => +(a + i * step).toFixed(3));
 const FW = ['longsword', 'rapier', 'zweihander'];
