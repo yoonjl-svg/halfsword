@@ -1100,7 +1100,7 @@ export class Fighter {
     return s > 0 ? 1 - s : 1;
   }
 
-  /** 달아남 제동을 켤 만큼 몸이 발 밖으로 벗어났나: 유파 걸음에 fleeFrom 칸이 있으면(지금 일본 0.1 m) 버티기로 줄이기 앞의 거리로 그 값부터, 없으면 GAIT.hurryFrom 부터 (driveAid ⓔ) */
+  /** 달아남 제동을 켤 만큼 몸이 발 밖으로 벗어났나: 유파 걸음에 fleeFrom 칸이 있으면(지금 일본 · 이탈리아 0.1 m) 버티기로 줄이기 앞의 거리로 그 값부터, 없으면 GAIT.hurryFrom 부터 (driveAid ⓔ) */
   fleeLeaving() {
     const from = this.gait.P.fleeFrom;
     return from > 0 ? this.offBalance / this.swayScale > from : this.offBalance > GAIT.hurryFrom;
@@ -2996,7 +2996,7 @@ export class Fighter {
         }
       }
     }
-    // ⓔ 달아남 제동 (config AID.fleeMax — 0 이면 이 줄을 안 탄다): 서 있는 몸이 균형을 크게 잃은 동안(offBalance > GAIT.hurryFrom · 일본 걸음은 더 일찍 — fleeLeaving) 골반 빠르기가 다리 목표에서 벗어난 몫을 줄인다 — 맞은 뒤 fleeOffT 초 동안은 끔(위의 눈)
+    // ⓔ 달아남 제동 (config AID.fleeMax — 0 이면 이 줄을 안 탄다): 서 있는 몸이 균형을 크게 잃은 동안(offBalance > GAIT.hurryFrom · 일본 · 이탈리아 걸음은 더 일찍 — fleeLeaving) 골반 빠르기가 다리 목표에서 벗어난 몫을 줄인다 — 맞은 뒤 fleeOffT 초 동안은 끔(위의 눈)
     //  상대가 나를 밀치는 동안(foe.barge)은 안 쓴다: 밀치기 · 누르기는 천천히 미는 힘이라 '맞으면 꺼짐'의 눈(한 스텝의 튐)에 안 걸린다 — 끄지 않으면 눌리는 몸을 골반에서 붙들어 밀치기 장면이 달라진다
     //   (누르기 → 폼멜 장면 120 가운데 본판과 결과가 달라진 것 44 → 9 · docs/strike/physics2_proto/r99/gate_values.txt · 1:1 기준 — 셋 넘는 싸움에서 foe 는 내가 겨눈 상대라 겨누지 않은 적이 밀치는 것은 못 봄(2:2 16 판의 제동 591 스텝에서 0 번))
     //  판 시작 정지 동안(openHold — 발이 묶여 싸움이 아직 아님)은 안 쓴다: 두 몸을 겹쳐 세운 시험 장면(사이 0.8 ~ 0.95 m)에서 서로 밀려 벌어지는 길을 제동이 줄여 출발 거리가 달라지고(0.8 m: 1.17 → 1.02 m) 그 거리에서 민 밀치기가 칼 씨름으로 못 이어진다(장면 24 가운데 20 → 12 · tools/sim/de_dirty.test.mjs)

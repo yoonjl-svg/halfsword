@@ -24,7 +24,7 @@ node tools/scorecard/search.mjs --out=<폴더> --grid=GAIT.goAccel=1.5,2,3 --gri
 1. `run --layer=full --only=std` (21 분 · 표준 1152 판) → `judge`. '안 섬'이면 여기서 접는다.
 2. 서면 같은 폴더에 `run --layer=full` 을 그대로 불러 나머지를 이어 잰다.
 
-**본판 3bdfa314 의 바탕 두 벌은 이미 있다**(다시 안 재도 됨 · 본판이나 목록이 바뀌면 못 씀): physics-2 가지에서 `tar xzf docs/strike/physics2_proto/r104/raw/base_3bdfa314.tar.gz -C <폴더>` → `base_3bdfa314/fast` · `base_3bdfa314/full`.
+**지금 못박은 본판(src 지문 fefc1f9cab1b)의 바탕 두 벌**은 physics-3 가지에 있다: `tar xzf docs/strike/physics3_round2/raw/base_fefc1f9cab1b.tar.gz -C <폴더>` → `base_fefc1f9cab1b/fast` · `base_fefc1f9cab1b/full`. 그 가지의 줄 목록으로 잰 것이라 **그 가지의 `card.mjs` 로만** 견준다(목록이 다르면 `judge` 가 안 받음 — 다른 목록이면 다시 잰다).
 
 **찾은 씨앗으로 가르지 않는다** — 빠른 층에서 으뜸이어도 온 층을 넘어야 한다. `tools/sim/scorecard.test.mjs` 가 씨앗이 안 겹치는지 지킨다.
 

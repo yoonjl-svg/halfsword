@@ -12,7 +12,7 @@
 //  과녁(goal more|less): 나아진 크기를 자의 단위로 잰다 = 좋은 쪽 바뀜 ÷ unit (unit 이 없으면 테두리까지의 거리). 1 을 넘으면 '자 밖으로 나아짐'.
 export const LEAN = 0.5;
 /** 못박은 본판 — 판정과 차례의 바탕은 늘 이 몸 하나 (src = src/ 파일 모두의 지문 앞 12 자 · card.mjs id 로 봄). 본판이 바뀌면 여기를 고치고 바탕을 다시 잰다. */
-export const BASE = { commit: '3bdfa314', src: '07a0267a7b25' };
+export const BASE = { commit: '물리 3.0 2 바퀴(01/02)', src: 'fefc1f9cab1b' };
 
 const seq = (a, n, step = 1) => Array.from({ length: n }, (_, i) => +(a + i * step).toFixed(3));
 const FW = ['longsword', 'rapier', 'zweihander'];

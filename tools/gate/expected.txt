@@ -12,6 +12,7 @@
 # 12/29: team_fights db5c2725 → 949a04fb — 느려짐 배율이 걷는 한도 뒤에도 듣게(N-057 · 지침 0.8 · 크게 지침 0.5 · 판금 · 일본 걸음 · 사장님 12/29 "넣어" · "그래" · "시험 고쳐 넣기" · physics-2 956a869b r102/land_on_main.patch). 섞인 무기에 우치가타나가 있고 오래 싸워 지친 몸도 나옴 — 뜻한 변화. 나머지 값 그대로
 # 12/30: team_fights 949a04fb → 10e76e2a — 옆걸음은 유파 따라 걷기(follow)여도 '가는 쪽 발 먼저'(일본 · 이탈리아 · 중국 · src/gait.js sideGo · 새 숫자 0 · 사장님 12/30 "옆걸음 고침 넣기" · physics-2 d039253c r103/land_side.patch). 섞인 무기에 유파 걸음을 쓰는 몸이 있음 — 뜻한 변화. 나머지 값 그대로
 # 01/01: fights12 · match_twin 24b8c9c2 → 8ad45ad6 · live c180781c → bfcb713f · ft 13b856f8 → 55b38049 · ftd 3a9a9ca7 → 7d0efbcf · hon c0f65a2c → 529609ba · hon_share 0.7 → 1.3 · team_fights 10e76e2a → 2c4815f3 — 다리 힘 처음 값의 1.6 배(LEGS.limit) + 일본 걸음의 이른 균형 제동(JAPANESE_GAIT.fleeFrom 0.1) · 사장님 01/01 '모든 몸의 다리 힘을 처음에 1.6배로 해 …' · '너무 빡빡하게 굴지 말고 넣어' · physics-3 b6e09ff0 land_legs.patch. hon_share 가 커진 것은 관문 장면의 싸움이 30 s 대신 10.99 s 에 죽음으로 끝나 평균이 커진 것(싸움 16 씨앗 평균 2.09 → 1.26 · 감사가 받아들임). corr · smoke · smoke_hash 그대로
+# 01/02: team_fights 2c4815f3 → f67bc985 — 이탈리아 걸음의 이른 균형 제동(ITALIAN_GAIT.fleeFrom 0.1 · 일본 걸음과 같은 값 · 사장님 01/02 "그렇게 해" · physics-3 87e24550 land_italian.patch). 단체전에 이탈리아 몸이 있어 뜻한 변화. 나머지 값 그대로
 fights12 8ad45ad6
 live bfcb713f
 ft 55b38049
@@ -22,6 +23,6 @@ corr 12/12
 smoke 34/34
 smoke_hash 82583ac6
 match_twin 8ad45ad6
-team_fights 2c4815f3
+team_fights f67bc985
 build 0
 namepolicy 0
